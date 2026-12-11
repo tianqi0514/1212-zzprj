@@ -111,6 +111,30 @@ from project_engine import (
     update_project,
     upsert_project_facts,
 )
+from model_router import BudgetExceededError
+from xref_engine import build_xref_index, get_impacted_targets
+from docx_publisher import export_project_docx, import_docx_comments
+from writing_harness import (
+    OptimisticLockError,
+    build_review_brief,
+    generate_section,
+    get_project_export,
+    get_writing_job,
+    init_section_skeleton,
+    list_project_exports,
+    list_project_sections,
+    list_section_patches,
+    resolve_patch,
+    run_blind_rederive,
+    run_change_loop,
+    run_metamorphic_tests,
+    run_review_cases,
+    run_wave_pipeline_sync,
+    save_block_human,
+    start_wave_job_async,
+    toggle_block_lock,
+    verify_section_now,
+)
 from linter_engine import detect_block_risks, lint_parsed_report, reconcile_report_citations
 from model_registry import (
     delete_model,
@@ -3192,6 +3216,179 @@ def handle_api(path: str, body: Dict[str, Any]) -> Dict[str, Any]:
             _require_perm(actor, "module.deduct")
             return diff_ledgers(conn, str(body.get("project_id") or ""), int(body.get("from_version") or 1), int(body.get("to_version") or 2))
 
+        # ---- P2: Module 3 Writing Harness & OOXML Delivery (/v1/writing/*) ----
+        if path == "/v1/writing/sections/list":
+            _require_perm(actor, "module.write")
+            return list_project_sections(conn, str(body.get("project_id") or ""))
+
+        if path == "/v1/writing/sections/init-skeleton":
+            uname = _require_perm(actor, "module.write")
+            return init_section_skeleton(
+                conn,
+                str(body.get("project_id") or ""),
+                str(body.get("canonical_section") or ""),
+                actor=uname,
+            )
+
+        if path == "/v1/writing/sections/generate":
+            uname = _require_perm(actor, "module.write")
+            return generate_section(
+                conn,
+                str(body.get("project_id") or ""),
+                str(body.get("canonical_section") or ""),
+                maturity=str(body.get("maturity") or "CORE"),
+                actor=uname,
+                offline_free_only=bool(body.get("offline_free_only", False)),
+            )
+
+        if path == "/v1/writing/sections/save-block":
+            uname = _require_perm(actor, "module.write")
+            return save_block_human(conn, body, actor=uname)
+
+        if path == "/v1/writing/sections/toggle-lock":
+            uname = _require_perm(actor, "module.write")
+            return toggle_block_lock(
+                conn,
+                str(body.get("block_id") or body.get("id") or ""),
+                body.get("locked"),
+                actor=uname,
+            )
+
+        if path == "/v1/writing/waves/run":
+            uname = _require_perm(actor, "module.write")
+            if bool(body.get("async", False)):
+                return start_wave_job_async(
+                    DEFAULT_DB_PATH,
+                    str(body.get("project_id") or ""),
+                    waves=body.get("waves"),
+                    target_sections=body.get("target_sections"),
+                    maturity=str(body.get("maturity") or "CORE"),
+                    actor=uname,
+                    offline_free_only=bool(body.get("offline_free_only", False)),
+                )
+            return run_wave_pipeline_sync(
+                conn,
+                str(body.get("project_id") or ""),
+                waves=body.get("waves"),
+                target_sections=body.get("target_sections"),
+                maturity=str(body.get("maturity") or "CORE"),
+                actor=uname,
+                offline_free_only=bool(body.get("offline_free_only", False)),
+            )
+
+        if path == "/v1/writing/jobs/status":
+            _require_perm(actor, "module.write")
+            return get_writing_job(conn, str(body.get("job_id") or ""))
+
+        if path == "/v1/writing/verify/run":
+            _require_perm(actor, "module.write")
+            return verify_section_now(
+                conn,
+                str(body.get("project_id") or ""),
+                str(body.get("canonical_section") or ""),
+                gate_mode=bool(body.get("gate_mode", False)),
+            )
+
+        if path == "/v1/writing/audit/blind-rederive":
+            _require_perm(actor, "module.write")
+            return run_blind_rederive(
+                conn,
+                str(body.get("project_id") or ""),
+                section_id=str(body.get("section_id") or "") or None,
+                verdict_ids=body.get("verdict_ids"),
+            )
+
+        if path == "/v1/writing/audit/metamorphic":
+            _require_perm(actor, "module.write")
+            return run_metamorphic_tests(
+                conn,
+                str(body.get("project_id") or ""),
+                cases=body.get("cases"),
+            )
+
+        if path == "/v1/writing/audit/review-cases":
+            _require_perm(actor, "module.write")
+            return run_review_cases(
+                conn,
+                str(body.get("project_id") or ""),
+                run_llm_judge=bool(body.get("run_llm_judge", False)),
+            )
+
+        if path == "/v1/writing/change-loop/run":
+            uname = _require_perm(actor, "module.write")
+            return run_change_loop(conn, body, actor=uname)
+
+        if path == "/v1/writing/patches/list":
+            _require_perm(actor, "module.write")
+            return list_section_patches(
+                conn,
+                str(body.get("project_id") or ""),
+                status=str(body.get("status") or ""),
+            )
+
+        if path == "/v1/writing/patches/resolve":
+            uname = _require_perm(actor, "module.write")
+            return resolve_patch(
+                conn,
+                str(body.get("patch_id") or body.get("id") or ""),
+                str(body.get("action") or ""),
+                actor=uname,
+            )
+
+        if path == "/v1/writing/xref/get":
+            _require_perm(actor, "module.write")
+            pid = str(body.get("project_id") or "")
+            ck = body.get("changed_keys")
+            if ck:
+                return {"ok": True, "impact": get_impacted_targets(conn, pid, ck)}
+            return {"ok": True, "index": build_xref_index(conn, pid)}
+
+        if path == "/v1/writing/brief/get":
+            _require_perm(actor, "module.write")
+            return build_review_brief(conn, str(body.get("project_id") or ""))
+
+        if path == "/v1/writing/export/docx":
+            uname = _require_perm(actor, "module.write")
+            exports_dir = str(Path(DEFAULT_DB_PATH).parent / "exports")
+            return export_project_docx(
+                conn,
+                str(body.get("project_id") or ""),
+                exports_dir,
+                actor=uname,
+                convert_pdf=bool(body.get("convert_pdf", True)),
+            )
+
+        if path == "/v1/writing/exports/list":
+            _require_perm(actor, "module.write")
+            return list_project_exports(conn, str(body.get("project_id") or ""))
+
+        if path == "/v1/writing/exports/get":
+            _require_perm(actor, "module.write")
+            return get_project_export(conn, str(body.get("export_id") or body.get("id") or ""))
+
+        if path == "/v1/writing/import/docx-comments":
+            uname = _require_perm(actor, "module.write")
+            pid = str(body.get("project_id") or "")
+            imp = import_docx_comments(
+                conn,
+                pid,
+                str(body.get("file_path") or body.get("docx_path") or ""),
+                actor=uname,
+            )
+            if bool(body.get("trigger_change_loop", True)) and imp.get("imported_comments"):
+                cl = run_change_loop(
+                    conn,
+                    {
+                        "project_id": pid,
+                        "comment_directives": imp["imported_comments"],
+                        "use_llm": bool(body.get("use_llm", True)),
+                        "always_suggest": True,
+                    },
+                    actor=uname,
+                )
+                imp["change_loop"] = cl
+            return imp
+
         if path == "/v1/archive/jobs/status":
             jid = body.get("job_id", "")
             return _get_job_status(jid, DEFAULT_DB_PATH)
@@ -3222,8 +3419,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, handle_api(self.path, {}))
         except PermissionError as e:
             self._send(403, {"ok": False, "error": str(e), "detail": str(e)})
-        except ConflictError as e:
+        except (ConflictError, OptimisticLockError) as e:
             self._send(409, {"ok": False, "error": str(e), "detail": str(e)})
+        except BudgetExceededError as e:
+            self._send(429, {"ok": False, "error": str(e), "detail": str(e)})
         except Exception as e:
             self._send(400, {"ok": False, "error": str(e)})
 
@@ -3236,8 +3435,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, res)
         except PermissionError as e:
             self._send(403, {"ok": False, "error": str(e), "detail": str(e)})
-        except ConflictError as e:
+        except (ConflictError, OptimisticLockError) as e:
             self._send(409, {"ok": False, "error": str(e), "detail": str(e)})
+        except BudgetExceededError as e:
+            self._send(429, {"ok": False, "error": str(e), "detail": str(e)})
         except SchemaValidationError as e:
             self._send(400, {"ok": False, "error": str(e), "detail": str(e), "line": e.line, "field": e.field})
         except PreviewConversionError as e:

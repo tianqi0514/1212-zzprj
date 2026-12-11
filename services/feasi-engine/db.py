@@ -1210,6 +1210,150 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
                 published_at TEXT NOT NULL,
                 UNIQUE(project_id, version)
             );
+
+            -- P2: Module 3 Writing Harness (Plan-C Evolved)
+            CREATE TABLE IF NOT EXISTS project_sections (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                canonical_section TEXT NOT NULL,
+                title TEXT NOT NULL,
+                wave INTEGER NOT NULL DEFAULT 1,
+                maturity TEXT NOT NULL DEFAULT 'SKELETON',
+                status TEXT NOT NULL DEFAULT 'empty',
+                claim_outline_json TEXT NOT NULL DEFAULT '[]',
+                ledger_version INTEGER NOT NULL DEFAULT 0,
+                ai_v1_snapshot_text TEXT NOT NULL DEFAULT '',
+                expert_edit_rate REAL DEFAULT NULL,
+                last_context_tokens INTEGER NOT NULL DEFAULT 0,
+                last_prefix_sha256 TEXT NOT NULL DEFAULT '',
+                last_verify_json TEXT NOT NULL DEFAULT '{}',
+                escalation_md TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL,
+                UNIQUE(project_id, canonical_section)
+            );
+            CREATE INDEX IF NOT EXISTS idx_proj_sections_pid ON project_sections(project_id, wave);
+
+            CREATE TABLE IF NOT EXISTS section_blocks (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                section_id TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                block_type TEXT NOT NULL DEFAULT 'paragraph',
+                slot_key TEXT NOT NULL DEFAULT '',
+                markdown_tpl TEXT NOT NULL DEFAULT '',
+                rendered_text TEXT NOT NULL DEFAULT '',
+                annotated_text TEXT NOT NULL DEFAULT '',
+                owner TEXT NOT NULL DEFAULT 'ai',
+                locked INTEGER NOT NULL DEFAULT 0,
+                version INTEGER NOT NULL DEFAULT 1,
+                slot_refs_json TEXT NOT NULL DEFAULT '[]',
+                citations_json TEXT NOT NULL DEFAULT '[]',
+                stale INTEGER NOT NULL DEFAULT 0,
+                stale_reason TEXT NOT NULL DEFAULT '',
+                updated_by TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_sec_blocks_sec ON section_blocks(section_id, sort_order);
+
+            CREATE TABLE IF NOT EXISTS section_verdicts (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                section_id TEXT NOT NULL,
+                block_id TEXT NOT NULL,
+                standard_code TEXT NOT NULL,
+                clause_no TEXT NOT NULL,
+                result TEXT NOT NULL,
+                deps_json TEXT NOT NULL DEFAULT '[]',
+                blind_result TEXT NOT NULL DEFAULT '',
+                blind_reason TEXT NOT NULL DEFAULT '',
+                blind_model_id TEXT NOT NULL DEFAULT '',
+                blind_match INTEGER DEFAULT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_sec_verdicts_pid ON section_verdicts(project_id, section_id);
+
+            CREATE TABLE IF NOT EXISTS section_patches (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                section_id TEXT NOT NULL,
+                block_id TEXT NOT NULL,
+                trigger_decision_id TEXT NOT NULL DEFAULT '',
+                trigger_reason TEXT NOT NULL DEFAULT '',
+                old_tpl TEXT NOT NULL DEFAULT '',
+                new_tpl TEXT NOT NULL DEFAULT '',
+                old_rendered TEXT NOT NULL DEFAULT '',
+                new_rendered TEXT NOT NULL DEFAULT '',
+                audit_status TEXT NOT NULL DEFAULT 'pending',
+                audit_notes_json TEXT NOT NULL DEFAULT '[]',
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TEXT NOT NULL,
+                resolved_at TEXT NOT NULL DEFAULT '',
+                resolved_by TEXT NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS idx_sec_patches_pid ON section_patches(project_id, status);
+
+            CREATE TABLE IF NOT EXISTS section_verify_runs (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                section_id TEXT NOT NULL,
+                round_no INTEGER NOT NULL DEFAULT 1,
+                model_ref TEXT NOT NULL DEFAULT '',
+                gate_mode INTEGER NOT NULL DEFAULT 0,
+                passed INTEGER NOT NULL DEFAULT 0,
+                errors_json TEXT NOT NULL DEFAULT '[]',
+                warnings_json TEXT NOT NULL DEFAULT '[]',
+                ignores_json TEXT NOT NULL DEFAULT '[]',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS review_cases (
+                id TEXT PRIMARY KEY,
+                industry TEXT NOT NULL DEFAULT '教育设施',
+                applies_to_json TEXT NOT NULL DEFAULT '[]',
+                source_label TEXT NOT NULL DEFAULT '',
+                original_comment TEXT NOT NULL,
+                check_type TEXT NOT NULL DEFAULT 'deterministic',
+                rule_spec_json TEXT NOT NULL DEFAULT '{}',
+                rubric TEXT NOT NULL DEFAULT '',
+                is_builtin INTEGER NOT NULL DEFAULT 1,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS review_case_runs (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                case_id TEXT NOT NULL,
+                section_id TEXT NOT NULL DEFAULT '',
+                passed INTEGER NOT NULL DEFAULT 0,
+                evidence_note TEXT NOT NULL DEFAULT '',
+                model_id TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS writing_jobs (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                job_type TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'queued',
+                progress_json TEXT NOT NULL DEFAULT '{}',
+                result_json TEXT NOT NULL DEFAULT '{}',
+                error_msg TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS project_exports (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                ledger_version INTEGER NOT NULL DEFAULT 0,
+                export_type TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                pdf_preview_path TEXT NOT NULL DEFAULT '',
+                sha256 TEXT NOT NULL DEFAULT '',
+                created_by TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            );
             """
         )
 
@@ -1629,6 +1773,11 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
         try:
             from std_search import seed_mandatory_official
             seed_mandatory_official(conn)
+        except Exception:
+            pass
+        try:
+            from writing_harness import seed_review_cases
+            seed_review_cases(conn)
         except Exception:
             pass
     conn.close()

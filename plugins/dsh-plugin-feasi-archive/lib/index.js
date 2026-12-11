@@ -143,7 +143,29 @@ const ROUTE_MAP = {
   "projects.ledgersPublish": "/v1/projects/ledgers/publish",
   "projects.ledgersList": "/v1/projects/ledgers/list",
   "projects.ledgersGet": "/v1/projects/ledgers/get",
-  "projects.ledgersDiff": "/v1/projects/ledgers/diff"
+  "projects.ledgersDiff": "/v1/projects/ledgers/diff",
+
+  // P2: Module 3 Writing Harness, Verification, Change Loop & OOXML Delivery
+  "writing.sectionsList": "/v1/writing/sections/list",
+  "writing.initSkeleton": "/v1/writing/sections/init-skeleton",
+  "writing.generate": "/v1/writing/sections/generate",
+  "writing.saveBlock": "/v1/writing/sections/save-block",
+  "writing.toggleLock": "/v1/writing/sections/toggle-lock",
+  "writing.wavesRun": "/v1/writing/waves/run",
+  "writing.jobStatus": "/v1/writing/jobs/status",
+  "writing.verifyRun": "/v1/writing/verify/run",
+  "writing.blindRederive": "/v1/writing/audit/blind-rederive",
+  "writing.metamorphic": "/v1/writing/audit/metamorphic",
+  "writing.reviewCases": "/v1/writing/audit/review-cases",
+  "writing.changeLoop": "/v1/writing/change-loop/run",
+  "writing.patchesList": "/v1/writing/patches/list",
+  "writing.patchResolve": "/v1/writing/patches/resolve",
+  "writing.xrefGet": "/v1/writing/xref/get",
+  "writing.briefGet": "/v1/writing/brief/get",
+  "writing.exportDocx": "/v1/writing/export/docx",
+  "writing.exportsList": "/v1/writing/exports/list",
+  "writing.exportsGet": "/v1/writing/exports/get",
+  "writing.importDocxComments": "/v1/writing/import/docx-comments"
 }
 
 const STANDARD_EXEMPT_KEYWORDS = [
@@ -362,6 +384,12 @@ async function checkRpcAuthorization(auth, user, method, payload, engineUrl, sig
     }
     return null
   }
+  if (method.startsWith("writing.")) {
+    if (!auth.hasPermission(user, "module.write")) {
+      return "当前账号无报告写作（module.write）权限"
+    }
+    return null
+  }
 
   if (method === "folders.list" || method === "folders.create" || method === "folders.delete") {
     const kind = String(payload?.kind || "standard")
@@ -522,7 +550,13 @@ const ADMIN_HTTP_ROUTES = [
   { path: "/api/feasi/variables/save", methods: ["POST"], enginePath: "/v1/variables/save" },
   { path: "/api/feasi/variables/delete", methods: ["POST"], enginePath: "/v1/variables/delete" },
   { path: "/api/feasi/variables/batch-delete", methods: ["POST"], enginePath: "/v1/variables/batch-delete" },
-  { path: "/api/feasi/variables/merge", methods: ["POST"], enginePath: "/v1/variables/merge" }
+  { path: "/api/feasi/variables/merge", methods: ["POST"], enginePath: "/v1/variables/merge" },
+  // Official Mandatory Clauses & FTS5 Rebuild & LLM Usage (Admin only)
+  { path: "/api/feasi/mandatory/list", methods: ["GET", "POST"], enginePath: "/v1/knowledge/mandatory-official/list" },
+  { path: "/api/feasi/mandatory/save", methods: ["POST"], enginePath: "/v1/knowledge/mandatory-official/save" },
+  { path: "/api/feasi/mandatory/delete", methods: ["POST"], enginePath: "/v1/knowledge/mandatory-official/delete" },
+  { path: "/api/feasi/fts/rebuild", methods: ["POST"], enginePath: "/v1/knowledge/fts/rebuild" },
+  { path: "/api/feasi/models/usage", methods: ["GET", "POST"], enginePath: "/v1/models/usage" }
 ]
 
 const AI_QUEUE_HTTP_ROUTES = [
@@ -598,7 +632,14 @@ export function apply(ctx, config = {}) {
         return { ok: true, value }
       } catch (err) {
         if (signal?.aborted) throw err
-        const code = err?.statusCode === 403 ? "feasi/forbidden" : "feasi/engine-error"
+        const code =
+          err?.statusCode === 403
+            ? "feasi/forbidden"
+            : err?.statusCode === 409
+              ? "feasi/conflict"
+              : err?.statusCode === 429
+                ? "feasi/budget-exceeded"
+                : "feasi/engine-error"
         return {
           ok: false,
           error: {
@@ -716,7 +757,7 @@ export function apply(ctx, config = {}) {
           const id = url.searchParams.get("id") || ""
           const isDownload = url.searchParams.get("download") === "1"
 
-          if ((kind !== "standard" && kind !== "report") || !id) {
+          if ((kind !== "standard" && kind !== "report" && kind !== "export") || !id) {
             return jsonResponse({ ok: false, error: "缺少有效参数 kind 或 id" }, 400)
           }
 
@@ -724,7 +765,24 @@ export function apply(ctx, config = {}) {
           let filePath = ""
           let docTitle = ""
 
-          if (kind === "standard") {
+          if (kind === "export") {
+            if (auth && user && !user.isAdmin && !auth.hasPermission(user, "module.write")) {
+              return jsonResponse({ ok: false, error: "当前账号无报告写作导出下载权限" }, 403)
+            }
+            const { ok, status, data } = await callEngineRaw(engineUrl, "/v1/writing/exports/get", {
+              export_id: id,
+              ...actorPayload
+            }, request.signal)
+            if (!ok || !data?.export) {
+              return jsonResponse({ ok: false, error: data?.detail || data?.error || "导出文件不存在" }, status === 403 ? 403 : 404)
+            }
+            const fmt = url.searchParams.get("format") || ""
+            filePath = String(fmt === "pdf" && data.export.pdf_preview_path ? data.export.pdf_preview_path : data.export.file_path || "")
+            docTitle = basename(filePath)
+            if (!filePath) {
+              return jsonResponse({ ok: false, error: "导出文件路径为空" }, 404)
+            }
+          } else if (kind === "standard") {
             if (auth && user && !user.isAdmin && !auth.hasPermission(user, "standards.view")) {
               return jsonResponse({ ok: false, error: "当前账号无标准规范查看权限" }, 403)
             }
@@ -891,6 +949,20 @@ export function apply(ctx, config = {}) {
                   status: 403, headers: { "content-type": "application/json" }
                 })
               }
+            } else if (kind === "project_intake") {
+              if (!user.isAdmin && !auth.hasPermission(user, "module.deduct")) {
+                if (request.body) request.body.cancel().catch(() => {})
+                return new Response(JSON.stringify({ ok: false, error: "当前账号无立项推演资料上传权限" }), {
+                  status: 403, headers: { "content-type": "application/json" }
+                })
+              }
+            } else if (kind === "docx_comments") {
+              if (!user.isAdmin && !auth.hasPermission(user, "module.write")) {
+                if (request.body) request.body.cancel().catch(() => {})
+                return new Response(JSON.stringify({ ok: false, error: "当前账号无报告写作批注回读权限" }), {
+                  status: 403, headers: { "content-type": "application/json" }
+                })
+              }
             } else {
               if (!auth.canAccessSpace(user, spaceType, spaceId, user.username, "upload")) {
                 if (request.body) request.body.cancel().catch(() => {})
@@ -984,7 +1056,21 @@ export function apply(ctx, config = {}) {
           }
           if (!defer) {
             const actorPayload = auth && user ? { _actor: auth.getActorContext(user) } : {}
-            if (kind === "report" && safeName.toLowerCase().endsWith(".docx")) {
+            const projectIdParam = url.searchParams.get("project_id") || ""
+            if (kind === "project_intake" && projectIdParam) {
+              result.intake = await callEngine(engineUrl, "/v1/projects/facts/intake-file", {
+                project_id: projectIdParam,
+                file_path: resolvedDest,
+                ...actorPayload
+              })
+            } else if (kind === "docx_comments" && projectIdParam) {
+              result.imported = await callEngine(engineUrl, "/v1/writing/import/docx-comments", {
+                project_id: projectIdParam,
+                file_path: resolvedDest,
+                trigger_change_loop: true,
+                ...actorPayload
+              })
+            } else if (kind === "report" && safeName.toLowerCase().endsWith(".docx")) {
               result.ingested = await callEngine(engineUrl, "/v1/archive/reports/ingest", {
                 file_path: resolvedDest,
                 space_type: spaceType,
@@ -1214,7 +1300,28 @@ export function apply(ctx, config = {}) {
         }
       })
 
-      console.log("[feasi-archive] registered 5 read-only DSH tools (standards, reference, benchmarks, ledger, node_trace)")
+      toolCtx.tools.register({
+        name: "feasi_get_writing_brief",
+        description: "获取报告写作工作台（模块三）的 7 级风险分级审校简报（含强条盲重推冲突、V1-V7 门禁状态、待审建议卡、PDF 引文溯源核验清单、Top-5 敏感性与专家改动率）。",
+        parameters: {
+          type: "object",
+          properties: {
+            project_id: { type: "string", description: "项目 ID" }
+          },
+          required: ["project_id"]
+        },
+        output: {
+          schema: { type: "object", additionalProperties: true },
+          render: (_args, val) => [{ type: "text", text: JSON.stringify(val, null, 2) }]
+        },
+        async execute(args, exec) {
+          return await callEngine(engineUrl, "/v1/writing/brief/get", {
+            project_id: args.project_id
+          }, exec?.signal)
+        }
+      })
+
+      console.log("[feasi-archive] registered 6 read-only DSH tools (standards, reference, benchmarks, ledger, node_trace, writing_brief)")
     } catch (err) {
       console.warn("[feasi-archive] optional tool registration skipped:", err)
     }

@@ -811,7 +811,7 @@ def resolve_project_check(conn: sqlite3.Connection, body: Dict[str, Any], actor:
 
 def list_decisions(conn: sqlite3.Connection, project_id: str) -> Dict[str, Any]:
     rows = conn.execute(
-        "SELECT * FROM project_decisions_log WHERE project_id=? ORDER BY created_at ASC, id ASC",
+        "SELECT * FROM project_decisions_log WHERE project_id=? ORDER BY decision_code ASC, created_at ASC",
         (project_id,),
     ).fetchall()
     items = [{**dict(r), "changes": json.loads(r["changes_json"] or "{}")} for r in rows]

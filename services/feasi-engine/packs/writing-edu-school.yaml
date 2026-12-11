@@ -1,0 +1,303 @@
+# 教育设施可研写作包（Plan-C 演进版：3-Wave 拓扑 + 每节5条 Never-Do 禁令 + 20条评审回归集）
+pack_id: writing-edu-school
+deduction_pack: pack-edu
+industry: 教育设施
+outline_standard: 发改投资规〔2023〕304号
+
+waves:
+  - wave: 1
+    name: 基础方案层
+    depends_on: []
+    sections:
+      - sec.02
+      - sec.03
+      - sec.04
+      - sec.05.2.1
+      - sec.05.2.2
+      - sec.05.2.3
+      - sec.05.2.4
+      - sec.05.2.5
+      - sec.05.2.6
+      - sec.05.2.7
+      - sec.05.2.8
+      - sec.05.2.9
+  - wave: 2
+    name: 测算与评估层
+    depends_on: [1]
+    sections:
+      - sec.06
+      - sec.07
+      - sec.08
+      - sec.09
+  - wave: 3
+    name: 总纲收口层
+    depends_on: [1, 2]
+    sections:
+      - sec.01
+      - sec.10
+
+default_never_do:
+  - "严禁手写任何项目具体数字，所有规模、面积、人数、投资必须通过 {{ facts.* }} 或 {{ computed.* }} 引用。"
+  - "严禁凭记忆编造标准条号或改写引文，所有引用必须用 [^std:标准号#条号 \"≥8字逐字摘录\"] 格式且逐字来自上下文条款。"
+  - "严禁在依赖事实为 MISSING 时判定为「符合」或「不符合」，必须留白并输出 result=资料不足。"
+  - "严禁残留历史范本项目的地名、校名、道路名或跨行业脏词（如病房、住院部）。"
+  - "严禁覆写已锁定的人工编辑段落（owner=human）。"
+
+sections:
+  sec.01:
+    title: 第1章 概述
+    wave: 3
+    specialty: 程序审批
+    required_slots: ["class_count", "land_area_m2", "above_ground_area_m2", "tech.funding_source"]
+    required_tables: ["tech_econ_summary"]
+    mandatory_check_clauses: ["建标109-2008#第十条"]
+    never_do:
+      - "严禁在概述中写与第3章、第5章或第7章不一致的规模、面积或投资口径。"
+      - "严禁手写总投资金额或生均指标，必须引用模板变量与附表。"
+      - "严禁将未闭环的资料缺口包装为已确定条件。"
+      - "严禁引用已废止的规划或取费文号作为编制依据。"
+      - "严禁出现范本原项目的地块号或单位名称。"
+  sec.02:
+    title: 第2章 项目背景和建设必要性
+    wave: 1
+    specialty: 程序审批
+    required_slots: ["class_count"]
+    required_tables: []
+    mandatory_check_clauses: []
+    never_do:
+      - "严禁空泛套话堆砌，必须围绕本项目立项起因与学位缺口/资源均衡展开。"
+      - "严禁无依据编造区域统计数据，公网数据必须带 Tier 2 出处。"
+      - "严禁将历史对标项目的人口或班数混入本项目背景。"
+      - "严禁遗漏国家及地方教育发展上位规划契合度论证。"
+      - "严禁手写未经底账确认的规划规模数字。"
+  sec.03:
+    title: 第3章 项目需求分析与产出方案
+    wave: 1
+    specialty: 建筑
+    required_slots: ["class_count", "students_per_class", "land_area_m2"]
+    required_tables: ["ch03_demand_chain"]
+    mandatory_check_clauses: ["建标109-2008#第十条", "建标109-2008#第十三条"]
+    never_do:
+      - "严禁起笔直接假设办学班数而不展示需求推演链或缺失留白。"
+      - "严禁遗漏生均建筑面积、标准用地与实有用地的对标分析。"
+      - "严禁混用“满班学位人数”与“实际在校/用水测算人数”两种口径。"
+      - "严禁在缺户数/现有供给班数时编造人口缺口数字。"
+      - "严禁手写定额查表数值，必须引用 {{ computed.standard_gfa_m2 }} / {{ computed.standard_land_ha }}。"
+  sec.04:
+    title: 第4章 项目选址与要素保障
+    wave: 1
+    specialty: 总图
+    required_slots: ["land_area_m2", "far", "tech.power_supply"]
+    required_tables: []
+    mandatory_check_clauses: ["GB 50099-2011#4.2.3"]
+    never_do:
+      - "严禁遗漏用地红线、容积率与规划条件的硬约束核验。"
+      - "严禁在未取得市政管网复函时虚构给水压力或接入坐标。"
+      - "严禁忽略项目场地与周边敏感源（铁路、高压线、危险品）的安全距离核查。"
+      - "严禁沿用范本项目的四至道路名称或地质勘察参数。"
+      - "严禁把“待补充市政条件”写成“配套完全满足”。"
+  sec.05.2.1:
+    title: 5.2.1 设计总说明
+    wave: 1
+    specialty: 建筑
+    required_slots: ["class_count", "above_ground_area_m2", "tech.structure_system", "tech.green_building_star"]
+    required_tables: ["tech_econ_summary"]
+    mandatory_check_clauses: ["GB 55019-2021#2.1.1"]
+    never_do:
+      - "严禁在设计总说明中遗漏现行全文强制规范（GB 55xxx）优先声明。"
+      - "严禁结构体系、绿建星级与冻结底账 tech.* 选型不一致。"
+      - "严禁手写工程规模和面积数字。"
+      - "严禁出现 OCR 错号（如 GB5536）或已废止老规范号。"
+      - "严禁残留原范本建筑风貌与立地描述。"
+  sec.05.2.2:
+    title: 5.2.2 总平面设计
+    wave: 1
+    specialty: 总图
+    required_slots: ["land_area_m2", "above_ground_area_m2", "far"]
+    required_tables: ["tech_econ_summary"]
+    mandatory_check_clauses: ["GB 50099-2011#4.2.3", "GB 55019-2021#2.1.1"]
+    never_do:
+      - "严禁只罗列分区结果而不形成“布置原则→分区结果→理由→作用”论证闭环。"
+      - "严禁遗漏人车分流、上下学接送缓冲、环形消防车道与无障碍通道设计。"
+      - "严禁在实有用地小于标准用地时回避集约化立体布局说明。"
+      - "严禁手写容积率、可比容积率、停车位或绿地率数值。"
+      - "严禁出现范本项目周边道路、河道或相邻小区名称。"
+  sec.05.2.3:
+    title: 5.2.3 建筑设计
+    wave: 1
+    specialty: 建筑
+    required_slots: ["class_count", "above_ground_area_m2", "teaching_building_floors", "tech.green_building_star"]
+    required_tables: ["tech_econ_summary"]
+    mandatory_check_clauses: ["GB 50099-2011#4.3.2", "GB 50099-2011#5.3.25", "GB 50099-2011#5.3.2", "GB 50099-2011#5.1.16"]
+    never_do:
+      - "严禁在教学楼层数缺失（MISSING）时判定 GB 50099-2011#4.3.2 为「符合」或「不符合」，必须硬留白并判「资料不足」。"
+      - "严禁中学主要教学用房超过5层（小学超过4层）时仍写合规。"
+      - "严禁遗漏综合实验室100m²开敞空间（5.3.25）及实验桌尺寸（5.3.2）要求。"
+      - "严禁非寄宿制学校出现学生宿舍、或教育项目出现病房等跨行业模板词。"
+      - "严禁在未核验 GB 55037-2022 替代关系的情况下单独援引已替代的旧防火强条。"
+  sec.05.2.4:
+    title: 5.2.4 结构设计
+    wave: 1
+    specialty: 结构
+    required_slots: ["tech.structure_system", "above_ground_area_m2"]
+    required_tables: []
+    mandatory_check_clauses: ["GB 55006-2021#2.0.1"]
+    never_do:
+      - "严禁结构选型与底账 tech.structure_system 冲突。"
+      - "严禁遗漏学校建筑重点设防类（乙类）抗震设防要求。"
+      - "严禁未查地勘报告就编造桩基持力层与地基承载力特征值。"
+      - "严禁手写人防工程面积，必须引用 {{ computed.civil_defense_area_m2 }}。"
+      - "严禁出现错别字与 OCR 乱码（如“抗晨”“机苑”）。"
+  sec.05.2.5:
+    title: 5.2.5 给排水设计
+    wave: 1
+    specialty: 给排水
+    required_slots: ["class_count"]
+    required_tables: []
+    mandatory_check_clauses: ["GB 55019-2021#2.1.1"]
+    never_do:
+      - "严禁正文与用水量表出现最高日/最大时用水量两套打架数字。"
+      - "严禁学生用水人数口径与第3章在校生规模脱节而不作说明。"
+      - "严禁遗漏雨水调蓄/海绵城市及消防给水安全保障措施。"
+      - "严禁编造市政给水管网接驳水压数值。"
+      - "严禁残留原范本中水回用或室外水井坐标。"
+  sec.05.2.6:
+    title: 5.2.6 暖通设计
+    wave: 1
+    specialty: 暖通
+    required_slots: ["tech.hvac_scheme"]
+    required_tables: []
+    mandatory_check_clauses: []
+    never_do:
+      - "严禁空调冷热源方案与底账 tech.hvac_scheme 不一致。"
+      - "严禁手写冷热负荷，必须引用 {{ computed.cooling_load_kw }} / {{ computed.heating_load_kw }}。"
+      - "严禁遗漏化学实验室排风与防排烟安全设计。"
+      - "严禁引用住宅项目新风条文套用学校公建。"
+      - "严禁在缺总建面时伪造暖通负荷结果。"
+  sec.05.2.7:
+    title: 5.2.7 初步能源系统设计方案
+    wave: 1
+    specialty: 节能绿建
+    required_slots: ["tech.hvac_scheme", "tech.green_building_star"]
+    required_tables: []
+    mandatory_check_clauses: []
+    never_do:
+      - "严禁能源主机路线与 5.2.6 暖通方案及 tech.hvac_scheme 矛盾。"
+      - "严禁无依据编造地埋管换热量或土壤冷热平衡数据。"
+      - "严禁遗漏绿色建筑星级对应的可再生能源利用要求。"
+      - "严禁沿用范本项目面积口径测算能耗。"
+      - "严禁遗漏分项计量与智慧能源管控措施。"
+  sec.05.2.8:
+    title: 5.2.8 电气设计
+    wave: 1
+    specialty: 电气
+    required_slots: ["tech.power_supply"]
+    required_tables: []
+    mandatory_check_clauses: []
+    never_do:
+      - "严禁供配电方案与底账 tech.power_supply 冲突。"
+      - "严禁遗漏教室照明照度、显色指数与防眩光要求。"
+      - "严禁遗漏消防负荷分级及应急疏散照明保障。"
+      - "严禁无依据编造变压器装机容量数值。"
+      - "严禁残留范本弱电子系统特定厂商型号。"
+  sec.05.2.9:
+    title: 5.2.9 室外工程
+    wave: 1
+    specialty: 总图
+    required_slots: ["land_area_m2"]
+    required_tables: []
+    mandatory_check_clauses: ["GB 55019-2021#2.1.1"]
+    never_do:
+      - "严禁室外场地、围墙、管线综合与 5.2.2 总平面设计脱节。"
+      - "严禁遗漏室外无障碍衔接与雨水径流控制设施。"
+      - "严禁沿用范本室外工程量清单数字。"
+      - "严禁编造现状树木伐移数量。"
+      - "严禁忽略施工期与运营期管网接驳安全。"
+  sec.06:
+    title: 第6章 项目运营方案
+    wave: 2
+    specialty: 程序审批
+    required_slots: ["class_count"]
+    required_tables: []
+    mandatory_check_clauses: []
+    never_do:
+      - "严禁教职工定编人数脱离第3章办学规模或与 {{ computed.staff_count_est }} 矛盾而不说明。"
+      - "严禁遗漏校园安全保障、消防应急演练与卫生防疫制度。"
+      - "严禁沿用原范本学校行政组织架构名称。"
+      - "严禁在未确认寄宿制时撰写宿舍夜间运维管理。"
+      - "严禁将运营成本测算无依据拍脑袋写成确定金额。"
+  sec.07:
+    title: 第7章 项目投融资与财务方案
+    wave: 2
+    specialty: 经济造价
+    required_slots: ["above_ground_area_m2", "tech.funding_source"]
+    required_tables: ["tech_econ_summary"]
+    mandatory_check_clauses: []
+    never_do:
+      - "严禁引用已废止收费文号（如计价格〔2002〕1283号、发改价格〔2007〕670号）。"
+      - "严禁在缺估算单价时自造总投资金额，须明确“待完整估算表细化”。"
+      - "严禁资金筹措渠道与底账 tech.funding_source 不一致。"
+      - "严禁手写建安工程费，必须引用 {{ computed.construction_cost_wan }}。"
+      - "严禁混淆工程费、二类费与预备费口径。"
+  sec.08:
+    title: 第8章 影响效果分析
+    wave: 2
+    specialty: 节能绿建
+    required_slots: ["tech.green_building_star", "tech.hvac_scheme"]
+    required_tables: []
+    mandatory_check_clauses: []
+    never_do:
+      - "严禁在能耗分析段沿用与本项目总建面不符的面积基数（如旧模板面积）。"
+      - "严禁在无能评计算表时自造年综合能耗吨标煤数字。"
+      - "严禁遗漏施工期扬尘噪声防控及运营期油烟废水隔声治理。"
+      - "严禁绿色建筑星级与 5.2.3 建筑方案及 tech.green_building_star 不一致。"
+      - "严禁遗漏社会效益与周边学位缓解正面效果评估。"
+  sec.09:
+    title: 第9章 项目风险管控方案
+    wave: 2
+    specialty: 消防
+    required_slots: ["teaching_building_floors", "tech.hvac_scheme"]
+    required_tables: []
+    mandatory_check_clauses: ["GB 50099-2011#4.3.2"]
+    never_do:
+      - "严禁掩盖本项目开放的资料缺口（如层数未定）或标准用地/合规冲突。"
+      - "严禁风险结论与第5章强条合规 verdict 相矛盾。"
+      - "严禁缺少合法性、合理性、可行性、可控性四维稳评分析。"
+      - "严禁仅罗列风险而无对应防范责任主体与降级预案。"
+      - "严禁沿用范本项目的征拆或邻避冲突具体案例。"
+  sec.10:
+    title: 第10章 研究结论及建议
+    wave: 3
+    specialty: 程序审批
+    required_slots: ["class_count", "land_area_m2", "above_ground_area_m2", "tech.funding_source"]
+    required_tables: ["tech_econ_summary"]
+    mandatory_check_clauses: ["建标109-2008#第十条"]
+    never_do:
+      - "严禁结论中的规模、面积、投资数字与第1/3/5/7章不一致。"
+      - "严禁隐瞒待补充的客户提资项与待核对原 PDF 条款清单。"
+      - "严禁在存在高危强条冲突时无条件给出“完全合规可行”结论。"
+      - "严禁遗漏下阶段初设、环评、能评、稳评等报批工作建议。"
+      - "严禁残留原范本项目单位名称与审批文号。"
+
+# 首批 20 条教育类历史专家评审意见回归集（12 条确定性规则 + 8 条 LLM Judge 语义规则）
+review_cases:
+  - { id: RC-001, applies_to: ["sec.03", "sec.05.2.3"], source: "中小学可研专家评审会", comment: "生均建筑面积必须与建设标准对比论证", check_type: deterministic, rule_spec: { must_contain_any: ["生均", "area_per_student_m2", "标准"] } }
+  - { id: RC-002, applies_to: ["sec.05.2.3", "sec.09"], source: "GB 50099 强条复核", comment: "教学楼层数合规结论必须引用 GB 50099-2011 第4.3.2条", check_type: deterministic, rule_spec: { must_contain_any: ["4.3.2", "五层", "四层"] } }
+  - { id: RC-003, applies_to: ["sec.05.2.2"], source: "总平面评审意见", comment: "总平面设计须体现可比容积率或功能分区与消防车道", check_type: deterministic, rule_spec: { must_contain_any: ["可比容积率", "消防车道", "功能分区", "人车分流"] } }
+  - { id: RC-004, applies_to: ["sec.07"], source: "造价审校红线", comment: "第7章严禁引用已废止计价格〔2002〕1283号或发改价格〔2007〕670号", check_type: deterministic, rule_spec: { must_not_contain: ["1283号", "〔2002〕1283", "〔2007〕670"] } }
+  - { id: RC-005, applies_to: ["sec.01", "sec.03", "sec.05.2.2", "sec.05.2.3", "sec.10"], source: "防模板残留审校", comment: "教育类项目严禁出现医疗建筑残留词（病房/住院部/门诊楼）", check_type: deterministic, rule_spec: { must_not_contain: ["病房", "住院部", "门诊楼", "诊察室"] } }
+  - { id: RC-006, applies_to: ["sec.05.2.3"], source: "实验室配置评审", comment: "综合实验室须响应100m²开敞空间或实验桌尺寸要求", check_type: deterministic, rule_spec: { must_contain_any: ["5.3.25", "5.3.2", "实验", "100m²", "开敞空间"] } }
+  - { id: RC-007, applies_to: ["sec.05.2.1", "sec.05.2.2", "sec.05.2.3"], source: "无障碍强条评审", comment: "建筑与总平面须响应全文强制无障碍通用规范", check_type: deterministic, rule_spec: { must_contain_any: ["无障碍", "55019"] } }
+  - { id: RC-008, applies_to: ["sec.05.2.4"], source: "结构抗震评审", comment: "学校建筑须明确重点设防类或抗震设防要求", check_type: deterministic, rule_spec: { must_contain_any: ["抗震", "重点设防", "结构"] } }
+  - { id: RC-009, applies_to: ["sec.05.2.5"], source: "给排水评审", comment: "给排水设计须覆盖生活给水、消防给水或雨水调蓄", check_type: deterministic, rule_spec: { must_contain_any: ["给水", "消防", "雨水", "海绵"] } }
+  - { id: RC-010, applies_to: ["sec.05.2.6", "sec.05.2.7"], source: "暖通能源评审", comment: "暖通及能源方案须严禁套用住宅新风条文", check_type: deterministic, rule_spec: { must_not_contain: ["居住建筑设置了具备新风"] } }
+  - { id: RC-011, applies_to: ["sec.01", "sec.10"], source: "OCR质量红线", comment: "严禁出现已知错号与OCR乱码（GB5536/抗晨/机苑）", check_type: deterministic, rule_spec: { must_not_contain: ["GB5536", "抗晨", "机苑", "依居《"] } }
+  - { id: RC-012, applies_to: ["sec.09", "sec.10"], source: "缺口诚实性评审", comment: "存在未补齐资料时须明确建议下阶段补充而非掩盖", check_type: deterministic, rule_spec: { must_contain_any: ["资料", "补充", "建议", "深化", "风险"] } }
+  - { id: RC-013, applies_to: ["sec.03"], source: "需求推演评审", comment: "需求分析须讲清服务人口、学位需求与本次承担规模的逻辑衔接", check_type: llm_judge, rubric: "正文是否清晰给出办学规模依据与标准定额对标，不存在无据拍脑袋数字。" }
+  - { id: RC-014, applies_to: ["sec.05.2.2"], source: "总图专家意见", comment: "总平面分区应形成分区结果→理由→作用的论证闭环", check_type: llm_judge, rubric: "总平面布置是否不仅描述分区结果，还说明了动静分离、日照通风或接送交通理由。" }
+  - { id: RC-015, applies_to: ["sec.05.2.3"], source: "建筑专业评审", comment: "建筑设计须兼顾安全疏散、无障碍及绿色建筑控制指标", check_type: llm_judge, rubric: "建筑设计方案是否结合项目规模与规范条款，未遗漏关键功能与安全红线。" }
+  - { id: RC-016, applies_to: ["sec.05.2.5"], source: "给排水总工评审", comment: "给排水方案须无跨段数字矛盾且口径与学校规模匹配", check_type: llm_judge, rubric: "给排水方案是否口径清晰，无相互矛盾的用水量或水压假设。" }
+  - { id: RC-017, applies_to: ["sec.07"], source: "投资评估评审", comment: "投融资方案须明确资金来源合法性及取费依据现行有效性", check_type: llm_judge, rubric: "第7章是否清晰界定投资构成与资金筹措渠道，无废止取费文号与无据编造金额。" }
+  - { id: RC-018, applies_to: ["sec.08"], source: "节能环评评审", comment: "影响效果分析须与前文绿建星级及暖通能源路线一致", check_type: llm_judge, rubric: "第8章是否围绕绿色建筑与环境影响提出具体措施，且未自造吨标煤数字。" }
+  - { id: RC-019, applies_to: ["sec.09"], source: "稳评与风控评审", comment: "风险管控须覆盖合规风险、工期/资金风险并提出可落地缓释措施", check_type: llm_judge, rubric: "第9章是否客观暴露项目已知缺口或规范冲突，并给出责任主体与应对措施。" }
+  - { id: RC-020, applies_to: ["sec.10"], source: "终审总工评审", comment: "研究结论须与全文核心指标闭环一致且下阶段报批建议明确", check_type: llm_judge, rubric: "第10章结论是否客观严谨，无过度承诺，且给出了清晰的深化设计与手续办理建议。" }

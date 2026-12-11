@@ -60,16 +60,54 @@ def _strip_json_fences(raw: str) -> str:
     s = (raw or "").strip()
     if not s:
         return ""
-    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", s, flags=re.IGNORECASE)
+    fence = re.search(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", s, flags=re.IGNORECASE)
     if fence:
-        s = fence.group(1).strip()
-    if s.startswith("{") and s.endswith("}"):
+        return fence.group(1).strip()
+    if s.startswith("{") and s.endswith("}") and not s.startswith("{{"):
         return s
-    first = s.find("{")
+    # Prefer opening `{"` to avoid matching Jinja `{{ facts.xxx }}` in any preamble
+    m_obj = re.search(r'\{\s*"', s)
+    first = m_obj.start() if m_obj else s.find("{")
     last = s.rfind("}")
     if first != -1 and last != -1 and last > first:
         return s[first : last + 1]
     return s
+
+
+def _extract_valid_json_obj(raw: str) -> Optional[Dict[str, Any]]:
+    s = (raw or "").strip()
+    if not s:
+        return None
+    # 1. Try fenced json blocks first (last block wins if reasoning precedes final answer)
+    fences = re.findall(r"```(?:json)?\s*([\s\S]*?)```", s, flags=re.IGNORECASE)
+    for blk in reversed(fences):
+        blk = blk.strip()
+        if blk.startswith("{"):
+            try:
+                obj = json.loads(blk)
+                if isinstance(obj, dict):
+                    return obj
+            except Exception:
+                pass
+    # 2. Direct parse if clean JSON object
+    if s.startswith("{") and not s.startswith("{{"):
+        try:
+            obj = json.loads(s)
+            if isinstance(obj, dict):
+                return obj
+        except Exception:
+            pass
+    # 3. Scan every `{"` using raw_decode so Jinja `{{ facts.x }}` never breaks parsing
+    dec = json.JSONDecoder()
+    starts = [m.start() for m in re.finditer(r'\{\s*"', s)]
+    for pos in reversed(starts):
+        try:
+            obj, _ = dec.raw_decode(s, pos)
+            if isinstance(obj, dict):
+                return obj
+        except Exception:
+            continue
+    return None
 
 
 def _parse_json_response(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -78,12 +116,16 @@ def _parse_json_response(data: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("LLM 响应缺少 choices")
     msg = choices[0].get("message") or {}
     content = (msg.get("content") or "").strip()
+    if content:
+        obj = _extract_valid_json_obj(content)
+        if obj is not None:
+            return obj
+    reasoning = (msg.get("reasoning_content") or "").strip()
+    if reasoning:
+        obj = _extract_valid_json_obj(reasoning)
+        if obj is not None:
+            return obj
     if not content:
-        reasoning = (msg.get("reasoning_content") or "").strip()
-        if reasoning:
-            cleaned_r = _strip_json_fences(reasoning)
-            if cleaned_r.startswith("{"):
-                return json.loads(cleaned_r)
         raise ValueError("LLM 返回内容为空")
     cleaned = _strip_json_fences(content)
     return json.loads(cleaned)
