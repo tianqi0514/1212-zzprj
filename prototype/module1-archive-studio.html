@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>资产归档台 · DeepSeek Harness</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      color: #0f1115;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Inter", "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Official DSH 0.2.3-alpha.4 Light Palette (scoped to .dsh-shell) */
+    .dsh-shell {
+      --bg-base: #ffffff;
+      --bg-sidebar: #f9fafb;
+      --bg-rail: #f5f7fa;
+      --bg-module: #f1f3f5;
+      --bg-hover: rgba(38, 49, 72, 0.055);
+      --bg-active: rgba(38, 49, 72, 0.09);
+      --border-l1: rgba(0, 0, 0, 0.05);
+      --border-l2: rgba(0, 0, 0, 0.10);
+      --border-l3: rgba(0, 0, 0, 0.14);
+      --text-primary: #0f1115;
+      --text-secondary: #61666b;
+      --text-tertiary: #81858c;
+      --text-caption: #adb2b8;
+      --brand-ink: #0f1115;
+      --ds-blue: #4176e6;
+      --ds-blue-50: #edf3fe;
+      --ds-blue-200: #d3e2ff;
+      --green: #16a34a;
+      --green-bg: #e6faed;
+      --amber: #c27803;
+      --amber-bg: #fef5e7;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --radius-xl: 12px;
+
+      display: flex;
+      width: 100%;
+      height: 100vh;
+      background: var(--bg-base);
+      color: var(--text-primary);
+    }
+
+    /* Slim DSH Left Navigation Rail (native host chrome) */
+    .dsh-rail {
+      width: 52px;
+      flex-shrink: 0;
+      background: var(--bg-rail);
+      border-right: 0.5px solid var(--border-l2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+      gap: 6px;
+    }
+
+    .dsh-brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--brand-ink);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      letter-spacing: -0.2px;
+      user-select: none;
+    }
+
+    .rail-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+      position: relative;
+    }
+
+    .rail-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .rail-btn.active {
+      background: #ffffff;
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(15, 17, 21, 0.06);
+      border: 0.5px solid var(--border-l2);
+    }
+
+    /* Left Pane: Asset Index & Filtering */
+    .left-pane {
+      width: 340px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 0.5px solid var(--border-l2);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .left-top {
+      padding: 14px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-bottom: 0.5px solid var(--border-l1);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      background: var(--bg-module);
+      border-radius: var(--radius-lg);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      height: 30px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.12s;
+    }
+
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(15, 17, 21, 0.06);
+    }
+
+    .seg-count {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-tertiary);
+      font-weight: 400;
+    }
+
+    .seg-btn.active .seg-count { color: var(--text-secondary); }
+
+    .search-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 30px;
+      border: 0.5px solid var(--border-l2);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+
+    .search-input:focus { border-color: var(--ds-blue); }
+    .search-input::placeholder { color: var(--text-caption); }
+
+    .btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: var(--brand-ink);
+      color: #ffffff;
+      border: 0.5px solid var(--brand-ink);
+    }
+    .btn-primary:hover { opacity: 0.88; }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-l2);
+    }
+    .btn-secondary:hover { background: var(--bg-hover); }
+
+    .btn-blue {
+      background: var(--ds-blue-50);
+      color: var(--ds-blue);
+      border: 0.5px solid var(--ds-blue-200);
+    }
+    .btn-blue:hover { background: #e0ebfd; }
+
+    .btn-sm {
+      height: 26px;
+      padding: 0 9px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .filter-pill {
+      border: 0.5px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 12px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .filter-pill:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .filter-pill.active {
+      background: #ffffff;
+      color: var(--text-primary);
+      border-color: var(--border-l2);
+      font-weight: 500;
+    }
+
+    .list-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .list-scroll::-webkit-scrollbar,
+    .detail-scroll::-webkit-scrollbar,
+    .drawer-body::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .list-scroll::-webkit-scrollbar-thumb,
+    .detail-scroll::-webkit-scrollbar-thumb,
+    .drawer-body::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.12);
+      border-radius: 999px;
+    }
+
+    .item-card {
+      padding: 10px 11px;
+      border-radius: var(--radius-lg);
+      border: 0.5px solid transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: background 0.1s, border-color 0.1s;
+    }
+    .item-card:hover { background: var(--bg-hover); }
+    .item-card.selected {
+      background: #ffffff;
+      border-color: var(--border-l2);
+      box-shadow: 0 1px 2px rgba(15, 17, 21, 0.04);
+    }
+
+    .item-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+    }
+
+    .item-code {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-active { background: var(--green-bg); color: var(--green); }
+    .badge-partial { background: var(--amber-bg); color: var(--amber); }
+    .badge-repealed { background: var(--red-bg); color: var(--red); }
+    .badge-neutral { background: var(--bg-module); color: var(--text-secondary); }
+    .badge-blue { background: var(--ds-blue-50); color: var(--ds-blue); }
+
+    /* Right Pane: Working Canvas */
+    .right-pane {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-base);
+      position: relative;
+    }
+
+    .detail-header {
+      padding: 16px 24px 14px;
+      border-bottom: 0.5px solid var(--border-l2);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .detail-title-group {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .detail-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .detail-subrow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Clean Underline Tabs */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 0 24px;
+      border-bottom: 0.5px solid var(--border-l2);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      position: relative;
+      height: 40px;
+      border: none;
+      background: transparent;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.12s;
+    }
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active { color: var(--text-primary); }
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -0.5px;
+      height: 2px;
+      background: var(--brand-ink);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .tab-num {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-body-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .detail-scroll {
+      flex: 1;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 20px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Alert Strip (factual only) */
+    .status-strip {
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .status-strip.repealed { background: var(--red-bg); border: 0.5px solid rgba(220, 38, 38, 0.22); }
+    .status-strip.partial { background: var(--amber-bg); border: 0.5px solid rgba(194, 120, 3, 0.24); }
+    .status-strip-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .status-strip.repealed .status-strip-head { color: var(--red); }
+    .status-strip.partial .status-strip-head { color: var(--amber); }
+
+    /* Metadata Grid */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 0.5px solid var(--border-l2);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .meta-cell {
+      padding: 11px 14px;
+      border-right: 0.5px solid var(--border-l1);
+      border-bottom: 0.5px solid var(--border-l1);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .meta-cell:nth-child(3n) { border-right: none; }
+    .meta-label { font-size: 11.5px; color: var(--text-tertiary); }
+    .meta-val {
+      font-size: 13px;
+      color: var(--text-primary);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font: inherit;
+      font-weight: 500;
+      color: var(--ds-blue);
+      cursor: pointer;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .link-btn:hover { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .sec-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    /* Clean Engineering 3-Line Table */
+    .table-wrap {
+      border: 0.5px solid var(--border-l2);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      text-align: left;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-sidebar);
+      padding: 9px 12px;
+      border-bottom: 0.5px solid var(--border-l2);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 0.5px solid var(--border-l1);
+      color: var(--text-primary);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: rgba(38, 49, 72, 0.025); }
+    .num-col { text-align: right; white-space: nowrap; }
+
+    /* Diff Split for 5.2 Sanitization */
+    .subsec-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .subsec-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .subsec-pill {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-l2);
+      background: #ffffff;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .subsec-pill.active {
+      background: var(--brand-ink);
+      color: #ffffff;
+      border-color: var(--brand-ink);
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .diff-box {
+      border: 0.5px solid var(--border-l2);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .diff-head {
+      padding: 8px 12px;
+      background: var(--bg-sidebar);
+      border-bottom: 0.5px solid var(--border-l2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .diff-content {
+      padding: 13px 14px;
+      font-size: 12.5px;
+      line-height: 1.75;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+    }
+
+    .hl-del {
+      background: var(--red-bg);
+      color: var(--red);
+      padding: 1px 4px;
+      border-radius: 4px;
+      text-decoration: line-through;
+    }
+    .hl-slot {
+      background: var(--ds-blue-50);
+      color: var(--ds-blue);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .dim-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .dim-card {
+      padding: 11px 13px;
+      border: 0.5px solid var(--border-l2);
+      border-radius: var(--radius-lg);
+      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dim-title { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+    .dim-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .dim-tag {
+      padding: 2px 7px;
+      background: #ffffff;
+      border: 0.5px solid var(--border-l2);
+      border-radius: 5px;
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    /* Gray Reusable Block List */
+    .block-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .block-card {
+      border: 0.5px solid var(--border-l2);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .block-head {
+      padding: 9px 13px;
+      background: var(--bg-sidebar);
+      border-bottom: 0.5px solid var(--border-l1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .block-body {
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+
+    /* Right Native Preview Drawer (simulates DSH ui-sidebar-documentpreview) */
+    .preview-drawer {
+      width: 0;
+      overflow: hidden;
+      border-left: 0 solid var(--border-l2);
+      background: var(--bg-sidebar);
+      transition: width 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .preview-drawer.open {
+      width: 360px;
+      border-left-width: 0.5px;
+    }
+    .drawer-head {
+      height: 44px;
+      padding: 0 14px;
+      border-bottom: 0.5px solid var(--border-l2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .drawer-title {
+      font-size: 12.5px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .icon-close {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+    .doc-page {
+      background: #ffffff;
+      border: 0.5px solid var(--border-l2);
+      border-radius: var(--radius-md);
+      padding: 18px 16px;
+      font-size: 12px;
+      line-height: 1.8;
+      color: #1f2329;
+      box-shadow: 0 1px 3px rgba(15, 17, 21, 0.04);
+    }
+    .doc-page h4 { margin: 0 0 10px; font-size: 13px; color: #0f1115; }
+    .doc-hl { background: #fef3c7; padding: 1px 3px; border-radius: 3px; }
+
+    /* Minimal Modal for Import */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 17, 21, 0.28);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 440px;
+      background: #ffffff;
+      border: 0.5px solid var(--border-l2);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 16px 40px rgba(15, 17, 21, 0.14);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 0.5px solid var(--border-l1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .drop-area {
+      border: 1px dashed var(--border-l3);
+      border-radius: var(--radius-lg);
+      background: var(--bg-sidebar);
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .drop-area:hover { border-color: var(--ds-blue); background: var(--ds-blue-50); }
+    .drop-main { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+    .drop-sub { font-size: 11.5px; color: var(--text-tertiary); }
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 0.5px solid var(--border-l1);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f1115;
+      color: #ffffff;
+      font-size: 12.5px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s, transform 0.16s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 960px) {
+      .left-pane { width: 280px; }
+      .meta-grid, .diff-grid, .dim-grid { grid-template-columns: 1fr; }
+      .preview-drawer.open { width: 300px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dsh-shell">
+    <!-- DSH Slim Native Rail -->
+    <nav class="dsh-rail" aria-label="主导航">
+      <div class="dsh-brand-mark">DS</div>
+      <button class="rail-btn" title="对话" onclick="showToast('已切回 DSH 对话视图（原型中保持当前归档台）')">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </button>
+      <button class="rail-btn active" title="资产归档">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      </button>
+    </nav>
+
+    <!-- Left Pane: Asset Index -->
+    <aside class="left-pane">
+      <div class="left-top">
+        <div class="segmented" role="tablist">
+          <button id="seg-standards" class="seg-btn active" onclick="switchMode('standards')">
+            标准规范 <span class="seg-count">86</span>
+          </button>
+          <button id="seg-reports" class="seg-btn" onclick="switchMode('reports')">
+            历史报告 <span class="seg-count">3</span>
+          </button>
+        </div>
+
+        <div class="search-row">
+          <div class="search-wrap">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="searchInput" class="search-input" type="text" placeholder="搜索名称、文号..." oninput="renderList()" />
+          </div>
+          <button class="btn btn-secondary" onclick="openImport()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            导入
+          </button>
+        </div>
+
+        <div id="filterRow" class="filter-row"></div>
+      </div>
+
+      <div id="assetList" class="list-scroll"></div>
+    </aside>
+
+    <!-- Right Pane: Detail & Work Canvas -->
+    <main class="right-pane">
+      <div id="detailHeader" class="detail-header"></div>
+      <div id="detailTabs" class="tabs-bar" style="display:none;"></div>
+      <div class="detail-body-wrap">
+        <div id="detailBody" class="detail-scroll"></div>
+        <aside id="previewDrawer" class="preview-drawer">
+          <div class="drawer-head">
+            <span id="drawerTitle" class="drawer-title">原文预览</span>
+            <button class="icon-close" onclick="closePreview()" aria-label="关闭">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div id="drawerBody" class="drawer-body"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Minimal Import Modal -->
+  <div id="importModal" class="modal-backdrop" onclick="if(event.target===this)closeImport()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="importTitle">导入标准规范</span>
+        <button class="icon-close" onclick="closeImport()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="drop-area" onclick="simulateImport()">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#61666b" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div id="dropMain" class="drop-main">拖拽文件或文件夹到此处</div>
+          <div id="dropSub" class="drop-sub">支持 .xlsx / .pdf / .ofd / .doc / .docx</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" onclick="closeImport()">取消</button>
+        <button class="btn btn-primary" onclick="simulateImport()">开始归档</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STANDARDS = [
+      {
+        id: 'std-1',
+        name: '政府投资项目可行性研究报告编写通用大纲（2023年版）',
+        code: '发改投资规〔2023〕304号',
+        status: 'active',
+        issuer: '国家发展改革委',
+        date: '2023-05',
+        category: '编制通用基础',
+        industry: '通用',
+        region: '全国',
+        investment: '政府投资',
+        file: '01编制通用基础/1.政府投资项目可行性研究报告编写通用大纲.pdf',
+        linked: true,
+        refined: true,
+        supersededBy: '—',
+        params: [
+          { key: '报告主体章节数', val: '10 章（概述 → 研究结论及建议）', clause: '大纲目录', confirmed: true },
+          { key: '第3章核心要求', val: '需求分析与产出方案（含建设规模与需求对比）', clause: '第三章', confirmed: true },
+          { key: '第5章核心要求', val: '建设方案（工程/技术/设备/数字化/建管/招标）', clause: '第五章', confirmed: true },
+          { key: '施行日期', val: '2023-05-01 起强制参照', clause: '通知正文', confirmed: true }
+        ],
+        preview: '<h4>国家发展改革委关于印发投资项目可行性研究报告编写大纲及说明的通知</h4><p>发改投资规〔2023〕304号</p><p><span class="doc-hl">一、概述；二、项目建设背景和必要性；三、项目需求分析与产出方案；四、项目选址与要素保障；五、项目建设方案；六、项目运营方案；七、项目投融资与财务方案；八、项目影响效果分析；九、项目风险管控方案；十、研究结论及建议。</span></p>'
+      },
+      {
+        id: 'std-85',
+        name: '工程勘察设计收费管理规定',
+        code: '计价格〔2002〕10号',
+        status: 'repealed',
+        issuer: '国家计委、原建设部',
+        date: '2002-01',
+        category: '可研二类费参考依据',
+        industry: '通用',
+        region: '全国',
+        investment: '政府投资 / 企业投资',
+        file: '04可研二类费收费依据/计价格[2002]10号-设计费.doc',
+        linked: true,
+        refined: true,
+        supersededBy: '发改价格〔2015〕299号',
+        wording: '依据《关于进一步放开建设项目专业服务价格的通知》（发改价格〔2015〕299号），勘察设计费实行市场调节价，本估算结合市场询价并参照历史测算经验计取。',
+        params: [
+          { key: '正文引用策略', val: '禁止作为新建项目计费执行依据（自动拦截）', clause: '299号文', confirmed: true },
+          { key: '底稿参考边界', val: '仅允许在估算底稿作历史测算对标', clause: '台账备注', confirmed: true }
+        ],
+        preview: '<h4>国家计委、建设部关于发布《工程勘察设计收费管理规定》的通知</h4><p>计价格〔2002〕10号</p><p><span class="doc-hl">【效力状态：已废止】自2015年3月1日起，依据发改价格〔2015〕299号，工程勘察设计收费全面放开实行市场调节价，新建项目报告正文严禁直接写“按计价格〔2002〕10号计取”。</span></p>'
+      },
+      {
+        id: 'std-83',
+        name: '建设工程监理与相关服务收费管理规定',
+        code: '发改价格〔2007〕670号',
+        status: 'repealed',
+        issuer: '国家发展改革委、原建设部',
+        date: '2007-03',
+        category: '可研二类费参考依据',
+        industry: '通用',
+        region: '全国',
+        investment: '政府投资 / 企业投资',
+        file: '04可研二类费收费依据/建设工程监理与相关服务收费管理规定.pdf',
+        linked: true,
+        refined: true,
+        supersededBy: '发改价格〔2015〕299号',
+        wording: '依据发改价格〔2015〕299号，工程监理费实行市场调节价，结合市场询价与类似项目合同水平计取。',
+        params: [
+          { key: '正文引用策略', val: '禁止作为新建项目计费执行依据（自动拦截）', clause: '299号文', confirmed: true }
+        ],
+        preview: '<h4>建设工程监理与相关服务收费管理规定（发改价格〔2007〕670号）</h4><p><span class="doc-hl">【效力状态：已废止】2015年5月1日起监理收费全面放开实行市场调节价，仅作历史测算参考。</span></p>'
+      },
+      {
+        id: 'std-86',
+        name: '招标代理服务收费管理暂行办法',
+        code: '计价格〔2002〕1980号',
+        status: 'repealed',
+        issuer: '国家计委',
+        date: '2002-10',
+        category: '可研二类费参考依据',
+        industry: '通用',
+        region: '全国',
+        investment: '政府投资 / 企业投资',
+        file: '04可研二类费收费依据/计价格20021980号-招标代理.pdf',
+        linked: true,
+        refined: true,
+        supersededBy: '发改价格〔2015〕299号',
+        wording: '招标代理服务费实行市场调节价，按市场协商及历史同类项目水平估算。',
+        params: [
+          { key: '正文引用策略', val: '禁止作为新建项目计费执行依据（自动拦截）', clause: '299号文', confirmed: true }
+        ],
+        preview: '<h4>招标代理服务收费管理暂行办法（计价格〔2002〕1980号）</h4><p><span class="doc-hl">【效力状态：已废止】2015年起实行市场调节价。</span></p>'
+      },
+      {
+        id: 'std-60',
+        name: '建筑设计防火规范',
+        code: 'GB 50016-2014（2018年版）',
+        status: 'partial',
+        issuer: '住建部',
+        date: '2018',
+        category: '建筑工程类 · 消防',
+        industry: '通用房建',
+        region: '全国',
+        investment: '通用',
+        file: '02建筑工程类/26.建筑设计防火规范.pdf',
+        linked: true,
+        refined: true,
+        supersededBy: 'GB 55037-2022（约200条强条）',
+        wording: '强制性防火条文执行《建筑防火通用规范》GB 55037-2022；未被覆盖的非强制性技术细则配套参照 GB 50016-2014（2018年版）。',
+        params: [
+          { key: '已废止强制条文', val: '第 3.2.2、3.2.3、5.1.3 等约 200 条', clause: '住建部公告', confirmed: true },
+          { key: '配套上位强规', val: 'GB 55037-2022（2023-06-01 实施）', clause: '全文强制', confirmed: true }
+        ],
+        preview: '<h4>建筑设计防火规范 GB 50016-2014（2018年版）</h4><p><span class="doc-hl">【部分条文现行】GB 55037-2022 已废止本规范约200条强制性条文，引用时须与 GB 55037-2022 并列且不可笼统按旧强条判定。</span></p>'
+      },
+      {
+        id: 'std-edu-1',
+        name: '中小学校设计规范',
+        code: 'GB 50099-2011',
+        status: 'active',
+        issuer: '住建部',
+        date: '2011',
+        category: '行业工艺专项 · 教育设施',
+        industry: '教育设施',
+        region: '全国',
+        investment: '通用',
+        file: '06行业工艺专项建筑标准/04教育设施/2. 中小学 - 建筑设计规范 - GB 50099—2011.pdf',
+        linked: true,
+        refined: false,
+        supersededBy: '—',
+        params: [
+          { key: '中学班额上限', val: '≤ 45 人/班（完全中学）', clause: '3.0.4', confirmed: false },
+          { key: '小学班额上限', val: '≤ 40–45 人/班', clause: '3.0.4', confirmed: false },
+          { key: '无障碍走道净宽', val: '≥ 1.30 m（门净宽 > 0.80 m）', clause: '8.2.1', confirmed: false },
+          { key: '校园用地组成', val: '建筑用地 + 体育用地 + 绿化用地 + 道路广场停车', clause: '4.1.1', confirmed: false }
+        ],
+        preview: '<h4>中小学校设计规范 GB 50099-2011</h4><p><span class="doc-hl">第4.1.1条：中小学校用地应包括建筑用地、体育用地、绿化用地、道路及广场、停车用地。</span></p><p>第3.0.4条：班额控制与教学用房日照、采光、疏散要求。</p>'
+      },
+      {
+        id: 'std-504',
+        name: '基本建设项目建设成本管理规定',
+        code: '财建〔2016〕504号',
+        status: 'active',
+        issuer: '财政部',
+        date: '2016-07',
+        category: '经济、投资通用基础',
+        industry: '通用',
+        region: '全国',
+        investment: '政府投资（必引）',
+        file: '04可研二类费收费依据/财建〔2016〕504号-《基本建设项目建设成本管理规定》.pdf',
+        linked: true,
+        refined: true,
+        supersededBy: '—',
+        params: [
+          { key: '建设单位管理费（1亿–5亿档）', val: '超额累退费率 1.0%', clause: '附件1', confirmed: true },
+          { key: '代建管理费上限', val: '原则上不得同时列支项目建设管理费', clause: '第九条', confirmed: true }
+        ],
+        preview: '<h4>财政部关于印发《基本建设项目建设成本管理规定》的通知（财建〔2016〕504号）</h4><p><span class="doc-hl">政府投资项目必引依据，明确待摊投资构成、项目建设管理费总额控制数费率及代建管理费规则。</span></p>'
+      },
+      {
+        id: 'std-50500',
+        name: '建设工程工程量清单计价标准',
+        code: 'GB/T 50500-2024',
+        status: 'active',
+        issuer: '住建部、市场监管总局',
+        date: '2024-11',
+        category: '投资估算与造价',
+        industry: '通用',
+        region: '全国',
+        investment: '通用',
+        file: '03经济、投资通用基础/8.建设工程工程量清单计价标准.pdf',
+        linked: true,
+        refined: true,
+        supersededBy: '替代 GB 50500-2013',
+        params: [
+          { key: '实施日期', val: '2025-09-01 实施（GB → GB/T）', clause: '2024第212号公告', confirmed: true }
+        ],
+        preview: '<h4>建设工程工程量清单计价标准 GB/T 50500-2024</h4><p><span class="doc-hl">2025年9月1日起实施，代替原 GB 50500-2013。</span></p>'
+      },
+      {
+        id: 'std-bj-71',
+        name: '北京市建设工程造价行业咨询服务费用计价参考',
+        code: '京标价协〔2022〕71号',
+        status: 'active',
+        issuer: '北京市建设工程招标投标和造价管理协会',
+        date: '2022-12',
+        category: '地方造价咨询服务计价参考',
+        industry: '通用',
+        region: '北京市',
+        investment: '通用',
+        file: '04可研二类费收费依据/附件关于发布《北京市建设工程造价行业咨询服务费用计价参考》的通知(1)_20221209160820.pdf',
+        linked: true,
+        refined: true,
+        supersededBy: '—',
+        params: [
+          { key: '地域边界', val: '仅限北京市域项目参考，外省市项目禁引', clause: '台账备注', confirmed: true }
+        ],
+        preview: '<h4>北京市建设工程造价行业咨询服务费用计价参考（京标价协〔2022〕71号）</h4><p>行业协会指导性计价参考，仅限北京地区项目市场询价对标使用。</p>'
+      },
+      {
+        id: 'std-1362',
+        name: '国家发展改革委委托投资咨询评估管理办法',
+        code: '发改投资规〔2025〕1362号',
+        status: 'active',
+        issuer: '国家发展改革委',
+        date: '2025-10',
+        category: '编制通用基础',
+        industry: '通用',
+        region: '全国',
+        investment: '政府投资',
+        file: '01编制通用基础/12.国家发展改革委关于修订印发委托投资咨询评估管理办法的通知.ofd',
+        linked: true,
+        refined: false,
+        supersededBy: '替代 发改投资规〔2022〕632号',
+        params: [
+          { key: '质量与追责要求', val: '评估机构质量管控、保密管理与信用追责', clause: '正文', confirmed: false }
+        ],
+        preview: '<h4>国家发展改革委关于修订印发委托投资咨询评估管理办法的通知（发改投资规〔2025〕1362号）</h4><p>2025-10-30 发布，替代原发改投资规〔2022〕632号。</p>'
+      },
+      {
+        id: 'std-missing',
+        name: '北京市中小学校办学条件标准（建设部分-试行）',
+        code: '京教勤〔2005〕12号',
+        status: 'unlinked',
+        issuer: '北京市教委、市规委、市发改委',
+        date: '2005',
+        category: '地方行业专项 · 教育设施',
+        industry: '教育设施',
+        region: '北京市',
+        investment: '政府投资',
+        file: '未匹配到实体文件（待补充上传）',
+        linked: false,
+        refined: false,
+        supersededBy: '—',
+        params: [
+          { key: '24班完中教学用房标准', val: '21,447 m²（摘自将台乡报告3.2.6）', clause: '表3-2', confirmed: false }
+        ],
+        preview: '<h4>尚未关联实体 PDF 文件</h4><p>检测到多份历史报告引用本标准，请点击左侧「导入」补充实体文件以启用原文预览。</p>'
+      }
+    ];
+
+    const REPORTS = [
+      {
+        id: 'rep-jiangtai',
+        name: '朝阳区将台乡 1016-031 地块完全中学建设项目',
+        date: '2025-11-14',
+        outline: '304十章',
+        chars: '10.5万字 · 41表',
+        issuesCount: 12,
+        archived: false,
+        file: '学校类-可研/朝阳区将台乡 1016-031 地块完全中学建设项目可行性研究报告20251114-会上标注版.docx',
+        lintIssues: [
+          { type: '废止文号', sev: 'blocker', loc: '第7章 7.1.3', snippet: '5.工程勘察费、6.工程设计费、8.竣工图编制费、13.基坑监测费：按照计价格〔2002〕10号计取。', fix: '改引发改价格〔2015〕299号市场调节价，历史文号仅留底稿' },
+          { type: '废止文号', sev: 'blocker', loc: '第7章 7.1.3', snippet: '7.工程监理费：按照发改价格〔2007〕670号计取；10.招标代理费：按照计价格〔2002〕1980号计取。', fix: '2015年起全面市场调节价，正文禁止作为计费执行依据' },
+          { type: '数字打架', sev: 'blocker', loc: '第1章 vs 第5章', snippet: '表1-1 招生人数 1080人（24×45）；第5章设计总说明写作 24个班（1020人）。', fix: '同一指标全书仅保留唯一口径，冲突项转入批注' },
+          { type: '数字打架', sev: 'blocker', loc: '第1章 vs 第8章', snippet: '第1章总建面 27428.57㎡（地上19200+地下8228=27428，差0.57）；第8章能耗测算残留 22422.14㎡。', fix: '隔离第8章旧项目残余段落，不入参考库' },
+          { type: '错号乱码', sev: 'blocker', loc: '第5章 5.2.6 暖通', snippet: '《消防设施通用规范》GB5536-2022；《燃气工程项目规范》GB55010-2021；依居《机申工程抗晨设计机苑》。', fix: '纠正为 GB 55036-2022、GB 55009-2021，剔除 OCR 乱码' },
+          { type: '占位符', sev: 'warn', loc: '第3章 & 第9章', snippet: '主要教学用房建筑面积XXXXm2；本项目所需建设资金约为XXXX万元。', fix: '自动转为待补槽位，阻断入库参考原文' },
+          { type: '模板污染', sev: 'blocker', loc: '第3章 / 第5章', snippet: '表3-5 标题残留“本项目改扩建后”；第5章混入“医院病房、居住建筑、学生宿舍、游泳馆”。', fix: '已隔离跨业态污染段落，禁止进入脱敏参考库' }
+        ],
+        sub52: {
+          '5.2.1': {
+            title: '5.2.1 设计总说明',
+            raw: '本项目位于<span class="hl-del">朝阳区将台乡1016-031地块</span>，用地面积<span class="hl-del">24000平方米</span>，总建筑面积<span class="hl-del">27428平方米</span>（地上<span class="hl-del">19200平方米</span>、地下<span class="hl-del">8228平方米</span>），建筑类别为<span class="hl-del">24班（1020人）完全中学</span>。外立面采用<span class="hl-del">清华红砖折板</span>与<span class="hl-del">银灰色穿孔板</span>，绿色建筑按<span class="hl-del">三星级</span>标准设计。',
+            clean: '本项目位于<span class="hl-slot">&lt;项目区位&gt;</span>，用地面积<span class="hl-slot">&lt;总用地面积&gt;</span>，总建筑面积<span class="hl-slot">&lt;总建筑面积&gt;</span>（地上<span class="hl-slot">&lt;地上建筑面积&gt;</span>、地下<span class="hl-slot">&lt;地下建筑面积&gt;</span>），建设规模为<span class="hl-slot">&lt;办学规模与类别&gt;</span>。建筑造型采用<span class="hl-slot">&lt;主导立面风格与材质&gt;</span>，绿色建筑按<span class="hl-slot">&lt;绿建目标星级&gt;</span>设计目标组织。',
+            structure: ['节首总起导语定调', '六类设计输入分类表', '工程概况核心参数段', '总体布局与空间叠置思路', '内部流线与建筑风貌'],
+            dims: ['设计输入边界', '核心建筑参数', '场地约束应对', '人车与教学流线', '立面风貌定位'],
+            tables: ['设计依据一览表（类别｜依据名称｜用途）']
+          },
+          '5.2.2': {
+            title: '5.2.2 总平面设计',
+            raw: '总平面按<span class="hl-del">北部教学区、南部体育运动区、西部古树及古庙高台文化区</span>三区布置。在<span class="hl-del">24000平方米</span>用地内采用<span class="hl-del">地面运动场＋配套用房屋面田径场</span>互补布置，西侧临<span class="hl-del">驼房营路</span>设人行主入口，机动车经<span class="hl-del">南侧及东南侧街坊路</span>入地下车库。',
+            clean: '总平面按<span class="hl-slot">&lt;功能分区方位格局&gt;</span>组织。教学区置于<span class="hl-slot">&lt;安静一侧方位&gt;</span>，理由是教学用房对噪声最敏感；运动区置于<span class="hl-slot">&lt;运动区方位&gt;</span>，通过绿化与场地实现动静隔离；在<span class="hl-slot">&lt;总用地面积&gt;</span>用地内采用<span class="hl-slot">&lt;运动场与空间利用策略&gt;</span>。人行主入口位于<span class="hl-slot">&lt;人行主入口方位&gt;</span>并设集散缓冲广场，机动车经<span class="hl-slot">&lt;车行入口方位&gt;</span>直接导入地下车库。',
+            structure: ['集约化总起原则', '布置结果 → 形成理由 → 空间作用三段闭环', '人车分流与接送港湾', '环形消防车道兼顾机制', '管线综合排序 + 节末指标表'],
+            dims: ['功能分区与动静隔离', '上下学接送缓冲', '消防车道环通', '绿化与场地保护要素', '市政管线综合避让', '总平面主要指标'],
+            tables: ['总平面主要指标表（指标｜数值）']
+          },
+          '5.2.3': {
+            title: '5.2.3 建筑设计',
+            raw: '本节引用<span class="hl-del">40余部无序堆砌规范</span>。地上耐火等级<span class="hl-del">二级</span>、地下一级；<span class="hl-del">居住建筑设置了具备新风PM2.5处理功能的系统</span>；可调遮阳比例<span class="hl-del">25%</span>，绿色建材应用比例不低于<span class="hl-del">70%</span>。',
+            clean: '设计依据承接 5.2.1 有效标准清单（不再重复堆砌）。防火按<span class="hl-slot">&lt;地上/地下耐火等级&gt;</span>控制；无障碍按入口坡道、电梯、首层无障碍卫生间及走道净宽组织；室内装修与层高按功能房间归类列示；绿色设计控制光声风环境、围护热工与<span class="hl-slot">&lt;绿色建材占比指标&gt;</span>。',
+            structure: ['防火安全', '无障碍可达', '外立面与材料约束', '墙体与房间装修汇总表', '绿色设计硬指标表'],
+            dims: ['有效规范承接', '耐火与疏散', '无障碍全链路', '楼地面/墙面/顶棚做法', '绿色建筑定量控制'],
+            tables: ['层高与主要房间装修做法表', '绿色设计控制指标表']
+          }
+        },
+        grayBlocks: [
+          { sec: '4.1.1 选址的基本原则', text: '<项目名>选址遵循符合国土空间规划与教育布点规划、交通便捷安全、避让污染源及危险源、充分利用现有市政配套设施、集约节约用地的原则。' },
+          { sec: '5.4 数字化方案（设计/施工/运维）', text: '<项目名>拟在设计、施工及运维全生命周期引入 BIM 技术，开展三维协同设计、管线综合碰撞检查、智慧工地进度质量管控及运维期设备设施数字化移交。' },
+          { sec: '5.5 建设管理方案', text: '<项目名>由<建设单位>作为项目法人组织实施，严格执行项目法人责任制、招标投标制、工程监理制和合同管理制，强化财务资金监管与概算控制。' },
+          { sec: '8.2.4 环境保护措施', text: '施工期落实扬尘“六个百分百”、低噪声机械错峰作业、沉淀池废水回用及建筑垃圾分类清运；运营期落实雨污分流、食堂油烟净化与隔油预处理及生活垃圾分类收集。' },
+          { sec: '9.3 风险管控方案', text: '针对<项目名>总投资<总投资>万元的资金筹措、工期进度、工程质量与校园安全四类风险，建立财政资金统筹、关键节点里程碑考核、全过程质量监管及安全文明施工应急预案。' }
+        ]
+      },
+      {
+        id: 'rep-shiyan',
+        name: '北京市朝阳区实验小学改扩建项目',
+        date: '2023-03-31',
+        outline: '旧15章 → 304已映射',
+        chars: '12.4万字 · 45表',
+        issuesCount: 6,
+        archived: true,
+        file: '学校类-可研/可研-朝阳实验小学20230331.docx',
+        lintIssues: [
+          { type: '大纲换版', sev: 'warn', loc: '全书目录', snippet: '采用旧版 15 章体例（第1章总论 ~ 第15章结论），已自动映射至 304 canonical_section。', fix: '仅抽取对标指标与通用段落，不作为 304 目录骨架' },
+          { type: '废止文号', sev: 'blocker', loc: '第13章 投资估算', snippet: '二类费引用计价格〔2002〕10号、发改价格〔2007〕670号。', fix: '已隔离废止计费条文' },
+          { type: '规范过期', sev: 'warn', loc: '第6章 建筑/造价', snippet: '引用 GB 50500-2013（现行已更新为 GB/T 50500-2024）及旧版十四五规划表述。', fix: '入库时已标记过期版本' }
+        ],
+        sub52: {
+          '5.2.1': {
+            title: '5.2.1 设计总说明（映射自旧6.1）',
+            raw: '本项目为<span class="hl-del">朝阳区实验小学改扩建工程</span>，在现有校区内拆除旧楼并新建教学综合楼，保留部分既有建筑。',
+            clean: '本项目为<span class="hl-slot">&lt;项目性质：改扩建&gt;</span>，在既有校区红线内统筹拆除更新与新建功能体块，同步做好既有建筑衔接与施工期学生安置。',
+            structure: ['改造范围界定', '既有建筑现状衔接', '过渡安置与分期实施'],
+            dims: ['现状保留与拆除清单', '既有建筑抗震鉴定依据', '施工隔离与学生过渡'],
+            tables: ['既有建筑保留与拆除明细表']
+          }
+        },
+        grayBlocks: [
+          { sec: '5.5 施工期校园安全隔离（改扩建）', text: '<项目名>施工区与教学区实行硬质全封闭围挡隔离，设置独立施工出入口，严禁施工车辆与师生上下学流线交叉。' }
+        ]
+      },
+      {
+        id: 'rep-chaowai',
+        name: '北京市朝阳外国语学校改扩建项目',
+        date: '2022-09-19',
+        outline: '旧15章 → 304已映射',
+        chars: '11.9万字 · 46表',
+        issuesCount: 5,
+        archived: true,
+        file: '学校类-可研/可研-朝阳外国语20220919.docx',
+        lintIssues: [
+          { type: '大纲换版', sev: 'warn', loc: '全书目录', snippet: '采用旧版 15 章体例，已自动建立至 304 canonical_section 映射。', fix: '仅抽取对标指标、管线改移案例与通用段落' },
+          { type: '废止文号', sev: 'blocker', loc: '第13章 投资估算', snippet: '引用已废止的勘察设计费、监理费及招标代理费指导价文件。', fix: '已隔离废止计费条文' }
+        ],
+        sub52: {
+          '5.2.1': {
+            title: '5.2.1 特殊场地制约应对（映射自旧4.5–4.7）',
+            raw: '校内存在<span class="hl-del">现状热力管网穿越场地</span>及<span class="hl-del">既有树木移植保护</span>，需同步安排<span class="hl-del">现有学生周转安置</span>。',
+            clean: '针对场地内存在的<span class="hl-slot">&lt;现状管网制约&gt;</span>与<span class="hl-slot">&lt;现状林木保护&gt;</span>，明确改移/保护方案并计入工程费，同时制定<span class="hl-slot">&lt;既有师生周转安置方案&gt;</span>。',
+            structure: ['制约识别', '专项保护/改移方案', '周转安置衔接'],
+            dims: ['既有管网改移', '现状树木保护', '学生周转安置'],
+            tables: ['现状树木保护与移植清单']
+          }
+        },
+        grayBlocks: [
+          { sec: '4.5 现状管网与树木保护通式', text: '开工前应会同市政管线权属单位完成<项目名>场地内既有管网探查与改移审批，并对保留树木划定树冠垂直投影外保护范围。' }
+        ]
+      }
+    ];
+
+    const BENCHMARKS = [
+      { name: '将台乡完全中学（2025·新建）', classes: '24班完中', students: '1,080', land: '24,000', gfa: '27,428', perStudent: '25.40', far: '0.80', cost: '23,209', unitCost: '8,462' },
+      { name: '朝阳实验小学（2023·改扩建）', classes: '小学改扩建', students: '1,440', land: '21,650', gfa: '26,180', perStudent: '18.18', far: '0.85', cost: '21,460', unitCost: '8,197' },
+      { name: '朝阳外国语学校（2022·改扩建）', classes: '中学改扩建', students: '1,260', land: '23,100', gfa: '28,950', perStudent: '22.98', far: '0.82', cost: '23,880', unitCost: '8,249' }
+    ];
+
+    let state = {
+      mode: 'standards', // 'standards' | 'reports'
+      stdFilter: 'all',
+      selectedId: 'std-85',
+      reportTab: 'lint', // 'lint' | 'ref52' | 'benchmarks' | 'gray'
+      lintFilter: 'all',
+      sub52Key: '5.2.2',
+      refSearch: ''
+    };
+
+    const STATUS_LABEL = {
+      active: ['现行有效', 'badge-active'],
+      partial: ['部分现行', 'badge-partial'],
+      repealed: ['已废止', 'badge-repealed'],
+      unlinked: ['待关联', 'badge-neutral']
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function switchMode(mode) {
+      state.mode = mode;
+      document.getElementById('seg-standards').classList.toggle('active', mode === 'standards');
+      document.getElementById('seg-reports').classList.toggle('active', mode === 'reports');
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchInput').placeholder = mode === 'standards' ? '搜索标准名称、文号...' : '搜索历史报告名称...';
+      state.selectedId = mode === 'standards' ? STANDARDS[1].id : REPORTS[0].id;
+      closePreview();
+      renderFilters();
+      renderList();
+      renderDetail();
+    }
+
+    function renderFilters() {
+      const row = document.getElementById('filterRow');
+      if (state.mode !== 'standards') {
+        row.style.display = 'none';
+        return;
+      }
+      row.style.display = 'flex';
+      const filters = [
+        ['all', '全部'],
+        ['active', '现行'],
+        ['partial', '部分'],
+        ['repealed', '废止'],
+        ['unlinked', '待关联']
+      ];
+      row.innerHTML = filters.map(([k, label]) =>
+        `<button class="filter-pill ${state.stdFilter === k ? 'active' : ''}" onclick="setStdFilter('${k}')">${label}</button>`
+      ).join('');
+    }
+
+    function setStdFilter(k) {
+      state.stdFilter = k;
+      renderFilters();
+      renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const el = document.getElementById('assetList');
+
+      if (state.mode === 'standards') {
+        const items = STANDARDS.filter(s => {
+          if (state.stdFilter !== 'all' && s.status !== state.stdFilter) return false;
+          if (q && !(s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || s.category.toLowerCase().includes(q))) return false;
+          return true;
+        });
+        el.innerHTML = items.map(s => {
+          const [lbl, cls] = STATUS_LABEL[s.status];
+          return `
+            <div class="item-card ${state.selectedId === s.id ? 'selected' : ''}" onclick="selectItem('${s.id}')">
+              <div class="item-title">${s.name}</div>
+              <div class="item-meta">
+                <span class="item-code">${s.code}</span>
+                <span class="badge ${cls}">${lbl}</span>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        const items = REPORTS.filter(r => !q || r.name.toLowerCase().includes(q) || r.outline.toLowerCase().includes(q));
+        el.innerHTML = items.map(r => `
+          <div class="item-card ${state.selectedId === r.id ? 'selected' : ''}" onclick="selectItem('${r.id}')">
+            <div class="item-title">${r.name}</div>
+            <div class="item-meta">
+              <span class="item-code">${r.outline} · ${r.date}</span>
+              <span class="badge ${r.archived ? 'badge-active' : 'badge-repealed'}">${r.archived ? '已入库' : r.issuesCount + ' 项排雷'}</span>
+            </div>
+          </div>`).join('');
+      }
+    }
+
+    function selectItem(id) {
+      state.selectedId = id;
+      state.lintFilter = 'all';
+      if (state.mode === 'reports') {
+        const rep = REPORTS.find(r => r.id === id);
+        state.sub52Key = Object.keys(rep.sub52)[0] === '5.2.1' && rep.sub52['5.2.2'] ? '5.2.2' : Object.keys(rep.sub52)[0];
+      }
+      renderList();
+      renderDetail();
+      if (document.getElementById('previewDrawer').classList.contains('open')) {
+        openPreview();
+      }
+    }
+
+    function renderDetail() {
+      if (state.mode === 'standards') renderStandardDetail();
+      else renderReportDetail();
+    }
+
+    function renderStandardDetail() {
+      const s = STANDARDS.find(x => x.id === state.selectedId) || STANDARDS[0];
+      const [lbl, cls] = STATUS_LABEL[s.status];
+      document.getElementById('detailTabs').style.display = 'none';
+
+      document.getElementById('detailHeader').innerHTML = `
+        <div class="detail-title-group">
+          <h1 class="detail-title">${s.name}</h1>
+          <div class="detail-subrow">
+            <span>${s.code}</span>
+            <span class="badge ${cls}">${lbl}</span>
+            <span class="badge badge-neutral">${s.region} · ${s.industry}</span>
+          </div>
+        </div>
+        <div class="detail-actions">
+          <button class="btn btn-secondary" onclick="openPreview()">原文预览</button>
+          <button class="btn ${s.refined ? 'btn-secondary' : 'btn-primary'}" onclick="triggerRefine('${s.id}')">
+            ${s.refined ? '重新精炼' : 'AI 精炼参数'}
+          </button>
+        </div>`;
+
+      const alertHtml = (s.status === 'repealed' || s.status === 'partial') ? `
+        <div class="status-strip ${s.status}">
+          <div class="status-strip-head">
+            <span>${s.status === 'repealed' ? '已废止 · 禁止在正文引为计费/执行依据' : '部分条文已废止 · 须与上位强制规范并列引用'}</span>
+          </div>
+          <div><strong>替代依据：</strong>${s.supersededBy}</div>
+          <div><strong>合规替代话术：</strong>${s.wording}</div>
+        </div>` : '';
+
+      const paramsRows = s.params.map((p, idx) => `
+        <tr>
+          <td style="font-weight:500;">${p.key}</td>
+          <td>${p.val}</td>
+          <td style="color:var(--text-secondary);white-space:nowrap;">${p.clause}</td>
+          <td class="num-col">
+            ${p.confirmed
+              ? '<span class="badge badge-active">已生效</span>'
+              : `<button class="btn btn-primary btn-sm" onclick="confirmParam('${s.id}', ${idx})">确认生效</button>`}
+          </td>
+        </tr>`).join('');
+
+      document.getElementById('detailBody').innerHTML = `
+        ${alertHtml}
+        <div class="meta-grid">
+          <div class="meta-cell"><span class="meta-label">发布单位</span><span class="meta-val">${s.issuer}</span></div>
+          <div class="meta-cell"><span class="meta-label">发布时间</span><span class="meta-val">${s.date}</span></div>
+          <div class="meta-cell"><span class="meta-label">适用投资类型</span><span class="meta-val">${s.investment}</span></div>
+          <div class="meta-cell"><span class="meta-label">标准分类</span><span class="meta-val">${s.category}</span></div>
+          <div class="meta-cell"><span class="meta-label">替代关系</span><span class="meta-val">${s.supersededBy}</span></div>
+          <div class="meta-cell">
+            <span class="meta-label">关联实体文件</span>
+            ${s.linked
+              ? `<button class="link-btn" onclick="openPreview()" title="${s.file}">${s.file.split('/').pop()}</button>`
+              : `<span class="meta-val" style="color:var(--amber);">未关联文件</span>`}
+          </div>
+        </div>
+        <div>
+          <div class="sec-head">
+            <h2 class="sec-title">可执行参数与校验规则</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:28%;">参数 / 规则项</th>
+                  <th>取值 / 约束内容</th>
+                  <th style="width:16%;">条文出处</th>
+                  <th class="num-col" style="width:14%;">状态</th>
+                </tr>
+              </thead>
+              <tbody>${paramsRows}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function confirmParam(stdId, idx) {
+      const s = STANDARDS.find(x => x.id === stdId);
+      s.params[idx].confirmed = true;
+      renderStandardDetail();
+      showToast('参数已确认生效，并同步至 DSH 规范查询工具');
+    }
+
+    function triggerRefine(stdId) {
+      const s = STANDARDS.find(x => x.id === stdId);
+      s.refined = true;
+      s.params.forEach(p => { p.confirmed = true; });
+      renderStandardDetail();
+      showToast('已通过 DSH Agent 完成条文参数精炼');
+    }
+
+    function renderReportDetail() {
+      const r = REPORTS.find(x => x.id === state.selectedId) || REPORTS[0];
+
+      document.getElementById('detailHeader').innerHTML = `
+        <div class="detail-title-group">
+          <h1 class="detail-title">${r.name}</h1>
+          <div class="detail-subrow">
+            <span class="badge badge-neutral">${r.outline}</span>
+            <span>${r.date}</span>
+            <span>${r.chars}</span>
+          </div>
+        </div>
+        <div class="detail-actions">
+          <button class="btn btn-secondary" onclick="openPreview()">原文预览</button>
+          <button class="btn ${r.archived ? 'btn-secondary' : 'btn-primary'}" onclick="toggleArchiveReport('${r.id}')">
+            ${r.archived ? '已发布入库' : '确认入库'}
+          </button>
+        </div>`;
+
+      const tabsEl = document.getElementById('detailTabs');
+      tabsEl.style.display = 'flex';
+      const tabs = [
+        ['lint', '排雷体检', r.lintIssues.length],
+        ['ref52', '5.2 脱敏骨架', Object.keys(r.sub52).length],
+        ['benchmarks', '对标指标', BENCHMARKS.length],
+        ['gray', '灰色模块', r.grayBlocks.length]
+      ];
+      tabsEl.innerHTML = tabs.map(([k, lbl, cnt]) => `
+        <button class="tab-btn ${state.reportTab === k ? 'active' : ''}" onclick="setReportTab('${k}')">
+          ${lbl} <span class="tab-num">${cnt}</span>
+        </button>`).join('');
+
+      const body = document.getElementById('detailBody');
+      if (state.reportTab === 'lint') {
+        const types = ['all', ...new Set(r.lintIssues.map(i => i.type))];
+        const filtered = state.lintFilter === 'all' ? r.lintIssues : r.lintIssues.filter(i => i.type === state.lintFilter);
+        body.innerHTML = `
+          <div class="filter-row">
+            ${types.map(t => `<button class="filter-pill ${state.lintFilter === t ? 'active' : ''}" onclick="setLintFilter('${t}')">${t === 'all' ? '全部' : t}</button>`).join('')}
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:12%;">类型</th>
+                  <th style="width:16%;">章节定位</th>
+                  <th style="width:38%;">检出原文</th>
+                  <th>归档清洗处理</th>
+                  <th class="num-col" style="width:10%;">状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map((i, idx) => `
+                  <tr onclick="openPreview('${i.loc.replace(/'/g, '')}', ${idx})" style="cursor:pointer;">
+                    <td><span class="badge ${i.sev === 'blocker' ? 'badge-repealed' : 'badge-partial'}">${i.type}</span></td>
+                    <td style="font-weight:500;white-space:nowrap;">${i.loc}</td>
+                    <td style="color:var(--text-secondary);">${i.snippet}</td>
+                    <td>${i.fix}</td>
+                    <td class="num-col"><span class="badge badge-neutral">已隔离</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (state.reportTab === 'ref52') {
+        const keys = Object.keys(r.sub52);
+        const cur = r.sub52[state.sub52Key] || r.sub52[keys[0]];
+        body.innerHTML = `
+          <div class="subsec-toolbar">
+            <div class="subsec-pills">
+              ${keys.map(k => `<button class="subsec-pill ${state.sub52Key === k ? 'active' : ''}" onclick="setSub52('${k}')">${r.sub52[k].title}</button>`).join('')}
+            </div>
+            <div class="search-wrap" style="width:220px;flex:none;">
+              <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input class="search-input" style="height:28px;" type="text" value="${state.refSearch}" placeholder="两段式试搜（如：总平面）" oninput="onRefSearch(this.value)" />
+            </div>
+          </div>
+          <div class="diff-grid">
+            <div class="diff-box">
+              <div class="diff-head"><span>原始片段</span><span class="badge badge-repealed">已剔除专名/数值/脏词</span></div>
+              <div class="diff-content">${cur.raw}</div>
+            </div>
+            <div class="diff-box">
+              <div class="diff-head"><span>去实体化脱敏骨架</span><span class="badge badge-blue">入库态 · 0 专名泄漏</span></div>
+              <div class="diff-content">${cur.clean}</div>
+            </div>
+          </div>
+          <div class="dim-grid">
+            <div class="dim-card">
+              <span class="dim-title">微观论证结构</span>
+              <div class="dim-tags">${cur.structure.map(x => `<span class="dim-tag">${x}</span>`).join('')}</div>
+            </div>
+            <div class="dim-card">
+              <span class="dim-title">专业覆盖维度</span>
+              <div class="dim-tags">${cur.dims.map(x => `<span class="dim-tag">${x}</span>`).join('')}</div>
+            </div>
+            <div class="dim-card">
+              <span class="dim-title">三线表头骨架</span>
+              <div class="dim-tags">${cur.tables.map(x => `<span class="dim-tag">${x}</span>`).join('')}</div>
+            </div>
+          </div>`;
+      } else if (state.reportTab === 'benchmarks') {
+        body.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>历史项目（北京市朝阳区 · 学校类）</th>
+                  <th>规模</th>
+                  <th class="num-col">学生数</th>
+                  <th class="num-col">用地 (m²)</th>
+                  <th class="num-col">总建面 (m²)</th>
+                  <th class="num-col">生均 (m²)</th>
+                  <th class="num-col">容积率</th>
+                  <th class="num-col">总投资 (万)</th>
+                  <th class="num-col">单方 (元/m²)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${BENCHMARKS.map(b => `
+                  <tr>
+                    <td style="font-weight:500;">${b.name}</td>
+                    <td>${b.classes}</td>
+                    <td class="num-col">${b.students}</td>
+                    <td class="num-col">${b.land}</td>
+                    <td class="num-col">${b.gfa}</td>
+                    <td class="num-col">${b.perStudent}</td>
+                    <td class="num-col">${b.far}</td>
+                    <td class="num-col">${b.cost}</td>
+                    <td class="num-col" style="font-weight:500;">${b.unitCost}</td>
+                  </tr>`).join('')}
+                <tr style="background:var(--bg-sidebar);font-weight:600;">
+                  <td>朝阳区历史样本均值（对标参考）</td>
+                  <td>—</td>
+                  <td class="num-col">1,260</td>
+                  <td class="num-col">22,917</td>
+                  <td class="num-col">27,519</td>
+                  <td class="num-col">22.19</td>
+                  <td class="num-col">0.82</td>
+                  <td class="num-col">22,850</td>
+                  <td class="num-col" style="color:var(--ds-blue);">8,303</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>`;
+      } else {
+        body.innerHTML = `
+          <div class="block-list">
+            ${r.grayBlocks.map(b => `
+              <div class="block-card">
+                <div class="block-head">
+                  <span>${b.sec}</span>
+                  <span class="badge badge-neutral">灰色可复用</span>
+                </div>
+                <div class="block-body">${b.text.replace(/<([^>]+)>/g, '<span class="hl-slot">&lt;$1&gt;</span>')}</div>
+              </div>`).join('')}
+          </div>`;
+      }
+    }
+
+    function setReportTab(t) { state.reportTab = t; renderReportDetail(); }
+    function setLintFilter(f) { state.lintFilter = f; renderReportDetail(); }
+    function setSub52(k) { state.sub52Key = k; renderReportDetail(); }
+
+    function onRefSearch(val) {
+      state.refSearch = val;
+      const r = REPORTS.find(x => x.id === state.selectedId);
+      if (!val.trim()) return;
+      const matched = Object.keys(r.sub52).find(k =>
+        r.sub52[k].title.includes(val) || r.sub52[k].dims.some(d => d.includes(val))
+      );
+      if (matched && matched !== state.sub52Key) {
+        state.sub52Key = matched;
+        renderReportDetail();
+      }
+    }
+
+    function toggleArchiveReport(id) {
+      const r = REPORTS.find(x => x.id === id);
+      r.archived = !r.archived;
+      renderList();
+      renderReportDetail();
+      showToast(r.archived ? '已确认入库，并挂载至 DSH 检索工具' : '已撤回至待审状态');
+    }
+
+    function openPreview(anchor, issueIdx) {
+      const drawer = document.getElementById('previewDrawer');
+      const titleEl = document.getElementById('drawerTitle');
+      const bodyEl = document.getElementById('drawerBody');
+      if (state.mode === 'standards') {
+        const s = STANDARDS.find(x => x.id === state.selectedId);
+        titleEl.textContent = s.file.split('/').pop();
+        bodyEl.innerHTML = `<div class="doc-page">${s.preview}</div>`;
+      } else {
+        const r = REPORTS.find(x => x.id === state.selectedId);
+        const filtered = state.lintFilter === 'all' ? r.lintIssues : r.lintIssues.filter(i => i.type === state.lintFilter);
+        const issue = (typeof issueIdx === 'number' && filtered[issueIdx]) ? filtered[issueIdx] : r.lintIssues[0];
+        titleEl.textContent = r.file.split('/').pop();
+        bodyEl.innerHTML = `<div class="doc-page"><h4>${r.name}${anchor ? ' · ' + anchor : ''}</h4><p><span class="doc-hl">${issue.snippet}</span></p><p style="color:var(--text-secondary);margin-top:12px;">${issue.fix}</p></div>`;
+      }
+      drawer.classList.add('open');
+    }
+
+    function closePreview() {
+      document.getElementById('previewDrawer').classList.remove('open');
+    }
+
+    function openImport() {
+      document.getElementById('importTitle').textContent = state.mode === 'standards' ? '导入标准规范' : '导入历史可研报告';
+      document.getElementById('dropSub').textContent = state.mode === 'standards' ? '支持 .xlsx 台账及 .pdf / .ofd / .doc 规范目录' : '支持 .docx（自动走流式上传、体例映射与五维排雷）';
+      document.getElementById('importModal').classList.add('open');
+    }
+
+    function closeImport() {
+      document.getElementById('importModal').classList.remove('open');
+    }
+
+    function simulateImport() {
+      closeImport();
+      showToast(state.mode === 'standards' ? '已同步 86 条台账并完成实体文件对账' : '已完成流式上传与五维排雷扫描');
+    }
+
+    // Boot
+    renderFilters();
+    renderList();
+    renderDetail();
+  </script>
+</body>
+</html>

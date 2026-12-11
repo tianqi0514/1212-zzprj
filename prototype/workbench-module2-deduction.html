@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>推演写作工作台 v3 · DeepSeek Harness</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg-base: #ffffff; --bg-sidebar: #f9fafb; --bg-module: #f1f3f5; --bg-hover: rgba(38,49,72,0.055);
+    --border-l1: rgba(0,0,0,0.055); --border-l2: rgba(0,0,0,0.10);
+    --text-primary: #0f1115; --text-secondary: #61666b; --text-tertiary: #81858c;
+    --brand-ink: #0f1115; --ds-blue: #4176e6; --ds-blue-50: #edf3fe;
+    --green: #16a34a; --green-bg: #e6faed; --amber: #c27803; --amber-bg: #fef5e7;
+    --yellow: #a16207; --yellow-bg: #fdf6dc; --red: #dc2626; --red-bg: #fef2f2;
+  }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:var(--bg-base); color:var(--text-primary);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif; font-size:13px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  .shell { display:flex; width:100vw; height:100vh; overflow:hidden; }
+
+  .dsh-nav { width:204px; flex-shrink:0; background:var(--bg-sidebar); border-right:0.5px solid var(--border-l2); display:flex; flex-direction:column; padding:14px 10px 12px; gap:10px; }
+  .dsh-logo { display:flex; align-items:center; gap:6px; font-weight:700; font-size:15px; letter-spacing:-0.02em; padding:2px 6px 6px; }
+  .dsh-tag { font-size:9px; font-weight:700; background:var(--brand-ink); color:#fff; padding:1px 4px; border-radius:3px; }
+  .dsh-new-btn { height:34px; border-radius:9px; border:0.5px solid var(--border-l2); background:var(--bg-base); font:inherit; font-size:12.5px; font-weight:500; cursor:pointer; }
+  .dsh-nav-list { display:flex; flex-direction:column; gap:2px; }
+  .dsh-nav-item { height:34px; padding:0 10px; border-radius:8px; border:none; background:transparent; color:var(--text-secondary); font:inherit; font-size:13px; font-weight:500; text-align:left; cursor:pointer; }
+  .dsh-nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .dsh-nav-item.active { background:var(--bg-module); color:var(--text-primary); font-weight:600; }
+  .dsh-spacer { flex:1; }
+  .dsh-user-pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:var(--bg-base); border:0.5px solid var(--border-l2); font-size:11.5px; width:max-content; }
+  .dsh-user-pill a { color:var(--ds-blue); cursor:pointer; }
+
+  .wb-shell { flex:1; min-width:0; display:flex; flex-direction:column; overflow:hidden; }
+  .wb-topbar { height:44px; flex-shrink:0; border-bottom:0.5px solid var(--border-l2); padding:0 20px; display:flex; align-items:center; }
+  .wb-top-tabs { display:flex; align-items:center; gap:24px; height:100%; }
+  .wb-top-tab { position:relative; height:100%; border:none; background:transparent; padding:0 2px; font:inherit; font-size:13.5px; font-weight:500; color:var(--text-secondary); cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .wb-top-tab.active { color:var(--text-primary); font-weight:600; }
+  .wb-top-tab.active::after { content:""; position:absolute; left:0; right:0; bottom:-0.5px; height:2px; background:var(--brand-ink); border-radius:2px 2px 0 0; }
+  .wb-top-tab.disabled { opacity:0.5; cursor:default; }
+  .cnt { font-size:11px; color:var(--text-tertiary); font-weight:400; font-variant-numeric:tabular-nums; }
+  .wb-main { flex:1; min-height:0; display:flex; overflow:hidden; }
+
+  .wb-left { width:272px; flex-shrink:0; background:var(--bg-sidebar); border-right:0.5px solid var(--border-l2); display:flex; flex-direction:column; min-height:0; }
+  .wb-left-top { padding:12px 12px 10px; display:flex; flex-direction:column; gap:9px; border-bottom:0.5px solid var(--border-l1); }
+  .segmented { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:3px; background:var(--bg-module); border-radius:10px; gap:2px; }
+  .seg-btn { border:none; background:transparent; border-radius:7px; height:28px; font:inherit; font-size:12.5px; font-weight:500; color:var(--text-secondary); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; }
+  .seg-btn.active { background:var(--bg-base); color:var(--text-primary); box-shadow:0 1px 2px rgba(15,17,21,0.06); }
+  .search-row { display:flex; gap:6px; }
+  .search-input { flex:1; min-width:0; height:32px; padding:0 10px; border:0.5px solid var(--border-l2); border-radius:8px; background:var(--bg-base); font:inherit; font-size:12.5px; outline:none; }
+  .search-input:focus { border-color:var(--ds-blue); }
+  .list-scroll { flex:1; overflow-y:auto; padding:8px 10px 16px; display:flex; flex-direction:column; gap:4px; }
+  .item-card { padding:10px 11px; border-radius:10px; border:0.5px solid transparent; cursor:pointer; display:flex; flex-direction:column; gap:6px; }
+  .item-card:hover { background:var(--bg-hover); }
+  .item-card.selected { background:var(--bg-base); border-color:var(--border-l2); box-shadow:0 1px 2px rgba(15,17,21,0.04); }
+  .item-title { font-size:13px; font-weight:500; line-height:1.4; }
+  .item-meta { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11.5px; color:var(--text-tertiary); }
+
+  .btn { height:32px; padding:0 12px; border-radius:8px; font:inherit; font-size:12.5px; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap; flex-shrink:0; border:0.5px solid transparent; }
+  .btn:disabled { opacity:0.45; cursor:not-allowed; }
+  .btn-primary { background:var(--brand-ink); color:#fff; border-color:var(--brand-ink); }
+  .btn-primary:hover:not(:disabled) { opacity:0.88; }
+  .btn-secondary { background:var(--bg-base); color:var(--text-primary); border-color:var(--border-l2); }
+  .btn-secondary:hover:not(:disabled) { background:var(--bg-hover); }
+  .btn-sm { height:26px; padding:0 9px; font-size:12px; border-radius:6px; }
+  .btn-link { border:none; background:transparent; color:var(--ds-blue); font:inherit; font-size:12px; font-weight:500; cursor:pointer; padding:2px 5px; border-radius:4px; white-space:nowrap; }
+  .btn-link:hover { background:var(--ds-blue-50); }
+
+  .badge { display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:999px; font-size:11px; font-weight:500; white-space:nowrap; flex-shrink:0; font-variant-numeric:tabular-nums; }
+  .b-green { background:var(--green-bg); color:var(--green); } .b-amber { background:var(--amber-bg); color:var(--amber); }
+  .b-red { background:var(--red-bg); color:var(--red); } .b-blue { background:var(--ds-blue-50); color:var(--ds-blue); }
+  .b-neutral { background:var(--bg-module); color:var(--text-secondary); }
+  .src { display:inline-flex; align-items:center; height:19px; padding:0 6px; border-radius:5px; font-size:11px; font-weight:500; white-space:nowrap; }
+  .s-yellow { background:var(--yellow-bg); color:var(--yellow); } .s-green { background:var(--green-bg); color:var(--green); }
+  .s-blue { background:var(--ds-blue-50); color:var(--ds-blue); } .s-gray { background:var(--bg-module); color:var(--text-secondary); }
+  .chip { display:inline-flex; align-items:center; padding:1px 6px; border-radius:5px; background:var(--bg-module); color:var(--text-secondary); font-size:11px; margin:1px 3px 1px 0; white-space:nowrap; }
+  .rule-code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; color:var(--text-tertiary); }
+
+  .wb-right { flex:1; min-width:0; display:flex; flex-direction:column; position:relative; }
+  .detail-header { padding:14px 24px 12px; border-bottom:0.5px solid var(--border-l2); display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-shrink:0; }
+  .title-group { min-width:0; display:flex; flex-direction:column; gap:5px; }
+  .detail-title { margin:0; font-size:16px; font-weight:600; line-height:1.35; }
+  .subrow { display:flex; align-items:center; flex-wrap:wrap; gap:7px; font-size:12px; color:var(--text-secondary); }
+  .actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .tabs-bar { display:flex; align-items:center; gap:22px; padding:0 24px; border-bottom:0.5px solid var(--border-l2); flex-shrink:0; }
+  .tab-btn { position:relative; height:40px; border:none; background:transparent; font:inherit; font-size:13px; font-weight:500; color:var(--text-secondary); cursor:pointer; padding:0 2px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  .tab-btn:hover { color:var(--text-primary); }
+  .tab-btn.active { color:var(--text-primary); font-weight:600; }
+  .tab-btn.active::after { content:""; position:absolute; left:0; right:0; bottom:-0.5px; height:2px; background:var(--brand-ink); border-radius:2px 2px 0 0; }
+  .step-idx { width:17px; height:17px; border-radius:999px; font-size:10.5px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; background:var(--bg-module); color:var(--text-secondary); }
+  .tab-btn.active .step-idx { background:var(--brand-ink); color:#fff; }
+  .tab-dot { width:6px; height:6px; border-radius:50%; background:var(--amber); display:inline-block; }
+
+  .body-wrap { flex:1; min-height:0; display:flex; overflow:hidden; position:relative; }
+  .detail-scroll { flex:1; min-width:0; overflow-y:auto; padding:16px 24px 36px; display:flex; flex-direction:column; gap:16px; }
+  .detail-scroll > * { flex-shrink:0; }
+
+  .bar { padding:10px 14px; border-radius:10px; border:0.5px solid var(--border-l2); background:var(--bg-sidebar); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .bar.warn { background:var(--amber-bg); border-color:rgba(194,120,3,0.3); }
+  .bar.info { background:var(--ds-blue-50); border-color:rgba(65,118,230,0.25); }
+  .bar-text { font-size:12.5px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .bar-text strong { font-weight:600; }
+
+  .sec-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .sec-title { margin:0; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .sec-sub { font-size:11.5px; font-weight:400; color:var(--text-tertiary); }
+  .table-wrap { border:0.5px solid var(--border-l2); border-radius:10px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; table-layout:fixed; }
+  th { text-align:left; font-weight:500; color:var(--text-secondary); background:var(--bg-sidebar); padding:8px 11px; border-bottom:0.5px solid var(--border-l2); white-space:nowrap; }
+  td { padding:8px 11px; border-bottom:0.5px solid var(--border-l1); vertical-align:middle; line-height:1.45; word-break:break-word; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr.clickable { cursor:pointer; }
+  tbody tr.clickable:hover td { background:var(--bg-hover); }
+  tbody tr.row-selected td { background:var(--ds-blue-50); }
+  tbody tr.row-muted td { opacity:0.55; }
+  tr.grp-row td { background:var(--bg-sidebar); font-size:11.5px; font-weight:600; color:var(--text-secondary); padding:6px 11px; }
+  .num-col { text-align:right; white-space:nowrap; }
+  .val-main { font-weight:600; }
+  .val-pending { color:var(--text-tertiary); font-weight:500; }
+  .formula { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; color:var(--text-tertiary); margin-top:2px; }
+  .note { font-size:11.5px; color:var(--amber); margin-top:2px; }
+  .ok { color:var(--green); font-weight:500; } .bad { color:var(--red); font-weight:500; } .warn-t { color:var(--amber); font-weight:500; } .muted { color:var(--text-tertiary); }
+  .sub-text { font-size:11.5px; color:var(--text-tertiary); }
+
+  .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .field { padding:10px 12px; border:0.5px solid var(--border-l2); border-radius:9px; background:var(--bg-base); display:flex; flex-direction:column; gap:6px; }
+  .field.missing { border-color:rgba(220,38,38,0.35); background:#fffafa; }
+  .field-head { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; font-weight:500; }
+  .field-ctrl { display:flex; align-items:center; gap:6px; }
+  .field-ctrl input, .field-ctrl select { flex:1; min-width:0; height:28px; padding:0 8px; border:0.5px solid var(--border-l2); border-radius:6px; font:inherit; font-size:12.5px; font-weight:600; outline:none; background:var(--bg-base); }
+  .field-ctrl input:focus, .field-ctrl select:focus { border-color:var(--ds-blue); }
+  .unit { font-size:11.5px; color:var(--text-tertiary); white-space:nowrap; }
+  .field-ref { font-size:11px; color:var(--text-tertiary); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .grp-label { font-size:11.5px; font-weight:600; color:var(--text-secondary); margin:6px 0 2px; grid-column:1/-1; }
+  .dot-req { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--red); margin-right:5px; vertical-align:middle; }
+  .profile { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:11px 13px; border:0.5px solid var(--border-l2); border-radius:10px; background:var(--bg-sidebar); }
+  .pf-label { font-size:11px; color:var(--text-tertiary); }
+  .pf-val { font-size:12.5px; font-weight:600; }
+  .pf-val select { font:inherit; font-size:12.5px; font-weight:600; border:0.5px solid var(--border-l2); border-radius:6px; height:26px; background:var(--bg-base); }
+
+  .disc-row { display:flex; flex-wrap:wrap; gap:6px; }
+  .disc { padding:5px 10px; border-radius:8px; border:0.5px solid var(--border-l2); background:var(--bg-base); font-size:12px; }
+  .disc b { font-weight:600; margin-left:4px; }
+
+  .check-card { border:0.5px solid var(--border-l2); border-radius:10px; padding:11px 13px; display:flex; flex-direction:column; gap:7px; background:var(--bg-base); }
+  .check-card.resolved { background:var(--bg-sidebar); }
+  .check-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .check-title { font-size:12.5px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .vs { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; font-size:12px; }
+  .vs-box { padding:6px 9px; border-radius:7px; background:var(--bg-sidebar); border:0.5px solid var(--border-l1); }
+  .vs-box .k { font-size:11px; color:var(--text-tertiary); }
+  .vs-box .v { font-weight:600; }
+  .vs-arrow { color:var(--text-tertiary); }
+  .check-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+
+  .drawer-backdrop { display:none; }
+  .drawer { width:0; overflow:hidden; border-left:0 solid var(--border-l2); background:var(--bg-sidebar); transition:width .16s ease; display:flex; flex-direction:column; flex-shrink:0; }
+  .drawer.open { width:360px; border-left-width:0.5px; }
+  @media (max-width:1440px) {
+    .drawer { position:absolute; top:0; right:0; bottom:0; z-index:30; box-shadow:-8px 0 24px rgba(15,17,21,0.08); }
+    .drawer.open { width:min(360px,56%); }
+    .drawer-backdrop.open { display:block; position:absolute; inset:0; z-index:25; background:rgba(15,17,21,0.12); }
+  }
+  .drawer-head { height:44px; padding:0 14px; border-bottom:0.5px solid var(--border-l2); background:var(--bg-base); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .drawer-title { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .icon-close { width:26px; height:26px; border:none; border-radius:6px; background:transparent; color:var(--text-secondary); cursor:pointer; font-size:15px; }
+  .icon-close:hover { background:var(--bg-hover); }
+  .drawer-body { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .card { background:var(--bg-base); border:0.5px solid var(--border-l2); border-radius:9px; padding:11px 12px; display:flex; flex-direction:column; gap:6px; font-size:12.5px; }
+  .card-label { font-size:11px; font-weight:600; color:var(--text-tertiary); display:flex; align-items:center; justify-content:space-between; }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; padding:7px 9px; border-radius:7px; background:var(--bg-sidebar); border:0.5px solid var(--border-l1); line-height:1.6; }
+  .kv { display:flex; justify-content:space-between; gap:10px; font-size:12px; }
+  .kv span:first-child { color:var(--text-tertiary); white-space:nowrap; }
+
+  .empty { padding:40px 20px; text-align:center; color:var(--text-tertiary); font-size:12.5px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--brand-ink); color:#fff; font-size:12.5px; padding:8px 16px; border-radius:999px; z-index:200; opacity:0; pointer-events:none; transition:opacity .18s; max-width:80vw; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="dsh-nav">
+    <div class="dsh-logo">deepseek <span class="dsh-tag">HARNESS</span></div>
+    <button class="dsh-new-btn" onclick="toast('返回 DSH 对话')">＋ 新会话</button>
+    <div class="dsh-nav-list">
+      <button class="dsh-nav-item" onclick="toast('插件')">插件</button>
+      <button class="dsh-nav-item active">推演写作</button>
+      <button class="dsh-nav-item" onclick="toast('自动化任务')">自动化任务</button>
+      <button class="dsh-nav-item" onclick="toast('更多')">更多</button>
+    </div>
+    <div class="dsh-spacer"></div>
+    <div class="dsh-user-pill"><span>tianqi</span><span style="opacity:.3">|</span><a onclick="toast('已退出')">退出</a></div>
+  </nav>
+
+  <div class="wb-shell">
+    <header class="wb-topbar">
+      <div class="wb-top-tabs">
+        <button id="top-deduct" class="wb-top-tab active" onclick="switchTop('deduct')">立项推演 <span class="cnt" id="cnt-proj"></span></button>
+        <button id="top-archive" class="wb-top-tab" onclick="switchTop('archive')">资产归档</button>
+        <button class="wb-top-tab disabled" title="模块三">报告写作</button>
+      </div>
+    </header>
+    <div class="wb-main">
+      <aside class="wb-left">
+        <div class="wb-left-top">
+          <div id="arch-seg" style="display:none"></div>
+          <div class="search-row">
+            <input class="search-input" id="left-search" placeholder="搜索项目" oninput="renderLeft()" />
+            <button class="btn btn-primary btn-sm" id="left-action" onclick="leftAction()">＋ 新建</button>
+          </div>
+        </div>
+        <div class="list-scroll" id="left-list"></div>
+      </aside>
+      <main class="wb-right">
+        <header class="detail-header" id="r-header"></header>
+        <div class="tabs-bar" id="r-tabs"></div>
+        <div class="body-wrap">
+          <div class="detail-scroll" id="r-body"></div>
+          <div class="drawer-backdrop" id="drawer-bd" onclick="closeDrawer()"></div>
+          <aside class="drawer" id="drawer">
+            <div class="drawer-head"><span class="drawer-title" id="drawer-title"></span><button class="icon-close" onclick="closeDrawer()">×</button></div>
+            <div class="drawer-body" id="drawer-body"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Shared vocab ---------- */
+const SRC = {
+  client: ['委托方提供', 's-yellow'],
+  survey: ['现场调查', 's-yellow'],
+  spec:   ['规范规定', 's-green'],
+  exp:    ['经验取值', 's-blue'],
+  calc:   ['计算推导', 's-gray'],
+  table:  ['原稿计算表', 's-gray'],
+};
+const srcPill = k => `<span class="src ${SRC[k][1]}">${SRC[k][0]}</span>`;
+const CHECK_TYPES = {
+  dup:     ['同一结果两处', 'b-red',   ['以计算表为准', '回原表复核（转批注）']],
+  caliber: ['口径 / 归属',  'b-amber', ['分别标注口径', '按本项目口径重算']],
+  causal:  ['因果与约束',   'b-blue',  ['按规则复算值', '保留原值并说明理由']],
+  limit:   ['因果与约束',   'b-blue',  ['正文已说明', '转批注待说明']],
+  basis:   ['依据',         'b-neutral', ['替换为现行依据']],
+};
+
+/* ---------- Module 1: rule library (consumed only, expert-verified) ---------- */
+const RULES = {
+  R01: { name: '中学服务半径', formula: '服务半径 ≤ 1,000 m', cond: '无寄宿条件的中学', basis: '京教建〔2018〕11号', from: '将台乡 3.1', status: '已核对' },
+  R02: { name: '服务人口', formula: '服务人口 = Σ户数 × 户均人口', cond: '服务半径内居住区', basis: '《北京市居住公共服务设施配置指标》户均 2.45（备选：七普朝阳区 2.16）', from: '将台乡 3.2 表3-1', status: '已核对' },
+  R03: { name: '学位需求', formula: '学位 = 服务人口 × 4.2%', cond: '完全中学，入学率 98%（41 座/千人）', basis: '《北京市居住公共服务设施配置指标》', from: '将台乡 3.2', status: '已核对' },
+  R04: { name: '应配班数', formula: '班数 = ⌈学位 ÷ 班额⌉', cond: '完全中学班额 ≤ 45', basis: '京教建〔2018〕11号', from: '将台乡 3.2', status: '已核对' },
+  R05: { name: '学位缺口', formula: '缺口 = 应配班数 − 半径内现有同学段班数', cond: '超出服务半径的学校不计', basis: '计算', from: '将台乡 3.2', status: '已核对' },
+  R06: { name: '教职工编制', formula: '教职工 = (教师/班 + 职工/班) × 班数 × (1 + 附加)', cond: '城市完全中学：教师 2.9、职工 0.6、附加 10%', basis: '国办发〔2001〕74号', from: '将台乡 3.2', status: '待核对' },
+  R07: { name: '标准建筑面积', formula: '查表（24 班档）：主要教学 18,373 + 办公管理 843 + 生活服务 2,231', cond: '目前仅核对 24 班档', basis: '京教建〔2018〕11号', from: '将台乡 表3-2', status: '已核对' },
+  R08: { name: '标准建设用地', formula: '查表（24 班档）：3.31 ha', cond: '中心城区新建', basis: '京教建〔2018〕11号', from: '将台乡 表3-2', status: '已核对' },
+  R09: { name: '地上建面上限', formula: '上限 = 用地面积 × 容积率', cond: '规划条件刚性约束，“严格不能超”', basis: '规划条件', from: '将台乡 3.2', status: '已核对' },
+  R10: { name: '人防面积', formula: '人防 = 地上建面 × 9%', cond: '容积率 ≤ 1.5', basis: '京人防发〔2020〕106号', from: '将台乡 3.2', status: '已核对' },
+  R11: { name: '停车配建', formula: '车位 = 编制教职工/100 × 15；车库 = 车位 × 40 ㎡', cond: '三类地区学校', basis: 'DB11/T 1813-2020；党政机关办公用房建设标准', from: '将台乡 3.2', status: '待核对' },
+  R12: { name: '设备用房上限', formula: '设备用房 ≤ 总建面 × 7%', cond: '周边市政条件基本完善', basis: '京教建〔2022〕2号', from: '将台乡 3.2', status: '已核对' },
+  R13: { name: '给水分区', formula: '直供层数 = ⌊(水头 − 10) ÷ 4⌋ + 1，以上加压', cond: '0.1 MPa ≈ 10 m 水头', basis: 'GB 50015 建筑给水排水设计标准', from: '纪要 · 给水示例', status: '待核对' },
+  R14: { name: '最高日用水量', formula: 'Σ(用水单位 × 日定额) + 不可预见 10%', cond: '按用途分行', basis: 'GB 50015', from: '将台乡 表5-4', status: '待核对' },
+  R15: { name: '冷热负荷', formula: '冷 = 面积 × 91.1 W/㎡；热 = 面积 × 60.2 W/㎡', cond: '学校经验指标', basis: '经验取值（主范本）', from: '将台乡 5.2.6', status: '待核对' },
+};
+
+/* ---------- Module 1: archived reports ---------- */
+const REPORTS = {
+  r_jt: { name: '朝阳区将台乡 1016-031 地块完全中学', meta: '北京 · 完全中学 · 新建 · 304 十章', inLib: true },
+  r_wy: { name: '朝阳外国语学校改扩建', meta: '北京 · 中小学 · 改扩建', inLib: false },
+  r_sy: { name: '朝阳实验小学改扩建', meta: '北京 · 小学 · 改扩建', inLib: false },
+  r_sh: { name: '上海财经大学大数据研究中心', meta: '上海 · 高校科研 · 拆旧建新', inLib: true },
+};
+
+/* ---------- Shared basis for Beijing complete-middle-school projects ---------- */
+function schoolBasis() {
+  return {
+    scale: [
+      { name: '北京市中小学校办学条件标准（建设部分-试行）', code: '京教建〔2018〕11号', use: '服务半径、班额、用房与用地查表', lib: 'missing', sel: true },
+      { name: '北京市居住公共服务设施配置指标', code: '文号待补', use: '户均人口 2.45、完全中学 41 座/千人', lib: 'missing', sel: true },
+      { name: '北京地区建设工程规划设计通则', code: '文号待补', use: '学位备选口径（初中 22、高中 16–17 座/千人）', lib: 'missing', sel: true },
+      { name: '关于制定中小学教职工编制标准意见的通知', code: '国办发〔2001〕74号', use: '教职工编制', lib: 'missing', sel: true },
+      { name: '结合建设项目配建人防工程面积指标计算规则（试行）', code: '京人防发〔2020〕106号', use: '人防面积', lib: 'missing', sel: true },
+      { name: '公共建筑机动车停车配建指标', code: 'DB11/T 1813-2020', use: '停车配建', lib: 'missing', sel: true },
+      { name: '关于厉行勤俭节约进一步明确中小学校功能建设标准的意见', code: '京教建〔2022〕2号', use: '设备用房上限', lib: 'missing', sel: true },
+      { name: '农村普通中小学校建设标准', code: '建标 109-2008', use: '—', lib: 'scope', scope: '适用于农村中小学，与本项目中心城区不符', sel: false },
+    ],
+    tech: [['建筑', 9], ['结构', 10], ['给排水', 3], ['暖通', 1], ['电气', 4], ['消防', 4], ['节能绿建', 4], ['业态专用', 1]],
+    techEx: [
+      { name: '建筑设计防火规范', code: 'GB 50016-2014（2018 版）', st: ['部分替代', 'b-amber'], note: '强制性条文已由 GB 55037-2022 替代，两者同时带入，强条以 55037 为准' },
+      { name: '中小学校设计规范', code: 'GB 50099-2011', st: ['已带入', 'b-green'], note: '业态专用设计规范，第 5 章建筑设计引用' },
+    ],
+    cost: [
+      { fee: '项目建设管理费', name: '基本建设项目建设成本管理规定', code: '财建〔2016〕504号', st: ['现行', 'b-green'], note: '项目建设管理费' },
+      { fee: '可研报告编制费', name: '建设项目前期工作咨询收费暂行规定', code: '计价格〔1999〕1283号', st: ['已拦截', 'b-red'], note: '主范本 7.1 引用（误写为〔2002〕）；已废止，改按发改价格〔2015〕299号 市场调节价' },
+      { fee: '勘察设计费', name: '工程勘察设计收费管理规定', code: '计价格〔2002〕10号', st: ['已拦截', 'b-red'], note: '库中标注已废止，设计费按 299 号文市场调节价' },
+      { fee: '招标代理费', name: '招标代理服务收费管理暂行办法', code: '计价格〔2002〕1980号', st: ['仅作参考', 'b-amber'], note: '已由 299 号文放开为市场调节价' },
+    ],
+  };
+}
+
+/* ---------- Projects ---------- */
+const state = {
+  top: 'deduct', archSub: 'rule', archIdx: 0,
+  pid: 'p_replay', tab: 'calc', chap: '3', traceKey: '',
+  projects: [
+    {
+      id: 'p_replay', mode: 'replay', supported: true,
+      name: '朝阳区将台乡 1016-031 地块完全中学',
+      region: '北京市朝阳区', industry: '教育设施 · 完全中学', nature: '新建', origin: '学位缺口',
+      basisConfirmed: true, basisDirty: false, ledgers: [], changedSincePublish: false,
+      main: 'r_jt', bench: [], basis: schoolBasis(), res: {},
+      fields: [
+        { k: 'land', g: '规划条件', label: '规划用地面积', unit: '㎡', req: true, val: 24000, src: 'client', ref: '规划条件 · 原稿 3.3' },
+        { k: 'far', g: '规划条件', label: '容积率上限', unit: '', req: true, val: 0.8, src: 'client', ref: '规划条件' },
+        { k: 'height', g: '规划条件', label: '建筑限高', unit: 'm', req: true, val: 18, src: 'client', ref: '规划条件' },
+        { k: 'households', g: '服务范围与人口', label: '服务半径内居住区户数', unit: '户', req: true, val: 36274, src: 'survey', ref: '27 个居住区 · 原稿表3-1' },
+        { k: 'hhSize', g: '服务范围与人口', label: '户均人口口径', unit: '人/户', req: false, val: 2.45, src: 'spec', ref: '配置指标', type: 'select', options: [[2.45, '2.45（配置指标）'], [2.16, '2.16（七普朝阳区）']] },
+        { k: 'existClasses', g: '现有学校', label: '半径内现有同学段班数', unit: '班', req: true, val: 9, src: 'survey', ref: '日坛中学东润分校初中 9 班；常春藤 1.9 km 超半径不计' },
+        { k: 'takeClasses', g: '本次建设', label: '本次承担规模', unit: '班', req: true, val: 24, src: 'client', ref: '教委定位，受规划用地约束' },
+        { k: 'classSize', g: '本次建设', label: '班额', unit: '人/班', req: false, val: 45, src: 'spec', ref: '京教建〔2018〕11号' },
+        { k: 'gfaPlan', g: '本次建设', label: '方案总建筑面积', unit: '㎡', req: false, val: 27428, src: 'client', ref: '原稿 3.3' },
+        { k: 'waterP', g: '市政条件', label: '市政给水压力', unit: 'MPa', req: true, val: 0.18, src: 'client', ref: '原稿 5.2.5：管网供水压暂按 0.18 MPa 考虑' },
+        { k: 'waterIn', g: '市政条件', label: '给水引入', unit: '', req: false, val: '驼房营路 DN600，1 路引入，DN100 环网', src: 'client', ref: '原稿 4.3', type: 'text' },
+        { k: 'energyEval', g: '其他', label: '已有能评成果', unit: '', req: false, val: '', src: 'client', ref: '无则按面积指标估算', type: 'text' },
+      ],
+      staticChecks: [
+        { id: 'c1', type: 'dup', title: '最大时用水量', l: ['表5-4 合计', '21.2 m³/h'], r: ['5.2.5 正文', '23.2 m³/h'], loc: '5.2.5' },
+        { id: 'c2', type: 'dup', title: '最高日用水量', l: ['表5-4 合计', '92.93 m³/d'], r: ['5.2.5 正文', '168.5 m³/d'], loc: '5.2.5' },
+        { id: 'c3', type: 'dup', title: '总建筑面积', l: ['单体表合计', '27,587 ㎡'], r: ['3.3 / 5.1', '27,428 ㎡'], loc: '3.3 · 5.2.1' },
+        { id: 'c4', type: 'caliber', title: '学生人数', l: ['第 3 章（24 × 45）', '1,080 人'], r: ['第 5 章 / 用水表', '1,020 人'], loc: '3.2 · 5.1 · 表5-4' },
+        { id: 'c5', type: 'caliber', title: '能耗测算面积', l: ['本项目总建面', '27,428 ㎡'], r: ['8.3 能耗段', '22,422.14 ㎡（地上 12,013.14 / 地下 10,409）'], loc: '8.3', note: '疑似沿用其他项目数据，应重算，不能直接同步改数' },
+        { id: 'c6', type: 'causal', title: '教职工编制', l: ['按原文规则复算', '92 人'], r: ['原稿', '148 人'], loc: '3.2' },
+        { id: 'c7', type: 'causal', title: '停车车位', l: ['前文车位', '13 辆'], r: ['车库算式', '40 × 21 = 520 ㎡'], loc: '3.2', note: '520 与 13 辆一致，算式中的 21 疑为笔误' },
+        { id: 'c8', type: 'basis', title: '可研编制费取费依据', l: ['原稿 7.1', '计价格〔2002〕1283号'], r: ['现行', '发改价格〔2015〕299号'], loc: '7.1' },
+      ],
+    },
+    {
+      id: 'p_new', mode: 'new', supported: true,
+      name: '朝阳区奶西片区新建完全中学（示例）',
+      region: '北京市朝阳区', industry: '教育设施 · 完全中学', nature: '新建', origin: '学位缺口',
+      basisConfirmed: false, basisDirty: false, ledgers: [], changedSincePublish: false,
+      main: 'r_jt', bench: ['r_jt'], basis: schoolBasis(), res: {},
+      fields: [
+        { k: 'land', g: '规划条件', label: '规划用地面积', unit: '㎡', req: true, val: 30000, src: 'client', ref: '规划条件通知书.pdf · P2 回填' },
+        { k: 'far', g: '规划条件', label: '容积率上限', unit: '', req: true, val: 0.8, src: 'client', ref: '规划条件通知书.pdf · P2 回填' },
+        { k: 'height', g: '规划条件', label: '建筑限高', unit: 'm', req: true, val: 24, src: 'client', ref: '规划条件通知书.pdf · P3 回填' },
+        { k: 'households', g: '服务范围与人口', label: '服务半径内居住区户数', unit: '户', req: true, val: null, src: 'survey', ref: '可上传居住区清单 .xlsx 自动汇总' },
+        { k: 'hhSize', g: '服务范围与人口', label: '户均人口口径', unit: '人/户', req: false, val: 2.45, src: 'spec', ref: '配置指标', type: 'select', options: [[2.45, '2.45（配置指标）'], [2.16, '2.16（七普朝阳区）']] },
+        { k: 'existClasses', g: '现有学校', label: '半径内现有同学段班数', unit: '班', req: true, val: null, src: 'survey', ref: '需现场核实' },
+        { k: 'takeClasses', g: '本次建设', label: '本次承担规模', unit: '班', req: true, val: 36, src: 'client', ref: '教委建设任务书.docx 回填' },
+        { k: 'classSize', g: '本次建设', label: '班额', unit: '人/班', req: false, val: 45, src: 'spec', ref: '京教建〔2018〕11号' },
+        { k: 'gfaPlan', g: '本次建设', label: '方案总建筑面积', unit: '㎡', req: false, val: null, src: 'client', ref: '方案未定可留空' },
+        { k: 'waterP', g: '市政条件', label: '市政给水压力', unit: 'MPa', req: true, val: 0.18, src: 'client', ref: '市政给水复函.pdf 回填' },
+        { k: 'waterIn', g: '市政条件', label: '给水引入', unit: '', req: false, val: '双路 DN150', src: 'client', ref: '市政给水复函.pdf 回填', type: 'text' },
+        { k: 'energyEval', g: '其他', label: '已有能评成果', unit: '', req: false, val: '', src: 'client', ref: '无则按面积指标估算', type: 'text' },
+      ],
+      staticChecks: [],
+    },
+    {
+      id: 'p_res', mode: 'new', supported: false,
+      name: '上海某高校科研楼项目（示例）',
+      region: '上海市', industry: '高校科研', nature: '拆旧建新', origin: '科研平台扩容',
+      basisConfirmed: false, basisDirty: false, ledgers: [], changedSincePublish: false,
+      main: 'r_sh', bench: [], res: {},
+      basis: {
+        scale: [
+          { name: '普通高等学校建筑面积指标', code: '建标 191-2018', use: '科研用房面积', lib: 'missing', sel: true },
+        ],
+        tech: [['建筑', 9], ['结构', 10], ['给排水', 3], ['暖通', 1], ['电气', 4], ['消防', 4], ['业态专用', 1]],
+        techEx: [{ name: '科研建筑设计标准', code: 'JGJ 91-2019', st: ['已带入', 'b-green'], note: '业态专用设计规范' }],
+        cost: [],
+      },
+      fields: [
+        { k: 'demo', g: '规划条件', label: '拆除原有建筑面积', unit: '㎡', req: true, val: 2758, src: 'client', ref: '拆旧批复.pdf 回填' },
+        { k: 'above', g: '规划条件', label: '新建地上建筑面积', unit: '㎡', req: true, val: 18000, src: 'client', ref: '规划批复.pdf 回填' },
+        { k: 'below', g: '规划条件', label: '新建地下建筑面积', unit: '㎡', req: false, val: 319, src: 'client', ref: '规划批复.pdf 回填' },
+        { k: 'centers', g: '科研需求', label: '入驻科研单元', unit: '个', req: true, val: 4, src: 'client', ref: '建设任务书.docx 回填' },
+        { k: 'labVent', g: '科研需求', label: '实验室换气次数', unit: '次/h', req: true, val: null, src: 'client', ref: '需向委托方追问' },
+        { k: 'hoods', g: '科研需求', label: '通风柜台数', unit: '台', req: true, val: null, src: 'client', ref: '需向委托方追问' },
+        { k: 'power', g: '市政条件', label: '计算负荷', unit: 'kW', req: false, val: 952, src: 'client', ref: '机电方案.pdf 回填' },
+      ],
+      staticChecks: [],
+    },
+  ],
+};
+
+/* ---------- Helpers ---------- */
+const fmt = n => Number(n).toLocaleString('zh-CN');
+function toast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => el.classList.remove('show'), 2600); }
+const cur = () => state.projects.find(p => p.id === state.pid);
+const val = (p, k) => { const f = p.fields.find(x => x.k === k); return f && f.val !== null && f.val !== '' ? f.val : null; };
+const missingReq = p => p.fields.filter(f => f.req && (f.val === null || f.val === ''));
+
+/* ---------- Deduction (consumes RULES; 0 token) ---------- */
+function compute(p) {
+  if (!p.supported) return { nodes: [] };
+  const land = val(p, 'land'), far = val(p, 'far'), hh = val(p, 'households'), hs = val(p, 'hhSize');
+  const ex = val(p, 'existClasses'), take = val(p, 'takeClasses'), cs = val(p, 'classSize') || 45, gfa = val(p, 'gfaPlan'), wp = val(p, 'waterP');
+  const R = p.mode === 'replay';
+  const pop = hh && hs ? Math.round(hh * hs) : null;
+  const seats = pop ? Math.round(pop * 0.042) : null;
+  const need = seats ? Math.ceil(seats / cs) : null;
+  const gap = need !== null && ex !== null ? need - ex : null;
+  const staffBase = take ? +((2.9 + 0.6) * take).toFixed(1) : null;
+  const staff = staffBase ? Math.round(staffBase * 1.1) : null;
+  const tier = take === 24;
+  const cap = land && far ? Math.round(land * far) : null;
+  const civil = cap ? Math.round(cap * 0.09) : null;
+  const park = staffBase ? Math.ceil(staffBase / 100 * 15) : null;
+  const below = gfa && cap ? gfa - cap : null;
+  const cool = gfa ? Math.round(gfa * 91.1 / 1000) : null;
+  const heat = gfa ? Math.round(gfa * 60.2 / 1000) : null;
+  const direct = wp ? Math.floor((wp * 100 - 10) / 4) + 1 : null;
+  const landHa = land ? +(land / 10000).toFixed(2) : null;
+  const P = (cond, s) => cond ? s : null;
+
+  const n = [
+    { k: 'radius', ch: '3', grp: '3.1 服务范围', label: '服务半径', v: '≤ 1,000 m', f: '无寄宿中学', src: 'spec', rule: 'R01', orig: '1,000 m', m: true, refs: ['3.1'], ins: ['学段：完全中学（项目画像）'] },
+    { k: 'pop', ch: '3', grp: '3.2 学位需求', label: '服务人口', v: P(pop, `${fmt(pop)} 人`), f: P(pop, `${fmt(hh)} 户 × ${hs}`), src: 'calc', rule: 'R02', orig: '88,871 人', m: pop === 88871, refs: ['2.3 必要性', '3.2'], ins: [`居住区户数 ${hh ? fmt(hh) : '—'} 户（现场调查）`, `户均人口 ${hs}（规范规定）`], wait: '缺居住区户数' },
+    { k: 'seats', ch: '3', grp: '3.2 学位需求', label: '学位需求', v: P(seats, `${fmt(seats)} 座`), f: P(seats, `${fmt(pop)} × 4.2%`), src: 'calc', rule: 'R03', orig: '3,733 座', m: seats === 3733, refs: ['3.2'], ins: ['完全中学 41 座/千人'], wait: '待服务人口' },
+    { k: 'need', ch: '3', grp: '3.2 学位需求', label: '应配班数', v: P(need, `${need} 班`), f: P(need, `⌈${fmt(seats)} ÷ ${cs}⌉`), src: 'calc', rule: 'R04', orig: '83 班', m: need === 83, refs: ['3.2'], ins: [`班额 ${cs}`], wait: '待学位需求' },
+    { k: 'exist', ch: '3', grp: '3.2 学位需求', label: '半径内现有班数', v: P(ex !== null, `${ex} 班`), f: null, src: 'survey', rule: 'R05', orig: '初中 9 班，无高中', m: ex === 9, refs: ['3.2'], ins: ['现场调查周边学校'], wait: '缺现有学校' },
+    { k: 'gap', ch: '3', grp: '3.2 学位需求', label: '学位缺口', v: P(gap !== null, `${gap} 班`), f: P(gap !== null, `${need} − ${ex}`), src: 'calc', rule: 'R05', orig: '未量化（仅述“较大缺口”）', m: null, refs: ['2.3 必要性', '3.2'], ins: [], wait: '待应配与现有班数' },
+    { k: 'take', ch: '3', grp: '3.2 学位需求', label: '本次承担', v: P(take, `${take} 班 / ${fmt(take * cs)} 学位`), f: P(take, `${take} × ${cs}`), src: 'client', rule: 'R04', orig: '24 班 / 1,080 学位', m: take === 24, refs: ['3.3', '5.1', '10.1'], ins: ['教委定位'], note: gap !== null && take ? `剩余 ${gap - take} 班缺口需在 3.2 说明后续安排` : '', wait: '缺本次承担规模' },
+    { k: 'staff', ch: '3', grp: '3.2 学位需求', label: '教职工编制', v: P(staff, `${staff} 人`), f: P(staff, `(2.9 + 0.6) × ${take} × 1.1`), src: 'calc', rule: 'R06', orig: '148 人', m: staff === 148, refs: ['3.2', '6.2'], ins: ['国办发〔2001〕74号'], wait: '待本次承担' },
+    { k: 'stdGfa', ch: '3', grp: '3.3 规模与用地', label: '标准建筑面积', v: P(tier, '21,447 ㎡'), f: P(tier, '18,373 + 843 + 2,231'), src: 'spec', rule: 'R07', orig: '21,447 ㎡', m: tier, refs: ['3.3', '5.2.3'], ins: ['主要教学 18,373（k=0.55）', '办公管理 843（k=0.70）', '生活服务 2,231（k=0.75）'], wait: take ? `${take} 班档尚未核对（规则库仅有 24 班档）` : '待本次承担' },
+    { k: 'stdLand', ch: '3', grp: '3.3 规模与用地', label: '标准建设用地', v: P(tier, '3.31 ha'), f: P(tier && land, `实有 ${landHa} ha`), src: 'spec', rule: 'R08', orig: '3.31 ha', m: tier, refs: ['3.3', '4.1'], ins: ['建筑 6,949 · 体育 11,256 · 绿化 9,930 · 道路 4,965 ㎡'], note: tier && landHa && landHa < 3.31 ? `用地落不下：缺 ${(3.31 - landHa).toFixed(2)} ha，需单独说明` : '', wait: take ? `${take} 班档尚未核对` : '待本次承担' },
+    { k: 'cap', ch: '3', grp: '3.3 规模与用地', label: '地上建面上限', v: P(cap, `${fmt(cap)} ㎡`), f: P(cap, `${fmt(land)} × ${far}`), src: 'calc', rule: 'R09', orig: '19,200 ㎡', m: cap === 19200, refs: ['3.3', '5.2.2'], ins: ['规划条件'], note: tier && cap && cap < 21447 ? `标准建面超出上限 ${fmt(21447 - cap)} ㎡，需说明由地下承接` : '', wait: '缺规划条件' },
+    { k: 'civil', ch: '3', grp: '3.3 规模与用地', label: '人防面积', v: P(civil, `${fmt(civil)} ㎡`), f: P(civil, `${fmt(cap)} × 9%`), src: 'calc', rule: 'R10', orig: '1,728 ㎡', m: civil === 1728, refs: ['3.3', '5.2.3'], ins: ['容积率 ≤ 1.5'], wait: '待地上上限' },
+    { k: 'park', ch: '3', grp: '3.3 规模与用地', label: '停车配建', v: P(park, `${park} 辆 / 车库 ${fmt(park * 40)} ㎡`), f: P(park, `${staffBase}/100 × 15；× 40`), src: 'calc', rule: 'R11', orig: '13 辆 / 520 ㎡（算式写 40×21）', m: park === 13 ? 'warn' : false, refs: ['3.3'], ins: ['三类地区学校 15 车位/百教职工'], wait: '待本次承担' },
+    { k: 'total', ch: '3', grp: '3.3 规模与用地', label: '总建筑面积', v: P(gfa && cap, `${fmt(gfa)} ㎡`), f: P(gfa && cap, `地上 ${fmt(cap)} + 地下 ${fmt(below)}`), src: 'client', rule: 'R09', orig: '27,428 ㎡（19,200 + 8,228）', m: gfa === 27428, refs: ['1.1', '3.3', '5.1', '7.1'], ins: ['方案总建筑面积（委托方）'], wait: '方案未定' },
+    { k: 'equip', ch: '3', grp: '3.3 规模与用地', label: '设备用房上限', v: P(gfa, `≤ ${fmt(Math.round(gfa * 0.07))} ㎡`), f: P(gfa, `${fmt(gfa)} × 7%`), src: 'calc', rule: 'R12', orig: '未量化', m: null, refs: ['3.3'], ins: [], wait: '方案未定' },
+
+    { k: 'zone', ch: '5', grp: '5.2.5 给排水', label: '给水分区', v: P(wp, `${direct} 层及以下直供，以上加压`), f: P(wp, `${wp} MPa ≈ ${Math.round(wp * 100)} m 水头`), src: 'exp', rule: 'R13', orig: '仅地下一层直供，一层及以上加压', m: 'judge', refs: ['4.3', '5.2.5', '7.1 给排水'], ins: ['市政给水压力（委托方）'], wait: '缺市政给水压力' },
+    { k: 'water', ch: '5', grp: '5.2.5 给排水', label: '最高日 / 最大时用水', v: P(R, '92.93 m³/d · 21.2 m³/h'), f: P(R, '表5-4 八项合计 + 不可预见'), src: R ? 'table' : 'calc', rule: 'R14', orig: '正文：168.5 m³/d · 23.2 m³/h', m: false, refs: ['5.2.5', '8.3'], ins: ['食堂 1,100 人 · 教学 1,020 人 · 绿化 7,200 ㎡ 等'], wait: '待用水单位清单' },
+    { k: 'cool', ch: '5', grp: '5.2.6 暖通', label: '冷负荷', v: P(cool, `${fmt(cool)} kW`), f: P(cool, `${fmt(gfa)} × 91.1 W/㎡`), src: 'exp', rule: 'R15', orig: '2,500 kW', m: cool ? Math.abs(cool - 2500) <= 5 : null, refs: ['5.2.6', '5.2.8', '7.1 暖通'], ins: ['总建筑面积'], wait: '方案未定' },
+    { k: 'heat', ch: '5', grp: '5.2.6 暖通', label: '热负荷', v: P(heat, `${fmt(heat)} kW`), f: P(heat, `${fmt(gfa)} × 60.2 W/㎡`), src: 'exp', rule: 'R15', orig: '1,650 kW', m: heat ? Math.abs(heat - 1650) <= 5 : null, refs: ['5.2.6', '7.1 暖通'], ins: ['总建筑面积'], wait: '方案未定' },
+    { k: 'eArea', ch: '5', grp: '8.3 能耗', label: '能耗测算面积', v: P(gfa, `${fmt(gfa)} ㎡`), f: P(gfa, '= 本项目总建筑面积'), src: 'calc', rule: 'R09', orig: '22,422.14 ㎡', m: false, refs: ['8.3'], ins: ['总建筑面积'], wait: '方案未定' },
+  ];
+  if (!R) n.forEach(x => { delete x.orig; x.m = null; });
+  return { nodes: n, gap, take, tier, cap, landHa };
+}
+
+function checksOf(p) {
+  if (!p.supported) return [];
+  const c = compute(p);
+  const out = [...p.staticChecks];
+  if (c.tier && c.landHa && c.landHa < 3.31) out.push({ id: 'k_land', type: 'limit', title: '建设用地', l: ['标准（24 班档）', '3.31 ha'], r: ['实有', `${c.landHa} ha（体育用地缺口最大）`], loc: '3.3 · 4.1', note: p.mode === 'replay' ? '原稿已说明：综合楼屋面设操场' : '' });
+  if (c.tier && c.cap && c.cap < 21447) out.push({ id: 'k_gfa', type: 'limit', title: '地上建筑面积', l: ['标准建面', '21,447 ㎡'], r: ['控规上限', `${fmt(c.cap)} ㎡`], loc: '3.3' });
+  if (c.gap !== null && c.take && c.gap > c.take) out.push({ id: 'k_gap', type: 'limit', title: '剩余学位缺口', l: ['学位缺口', `${c.gap} 班`], r: ['本次承担', `${c.take} 班`], loc: '3.2', note: '需说明剩余需求是否留待后续解决' });
+  return out;
+}
+const openChecks = p => checksOf(p).filter(c => !p.res[c.id]);
+
+/* ---------- Navigation ---------- */
+function switchTop(t) {
+  state.top = t; closeDrawer();
+  document.getElementById('top-deduct').classList.toggle('active', t === 'deduct');
+  document.getElementById('top-archive').classList.toggle('active', t === 'archive');
+  const seg = document.getElementById('arch-seg');
+  seg.style.display = t === 'archive' ? 'block' : 'none';
+  document.getElementById('left-search').placeholder = t === 'archive' ? '搜索' : '搜索项目';
+  document.getElementById('left-action').textContent = t === 'archive' ? '↑ 导入' : '＋ 新建';
+  renderAll();
+}
+function leftAction() { toast(state.top === 'archive' ? '多文件 / 文件夹批量导入' : '新建项目：先选地区与业态，再填写必须输入项'); }
+function selectProject(id) { state.pid = id; closeDrawer(); renderAll(); }
+function setTab(t) { state.tab = t; closeDrawer(); renderRight(); }
+function setChap(c) { state.chap = c; closeDrawer(); renderRight(); }
+function markChanged(p) { if (p.ledgers.length) p.changedSincePublish = true; }
+
+/* ---------- Left ---------- */
+function renderLeft() {
+  const q = document.getElementById('left-search').value.trim();
+  const el = document.getElementById('left-list');
+  document.getElementById('cnt-proj').textContent = state.projects.length;
+  if (state.top === 'archive') {
+    document.getElementById('arch-seg').innerHTML = `<div class="segmented">
+      ${[['std', '标准规范'], ['rep', '历史报告'], ['rule', '推导规则']].map(([k, l]) => `<button class="seg-btn ${state.archSub === k ? 'active' : ''}" onclick="state.archSub='${k}';state.archIdx=0;renderAll()">${l}</button>`).join('')}
+    </div>`;
+    if (state.archSub === 'rule') {
+      const arr = Object.entries(RULES).filter(([c, r]) => !q || r.name.includes(q));
+      el.innerHTML = arr.map(([code, r], i) => `<div class="item-card ${state.archIdx === i ? 'selected' : ''}" onclick="state.archIdx=${i};renderAll()">
+        <div class="item-title">${r.name}</div>
+        <div class="item-meta"><span class="rule-code">${code} · ${r.from}</span><span class="badge ${r.status === '已核对' ? 'b-green' : 'b-amber'}">${r.status}</span></div></div>`).join('');
+    } else if (state.archSub === 'rep') {
+      const arr = Object.values(REPORTS);
+      el.innerHTML = arr.map((r, i) => `<div class="item-card ${state.archIdx === i ? 'selected' : ''}" onclick="state.archIdx=${i};renderAll()">
+        <div class="item-title">${r.name}</div><div class="item-meta"><span>${r.meta}</span><span class="badge ${r.inLib ? 'b-blue' : 'b-neutral'}">${r.inLib ? '已归档' : '未导入'}</span></div></div>`).join('');
+    } else {
+      const arr = schoolBasis().scale;
+      el.innerHTML = arr.map((s, i) => `<div class="item-card ${state.archIdx === i ? 'selected' : ''}" onclick="state.archIdx=${i};renderAll()">
+        <div class="item-title">${s.name}</div><div class="item-meta"><span>${s.code}</span><span class="badge ${s.lib === 'missing' ? 'b-red' : 'b-green'}">${s.lib === 'missing' ? '缺原件' : '已归档'}</span></div></div>`).join('');
+    }
+    return;
+  }
+  el.innerHTML = state.projects.filter(p => !q || p.name.includes(q)).map(p => {
+    let b;
+    if (!p.supported) b = '<span class="badge b-neutral">规则未就绪</span>';
+    else if (missingReq(p).length && p.mode !== 'replay') b = `<span class="badge b-red">缺 ${missingReq(p).length} 项输入</span>`;
+    else if (p.ledgers.length && !p.changedSincePublish) b = `<span class="badge b-green">底账 v${p.ledgers.length}</span>`;
+    else if (openChecks(p).length) b = `<span class="badge b-amber">${openChecks(p).length} 处待核</span>`;
+    else b = '<span class="badge b-blue">可发布</span>';
+    return `<div class="item-card ${state.pid === p.id ? 'selected' : ''}" onclick="selectProject('${p.id}')">
+      <div class="item-title">${p.name}</div>
+      <div class="item-meta"><span>${p.mode === 'replay' ? '样稿回放 · ' : ''}${p.region.replace('市', '')} · ${p.industry.split(' · ').pop()}</span>${b}</div></div>`;
+  }).join('');
+}
+
+/* ---------- Right ---------- */
+function renderRight() {
+  if (state.top === 'archive') return renderArchive();
+  const p = cur();
+  const miss = missingReq(p);
+  const oc = openChecks(p);
+  const basisPending = !p.basisConfirmed || p.basisDirty;
+  const ledgerBadge = p.ledgers.length
+    ? `<span class="badge ${p.changedSincePublish ? 'b-amber' : 'b-green'}">底账 v${p.ledgers.length}${p.changedSincePublish ? ' · 有未发布修改' : ''}</span>`
+    : '<span class="badge b-neutral">未发布</span>';
+  let primary = '';
+  if (state.tab === 'cond') primary = `<button class="btn btn-primary" onclick="setTab('basis')">下一步：依据</button>`;
+  else if (state.tab === 'basis') primary = `<button class="btn btn-primary" onclick="confirmBasis()">${basisPending ? '确认依据' : '进入推演'}</button>`;
+  else primary = `<button class="btn btn-primary" ${p.supported ? '' : 'disabled'} onclick="publish()">发布底账</button>`;
+
+  document.getElementById('r-header').innerHTML = `
+    <div class="title-group">
+      <h1 class="detail-title">${p.name}</h1>
+      <div class="subrow">
+        ${p.mode === 'replay' ? '<span class="badge b-blue">样稿回放</span>' : ''}
+        <span class="badge b-neutral">${p.region} · ${p.industry} · ${p.nature}</span>
+        ${ledgerBadge}
+      </div>
+    </div>
+    <div class="actions">${primary}</div>`;
+
+  document.getElementById('r-tabs').innerHTML = `
+    <button class="tab-btn ${state.tab === 'cond' ? 'active' : ''}" onclick="setTab('cond')"><span class="step-idx">1</span>项目条件 ${miss.length ? `<span class="badge b-red">缺 ${miss.length}</span>` : ''}</button>
+    <button class="tab-btn ${state.tab === 'basis' ? 'active' : ''}" onclick="setTab('basis')"><span class="step-idx">2</span>依据 ${basisPending ? '<span class="tab-dot"></span>' : ''}</button>
+    <button class="tab-btn ${state.tab === 'calc' ? 'active' : ''}" onclick="setTab('calc')"><span class="step-idx">3</span>推演与核对 ${p.supported && oc.length ? `<span class="badge b-amber">${oc.length}</span>` : ''}</button>`;
+
+  const body = document.getElementById('r-body');
+  if (state.tab === 'cond') renderCond(body, p);
+  else if (state.tab === 'basis') renderBasis(body, p);
+  else renderCalc(body, p);
+}
+
+/* ① 项目条件 */
+function renderCond(body, p) {
+  const groups = [...new Set(p.fields.map(f => f.g))];
+  const fieldHtml = f => {
+    const empty = f.val === null || f.val === '';
+    let ctrl;
+    if (f.type === 'select') ctrl = `<select onchange="setField('${f.k}',this.value,true)">${f.options.map(([v, l]) => `<option value="${v}" ${String(f.val) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    else ctrl = `<input ${f.type === 'text' ? 'type="text"' : 'type="number"'} value="${empty ? '' : f.val}" placeholder="${f.req ? '必须输入' : '可留空'}" onchange="setField('${f.k}',this.value,${f.type !== 'text'})" />`;
+    return `<div class="field ${f.req && empty ? 'missing' : ''}">
+      <div class="field-head"><span>${f.req ? '<span class="dot-req"></span>' : ''}${f.label}</span>${srcPill(f.src)}</div>
+      <div class="field-ctrl">${ctrl}${f.unit ? `<span class="unit">${f.unit}</span>` : ''}</div>
+      <div class="field-ref">${f.ref}</div>
+    </div>`;
+  };
+  body.innerHTML = `
+    <div class="profile">
+      <div><div class="pf-label">地区</div><div class="pf-val">${p.region}</div></div>
+      <div><div class="pf-label">业态 · 学段</div><div class="pf-val">${p.industry}</div></div>
+      <div><div class="pf-label">建设性质</div><div class="pf-val">${p.nature}</div></div>
+      <div><div class="pf-label">立项起因</div><div class="pf-val">
+        <select onchange="cur().origin=this.value;markChanged(cur());toast('立项起因决定第 2 章必要性的取材方向')">
+          ${['学位缺口', '优质资源均衡', '科研平台扩容'].map(o => `<option ${p.origin === o ? 'selected' : ''}>${o}</option>`).join('')}
+        </select></div></div>
+    </div>
+    <div>
+      <div class="sec-head">
+        <h2 class="sec-title">项目条件 <span class="sec-sub">红点为必须输入；能查到、能算出的不要求填写</span></h2>
+        <button class="btn btn-secondary btn-sm" onclick="toast('上传规划条件、任务书、市政复函、居住区清单等，自动回填并标“待确认”')">↑ 上传资料回填</button>
+      </div>
+      <div class="form-grid">
+        ${groups.map(g => `<div class="grp-label">${g}</div>${p.fields.filter(f => f.g === g).map(fieldHtml).join('')}`).join('')}
+      </div>
+    </div>`;
+}
+function setField(k, v, numeric) {
+  const p = cur();
+  const f = p.fields.find(x => x.k === k);
+  f.val = v === '' ? null : (numeric ? Number(v) : v);
+  markChanged(p);
+  renderAll();
+}
+
+/* ② 依据 */
+function renderBasis(body, p) {
+  const b = p.basis;
+  const missCnt = b.scale.filter(s => s.lib === 'missing').length;
+  const libBadge = s => s.lib === 'missing' ? '<span class="badge b-red">缺原件</span>' : (s.lib === 'scope' ? '<span class="badge b-amber">范围不符</span>' : '<span class="badge b-green">已归档</span>');
+  const reportRows = Object.entries(REPORTS).map(([id, r]) => {
+    const sameType = p.supported ? !r.meta.includes('高校') : r.meta.includes('高校');
+    const isMain = p.main === id;
+    const isBench = p.bench.includes(id);
+    const reason = !r.inLib ? '未导入资产库' : (sameType ? (p.mode === 'replay' && id === 'r_jt' ? '回放对象本身' : '同地区 · 同业态') : '跨业态，不建议引用');
+    return `<tr class="${!isMain && !isBench ? 'row-muted' : ''}">
+      <td><div style="font-weight:500">${r.name}</div><div class="sub-text">${r.meta}</div></td>
+      <td class="sub-text">${reason}${!r.inLib ? ` <button class="btn-link" onclick="switchTop('archive')">去导入</button>` : ''}</td>
+      <td style="text-align:center"><input type="radio" name="main" ${isMain ? 'checked' : ''} ${!r.inLib || p.mode === 'replay' ? 'disabled' : ''} onchange="setMain('${id}')" /></td>
+      <td style="text-align:center"><input type="checkbox" ${isBench ? 'checked' : ''} ${!r.inLib || (p.mode === 'replay' && id === 'r_jt') ? 'disabled' : ''} onchange="toggleBench('${id}')" /></td>
+    </tr>`;
+  }).join('');
+
+  body.innerHTML = `
+    ${missCnt ? `<div class="bar warn"><div class="bar-text"><span class="badge b-amber">补缺</span>主范本引用的 <strong>${missCnt}</strong> 项规模类标准在资产库中没有原件，查表值暂取自主范本</div>
+      <button class="btn btn-secondary btn-sm" onclick="toast('已生成补缺清单：公开可查的先补，其余请客户协助提供')">生成补缺清单</button></div>` : ''}
+
+    <div>
+      <div class="sec-head"><h2 class="sec-title">规模类建设标准 <span class="sec-sub">决定班额、用房、用地，需逐条确认</span></h2></div>
+      <div class="table-wrap"><table>
+        <colgroup><col style="width:40px"><col style="width:38%"><col><col style="width:96px"></colgroup>
+        <thead><tr><th></th><th>标准 / 文号</th><th>本项目用于</th><th class="num-col">资产库</th></tr></thead>
+        <tbody>${b.scale.map((s, i) => `<tr class="${s.sel ? '' : 'row-muted'}">
+          <td style="text-align:center"><input type="checkbox" ${s.sel ? 'checked' : ''} onchange="toggleScale(${i})" /></td>
+          <td><div style="font-weight:500">${s.name}</div><div class="sub-text">${s.code}</div></td>
+          <td class="sub-text">${s.scope ? `<span class="warn-t">${s.scope}</span>` : s.use}</td>
+          <td class="num-col">${libBadge(s)}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+
+    <div>
+      <div class="sec-head"><h2 class="sec-title">专业技术规范 <span class="sec-sub">按专业默认带入，仅列需关注项</span></h2></div>
+      <div class="disc-row" style="margin-bottom:8px">${b.tech.map(([d, c]) => `<span class="disc">${d}<b>${c}</b></span>`).join('')}</div>
+      <div class="table-wrap"><table>
+        <colgroup><col style="width:38%"><col><col style="width:96px"></colgroup>
+        <tbody>${b.techEx.map(t => `<tr><td><div style="font-weight:500">${t.name}</div><div class="sub-text">${t.code}</div></td><td class="sub-text">${t.note}</td><td class="num-col"><span class="badge ${t.st[1]}">${t.st[0]}</span></td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+
+    ${b.cost.length ? `<div>
+      <div class="sec-head"><h2 class="sec-title">取费依据 <span class="sec-sub">废止文号自动拦截</span></h2></div>
+      <div class="table-wrap"><table>
+        <colgroup><col style="width:38%"><col><col style="width:96px"></colgroup>
+        <tbody>${b.cost.map(t => `<tr><td><div style="font-weight:500">${t.name}</div><div class="sub-text">${t.code}</div></td><td class="sub-text">${t.note}</td><td class="num-col"><span class="badge ${t.st[1]}">${t.st[0]}</span></td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : ''}
+
+    <div>
+      <div class="sec-head"><h2 class="sec-title">参考可研 <span class="sec-sub">主范本 1 份：沿用其章节与写法，按新数据重算；对标样本 ${p.bench.length} 份${p.bench.length && p.bench.length < 3 ? '，样本不足 3 份，仅并列对照' : ''}</span></h2></div>
+      <div class="table-wrap"><table>
+        <colgroup><col style="width:44%"><col><col style="width:70px"><col style="width:76px"></colgroup>
+        <thead><tr><th>历史可研</th><th>推荐理由</th><th style="text-align:center">主范本</th><th style="text-align:center">对标样本</th></tr></thead>
+        <tbody>${reportRows}</tbody>
+      </table></div>
+    </div>`;
+}
+function basisChanged(p) { if (p.basisConfirmed) p.basisDirty = true; markChanged(p); renderAll(); }
+function toggleScale(i) { const p = cur(); const s = p.basis.scale[i]; s.sel = !s.sel; basisChanged(p); }
+function setMain(id) { const p = cur(); p.main = id; basisChanged(p); }
+function toggleBench(id) { const p = cur(); p.bench = p.bench.includes(id) ? p.bench.filter(x => x !== id) : [...p.bench, id]; basisChanged(p); }
+function confirmBasis() {
+  const p = cur();
+  if (!p.basis.scale.some(s => s.sel)) { toast('至少确认 1 项规模类建设标准'); return; }
+  p.basisConfirmed = true; p.basisDirty = false; state.tab = 'calc';
+  toast(`已确认 ${p.basis.scale.filter(s => s.sel).length} 项规模类标准与主范本`);
+  renderAll();
+}
+
+/* ③ 推演与核对 */
+function renderCalc(body, p) {
+  if (!p.supported) {
+    body.innerHTML = `<div class="empty">
+      <div style="font-size:13.5px;color:var(--text-primary);font-weight:500">「${p.industry}」业态暂无专家核对的推导规则</div>
+      <div>可先整理项目条件、生成提资追问单；规则在资产归档核对后启用推演</div>
+      <div style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm" onclick="setTab('cond')">查看项目条件</button><button class="btn btn-primary btn-sm" onclick="toast('已生成提资追问单：实验室换气次数、通风柜台数等 ${missingReq(p).length} 项')">生成提资追问单</button></div>
+    </div>`;
+    return;
+  }
+  const c = compute(p);
+  const oc = openChecks(p);
+  const basisPending = !p.basisConfirmed || p.basisDirty;
+  const R = p.mode === 'replay';
+  const replayNodes = c.nodes.filter(n => n.orig && n.v);
+  const okCnt = replayNodes.filter(n => n.m === true).length;
+  const badCnt = replayNodes.filter(n => n.m === false || n.m === 'warn').length;
+
+  let top = '';
+  if (basisPending) top += `<div class="bar warn"><div class="bar-text"><span class="badge b-amber">${p.basisConfirmed ? '依据已变更' : '依据未确认'}</span>当前按系统推荐的依据预览</div><button class="btn btn-secondary btn-sm" onclick="setTab('basis')">去确认</button></div>`;
+  if (missingReq(p).length) top += `<div class="bar warn"><div class="bar-text"><span class="badge b-red">缺 ${missingReq(p).length} 项必须输入</span>${missingReq(p).map(f => f.label).join('、')}</div><button class="btn btn-secondary btn-sm" onclick="setTab('cond')">去补充</button></div>`;
+  if (R) top += `<div class="bar info"><div class="bar-text"><span class="badge b-blue">回放结果</span>复算 <strong>${replayNodes.length}</strong> 项：与原稿一致 <strong>${okCnt}</strong> 项，不一致 <strong>${badCnt}</strong> 项；共发现 <strong>${checksOf(p).length}</strong> 处需核对</div></div>`;
+
+  const chapNav = `<div class="segmented" style="width:max-content">
+    ${[['3', '第3章 需求与规模'], ['5', '第5章 方案参数'], ['7', '第7章 投资结构'], ['chk', `核对 ${oc.length}`]].map(([k, l]) => `<button class="seg-btn ${state.chap === k ? 'active' : ''}" style="padding:0 12px" onclick="setChap('${k}')">${l}</button>`).join('')}
+  </div>`;
+
+  let content = '';
+  if (state.chap === '3' || state.chap === '5') {
+    const nodes = c.nodes.filter(n => n.ch === state.chap);
+    const grps = [...new Set(nodes.map(n => n.grp))];
+    content = `<div class="table-wrap"><table>
+      <colgroup><col style="width:22%"><col style="width:${R ? '34%' : '50%'}"><col style="width:${R ? '20%' : '28%'}">${R ? '<col style="width:24%">' : ''}</colgroup>
+      <thead><tr><th>推演项</th><th>结果与算式</th><th>来源 · 规则</th>${R ? '<th>原稿</th>' : ''}</tr></thead>
+      <tbody>${grps.map(g => `<tr class="grp-row"><td colspan="${R ? 4 : 3}">${g}</td></tr>` + nodes.filter(n => n.grp === g).map(n => {
+        const rule = RULES[n.rule];
+        const mark = n.m === true ? '<span class="ok">✓</span>' : (n.m === false ? '<span class="bad">不一致</span>' : (n.m === 'warn' ? '<span class="warn-t">算式有误</span>' : (n.m === 'judge' ? '<span class="warn-t">需专业判断</span>' : '<span class="muted">新增</span>')));
+        return `<tr class="clickable ${state.traceKey === n.k ? 'row-selected' : ''}" onclick="openTrace('${n.k}')">
+          <td style="font-weight:500">${n.label}</td>
+          <td>${n.v ? `<div class="val-main">${n.v}</div>${n.f ? `<div class="formula">${n.f}</div>` : ''}` : `<div class="val-pending">${n.wait}</div>`}${n.note ? `<div class="note">${n.note}</div>` : ''}</td>
+          <td>${srcPill(n.src)} <div class="rule-code" style="margin-top:3px">${n.rule}${rule.status === '待核对' ? ' · <span class="warn-t">规则待核对</span>' : ''}</div></td>
+          ${R ? `<td><div class="sub-text" style="color:var(--text-secondary)">${n.orig}</div><div style="margin-top:2px">${n.v ? mark : ''}</div></td>` : ''}
+        </tr>`;
+      }).join('')).join('')}</tbody></table></div>`;
+  } else if (state.chap === '7') {
+    const eng = [
+      ['各单体建安（结构、装饰）', '单体面积 × 单方', '3.3 单体表 · 5.2.3 / 5.2.4'],
+      ['给排水、消防', '按系统与用量', '5.2.5（消防跨水暖电）'],
+      ['暖通空调', '按冷热负荷', '5.2.6'],
+      ['强弱电、信息化', '按配电容量与系统', '5.2.8 · 5.4'],
+      ['室外工程', '红线内管线、操场、围墙大门', '5.2.9（与楼体分界）'],
+      ['设备购置', '按设备清单', '5.2'],
+    ];
+    content = `
+      <div class="bar"><div class="bar-text"><span class="badge b-neutral">结构</span>金额待客户提供完整投资估算表后，从估算表抽取单价规则</div></div>
+      <div>
+        <div class="sec-head"><h2 class="sec-title">工程费 <span class="sec-sub">每一项都能追到第 5 章做法</span></h2></div>
+        <div class="table-wrap"><table><colgroup><col style="width:30%"><col style="width:28%"><col><col style="width:90px"></colgroup>
+          <thead><tr><th>子项</th><th>计算口径</th><th>对应章节</th><th class="num-col">金额</th></tr></thead>
+          <tbody>${eng.map(r => `<tr><td style="font-weight:500">${r[0]}</td><td class="sub-text">${r[1]}</td><td class="sub-text">${r[2]}</td><td class="num-col muted">待估算表</td></tr>`).join('')}</tbody></table></div>
+      </div>
+      <div>
+        <div class="sec-head"><h2 class="sec-title">工程建设其他费 <span class="sec-sub">逐项对应取费依据</span></h2></div>
+        <div class="table-wrap"><table><colgroup><col style="width:30%"><col><col style="width:96px"></colgroup>
+          <tbody>${p.basis.cost.map(t => `<tr><td style="font-weight:500">${t.fee}</td><td class="sub-text">${t.code} · ${t.name}</td><td class="num-col"><span class="badge ${t.st[1]}">${t.st[0]}</span></td></tr>`).join('')}</tbody></table></div>
+      </div>
+      <div>
+        <div class="sec-head"><h2 class="sec-title">预备费</h2></div>
+        <div class="table-wrap"><table><colgroup><col style="width:30%"><col><col style="width:96px"></colgroup>
+          <tbody><tr><td style="font-weight:500">基本预备费</td><td><span class="formula" style="font-size:12px">(工程费 + 工程建设其他费) × 5%</span></td><td class="num-col">${srcPill('exp')}</td></tr></tbody></table></div>
+      </div>`;
+  } else {
+    const all = checksOf(p);
+    const groups = [['dup', '同一结果写在两处：回原计算表，择定后同步'], ['caliber', '同名字段口径或归属不同：先标口径，不能直接同步改数'], ['causal', '章节因果：回看假设与规则重算'], ['limit', '约束：超出或落不下需在正文说明'], ['basis', '依据：引用了废止文件']];
+    content = groups.map(([t, desc]) => {
+      const items = all.filter(x => x.type === t);
+      if (!items.length) return '';
+      return `<div><div class="sec-head"><h2 class="sec-title">${CHECK_TYPES[t][0]} <span class="sec-sub">${desc}</span></h2></div>
+        <div style="display:flex;flex-direction:column;gap:8px">${items.map(x => {
+          const done = p.res[x.id];
+          return `<div class="check-card ${done ? 'resolved' : ''}">
+            <div class="check-head"><span class="check-title">${x.title}<span class="sub-text" style="font-weight:400">${x.loc}</span></span>${done ? '<span class="badge b-green">已处理</span>' : '<span class="badge b-amber">待处理</span>'}</div>
+            <div class="vs"><div class="vs-box"><div class="k">${x.l[0]}</div><div class="v">${x.l[1]}</div></div><span class="vs-arrow">↔</span><div class="vs-box"><div class="k">${x.r[0]}</div><div class="v">${x.r[1]}</div></div></div>
+            ${x.note ? `<div class="sub-text">${x.note}</div>` : ''}
+            <div class="check-actions">${done
+              ? `<span class="sub-text" style="color:var(--text-secondary)">处理：${done}</span><button class="btn-link" onclick="undoCheck('${x.id}')">撤销</button>`
+              : CHECK_TYPES[x.type][2].map(a => `<button class="btn btn-secondary btn-sm" onclick="resolveCheck('${x.id}','${a}')">${a}</button>`).join('')}</div>
+          </div>`;
+        }).join('')}</div></div>`;
+    }).join('') || '<div class="empty">暂无核对项</div>';
+  }
+
+  body.innerHTML = `${top}${chapNav}${content}`;
+}
+function resolveCheck(id, a) { const p = cur(); p.res[id] = a; markChanged(p); toast(`已处理：${a}`); renderAll(); }
+function undoCheck(id) { const p = cur(); delete p.res[id]; markChanged(p); renderAll(); }
+
+function publish() {
+  const p = cur();
+  if (p.ledgers.length && !p.changedSincePublish) { toast(`底账 v${p.ledgers.length} 已是最新`); return; }
+  const oc = openChecks(p).length, miss = missingReq(p).length;
+  p.ledgers.push({ v: p.ledgers.length + 1, open: oc, miss });
+  p.changedSincePublish = false;
+  toast(`已发布底账 v${p.ledgers.length}${oc || miss ? `：${oc} 处待核、${miss} 项缺输入将作为写作批注带入` : ''}`);
+  renderAll();
+}
+
+/* ---------- Trace drawer ---------- */
+function openTrace(k) {
+  const p = cur();
+  const n = compute(p).nodes.find(x => x.k === k);
+  if (!n) return;
+  state.traceKey = k;
+  const r = RULES[n.rule];
+  document.getElementById('drawer-title').textContent = `${n.label} · 溯源`;
+  document.getElementById('drawer-body').innerHTML = `
+    <div class="card"><div class="card-label">结果</div>
+      <div style="font-size:14px;font-weight:600">${n.v || `<span class="val-pending">${n.wait}</span>`}</div>
+      ${n.f ? `<div class="mono">${n.f}</div>` : ''}</div>
+    <div class="card"><div class="card-label">输入与来源 ${srcPill(n.src)}</div>
+      ${(n.ins.length ? n.ins : ['—']).map(i => `<div>${i}</div>`).join('')}</div>
+    <div class="card"><div class="card-label"><span>规则 ${n.rule} · ${r.name}</span><span class="badge ${r.status === '已核对' ? 'b-green' : 'b-amber'}">${r.status}</span></div>
+      <div class="mono">${r.formula}</div>
+      <div class="kv"><span>适用条件</span><span>${r.cond}</span></div>
+      <div class="kv"><span>依据</span><span>${r.basis}</span></div>
+      <div class="kv"><span>规则出处</span><span>${r.from}</span></div></div>
+    ${n.orig ? `<div class="card"><div class="card-label">原稿对照</div><div>${n.orig}</div>
+      <div>${n.m === true ? '<span class="ok">与复算一致</span>' : n.m === false ? '<span class="bad">与复算不一致</span>' : n.m === 'warn' ? '<span class="warn-t">结果一致，算式有误</span>' : n.m === 'judge' ? '<span class="warn-t">原稿按水压波动取更保守分区，需专业判断</span>' : '<span class="muted">原稿未量化，推演新增</span>'}</div></div>` : ''}
+    <div class="card"><div class="card-label">被以下章节引用</div><div>${n.refs.map(x => `<span class="chip">${x}</span>`).join('')}</div></div>`;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer-bd').classList.add('open');
+  renderRight();
+}
+function closeDrawer() {
+  state.traceKey = '';
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawer-bd').classList.remove('open');
+}
+
+/* ---------- Archive (Module 1, with rule-review preview) ---------- */
+function renderArchive() {
+  document.getElementById('r-tabs').innerHTML = '';
+  const H = document.getElementById('r-header'), B = document.getElementById('r-body');
+  if (state.archSub === 'rule') {
+    const [code, r] = Object.entries(RULES)[state.archIdx] || Object.entries(RULES)[0];
+    H.innerHTML = `<div class="title-group"><h1 class="detail-title">${r.name}</h1>
+      <div class="subrow"><span class="rule-code">${code}</span><span class="badge ${r.status === '已核对' ? 'b-green' : 'b-amber'}">${r.status}</span><span>出处：${r.from}</span></div></div>
+      <div class="actions">${r.status === '已核对'
+        ? `<button class="btn btn-secondary" onclick="RULES['${code}'].status='待核对';renderAll()">撤回核对</button>`
+        : `<button class="btn btn-secondary" onclick="toast('已驳回，退回抽取修订')">驳回</button><button class="btn btn-primary" onclick="RULES['${code}'].status='已核对';toast('专家核对通过，立项推演可使用');renderAll()">核对通过</button>`}</div>`;
+    B.innerHTML = `
+      <div class="card"><div class="card-label">公式 / 判断</div><div class="mono">${r.formula}</div></div>
+      <div class="card"><div class="card-label">适用条件</div><div>${r.cond}</div></div>
+      <div class="card"><div class="card-label">依据</div><div>${r.basis}</div></div>
+      <div class="card"><div class="card-label">在原稿中的用法</div><div class="sub-text" style="color:var(--text-secondary)">${r.from}：用于第 3 章需求推演，被立项推演引用</div></div>`;
+  } else if (state.archSub === 'rep') {
+    const r = Object.values(REPORTS)[state.archIdx];
+    H.innerHTML = `<div class="title-group"><h1 class="detail-title">${r.name}</h1><div class="subrow"><span>${r.meta}</span></div></div>`;
+    B.innerHTML = `<div class="empty">${r.inLib ? '历史报告详情（保持模块一现有页面）' : '尚未导入，可在左上角批量导入'}</div>`;
+  } else {
+    const s = schoolBasis().scale[state.archIdx];
+    H.innerHTML = `<div class="title-group"><h1 class="detail-title">${s.name}</h1><div class="subrow"><span>${s.code}</span></div></div>`;
+    B.innerHTML = `<div class="empty">${s.lib === 'missing' ? '资产库中无原件，被主范本引用；请补传' : '标准详情（保持模块一现有页面）'}</div>`;
+  }
+}
+
+function renderAll() { renderLeft(); renderRight(); }
+renderAll();
+</script>
+</body>
+</html>

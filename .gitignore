@@ -1,0 +1,57 @@
+# Client raw corpus & binary office/PDF documents (large files, not version-controlled)
+可研标准规范依据/
+学校类-可研/
+*.pdf
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.pptx
+
+# Secrets, credentials & auth runtime stores (NEVER commit)
+.env
+.env.*
+!.env.example
+.credentials.yaml
+*.credentials.yaml
+.feasi-auth-secret
+feasi-auth-users.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime data, databases, logs & deployments
+workspace/
+logs/
+dsh-home/
+dsh-runtime/
+deepseek-harness/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.bak
+*.bak.*
+*.log
+*.pid
+
+# Build artifacts & dependencies
+node_modules/
+*.tgz
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+.venv-*/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

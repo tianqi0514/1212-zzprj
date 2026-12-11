@@ -1,0 +1,6 @@
+- insert:
+    - id: feasi-archive
+      name: "dsh-plugin-feasi-archive"
+      config:
+        engineUrl: "http://127.0.0.1:18760"
+        uploadsDir: "/data/tianqi-1209-写作/workspace/uploads"

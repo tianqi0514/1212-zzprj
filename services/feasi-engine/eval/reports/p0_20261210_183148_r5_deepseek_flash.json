@@ -1,0 +1,2160 @@
+{
+  "phase": "P0",
+  "timestamp": "2026-12-10T18:31:48Z",
+  "vision_model": "Qwen3-VL-32B-Instruct-AWQ",
+  "text_model": "deepseek-flash",
+  "dual_pass": true,
+  "total_tokens": {
+    "calls": 203,
+    "prompt_tokens": 264797,
+    "completion_tokens": 58716,
+    "total_tokens": 323513,
+    "budget_limit": 2100000
+  },
+  "aggregate_constraint": {
+    "gold_count": 123,
+    "pred_count": 188,
+    "hits": 118,
+    "amb_hits": 4,
+    "recall": 0.9593,
+    "precision": 0.6489,
+    "f1": 0.7742,
+    "missed_sample": [
+      "gb50099-c-07",
+      "gb50099-c-16",
+      "gb50099-c-26",
+      "gb50099-c-30",
+      "gb50099-c-43"
+    ],
+    "unmatched_sample": [
+      {
+        "page": 7,
+        "clause": "第八条",
+        "title": "非完全小学班数",
+        "payload": {
+          "var": "class_count",
+          "op": "=",
+          "value": 4.0,
+          "value_max": null,
+          "unit": "班",
+          "strength": "should"
+        },
+        "quote": "小学:非完全小学为 4班,30人/班"
+      },
+      {
+        "page": 7,
+        "clause": "第八条",
+        "title": "完全小学班数",
+        "payload": {
+          "var": "class_count",
+          "op": "=",
+          "value": 6.0,
+          "value_max": null,
+          "unit": "班",
+          "strength": "should"
+        },
+        "quote": "完全小学为 6班、12班、18班、24班"
+      },
+      {
+        "page": 7,
+        "clause": "第八条",
+        "title": "完全小学班数",
+        "payload": {
+          "var": "class_count",
+          "op": "=",
+          "value": 12.0,
+          "value_max": null,
+          "unit": "班",
+          "strength": "should"
+        },
+        "quote": "完全小学为 6班、12班、18班、24班"
+      },
+      {
+        "page": 7,
+        "clause": "第八条",
+        "title": "完全小学班数",
+        "payload": {
+          "var": "class_count",
+          "op": "=",
+          "value": 18.0,
+          "value_max": null,
+          "unit": "班",
+          "strength": "should"
+        },
+        "quote": "完全小学为 6班、12班、18班、24班"
+      },
+      {
+        "page": 7,
+        "clause": "第八条",
+        "title": "完全小学班数",
+        "payload": {
+          "var": "class_count",
+          "op": "=",
+          "value": 24.0,
+          "value_max": null,
+          "unit": "班",
+          "strength": "should"
+        },
+        "quote": "完全小学为 6班、12班、18班、24班"
+      },
+      {
+        "page": 7,
+        "clause": "第八条",
+        "title": "初级中学班数",
+        "payload": {
+          "var": "class_count",
+          "op": "=",
+          "value": 12.0,
+          "value_max": null,
+          "unit": "班",
+          "strength": "should"
+        },
+        "quote": "初级中学为 12班、18班、24班"
+      },
+      {
+        "page": 7,
+        "clause": "第八条",
+        "title": "初级中学班数",
+        "payload": {
+          "var": "class_count",
+          "op": "=",
+          "value": 18.0,
+          "value_max": null,
+          "unit": "班",
+          "strength": "should"
+        },
+        "quote": "初级中学为 12班、18班、24班"
+      },
+      {
+        "page": 7,
+        "clause": "第八条",
+        "title": "初级中学班数",
+        "payload": {
+          "var": "class_count",
+          "op": "=",
+          "value": 24.0,
+          "value_max": null,
+          "unit": "班",
+          "strength": "should"
+        },
+        "quote": "初级中学为 12班、18班、24班"
+      },
+      {
+        "page": 10,
+        "clause": "第二十一条",
+        "title": "非完全小学直跑道长度",
+        "payload": {
+          "var": "straight_track_length_m",
+          "op": "=",
+          "value": 60.0,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "非完全小学和完全小学 6班应分别设置 60m和 100m直跑道"
+      },
+      {
+        "page": 10,
+        "clause": "第二十一条",
+        "title": "完全小学6班直跑道长度",
+        "payload": {
+          "var": "straight_track_length_m",
+          "op": "=",
+          "value": 100.0,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "非完全小学和完全小学 6班应分别设置 60m和 100m直跑道"
+      },
+      {
+        "page": 10,
+        "clause": "第二十一条",
+        "title": "完全小学环形跑道长度",
+        "payload": {
+          "var": "ring_track_length_m",
+          "op": "=",
+          "value": 200.0,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "完全小学 12班、18班、24班均应设置 200m环形跑道田径场"
+      },
+      {
+        "page": 10,
+        "clause": "第二十一条",
+        "title": "初级中学12班环形跑道长度",
+        "payload": {
+          "var": "ring_track_length_m",
+          "op": "=",
+          "value": 200.0,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "初级中学 12班应设置 200m环形跑道田径场"
+      },
+      {
+        "page": 10,
+        "clause": "第二十一条",
+        "title": "初级中学18/24班环形跑道长度",
+        "payload": {
+          "var": "ring_track_length_m",
+          "op": "=",
+          "value": 300.0,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "18班、24班均应设置 300m环形跑道田径场"
+      },
+      {
+        "page": 5,
+        "clause": "第十八条",
+        "title": "骗取核准未开工罚款比例",
+        "payload": {
+          "var": "penalty_ratio_permille",
+          "op": "range",
+          "value": 1.0,
+          "value_max": 5.0,
+          "unit": "‰",
+          "strength": "shall"
+        },
+        "quote": "由核准机关撤销核准文件,处项目总投资额1‰以上5‰以下的"
+      },
+      {
+        "page": 16,
+        "clause": "4.2.5",
+        "title": "400m跑道直跑道条数",
+        "payload": {
+          "var": "straight_track_lane_count",
+          "op": ">=",
+          "value": 8.0,
+          "value_max": null,
+          "unit": "条",
+          "strength": "should"
+        },
+        "quote": "设400m环形跑道时,宜设8条直跑道。"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.23",
+        "title": "厨房配餐室墙裙高度",
+        "payload": {
+          "var": "wall_skirting_height_m",
+          "op": ">=",
+          "value": 2.1,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "厨房和配餐室的墙面应设墙裙,墙裙高度不应低于2.10m。"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.26",
+        "title": "学生宿舍男女分区设置",
+        "payload": {
+          "var": "dormitory_gender_separation",
+          "op": "require",
+          "value": null,
+          "value_max": null,
+          "unit": "",
+          "strength": "mandatory"
+        },
+        "quote": "学生宿舍必须男女分区设置,分别设出入口,满足各自封闭管理的要求。"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.28",
+        "title": "盥洗室卫生间门与居室门距离",
+        "payload": {
+          "var": "door_distance_m",
+          "op": "<=",
+          "value": 20.0,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "盥洗室门、卫生间门与居室门间的距离不得大于20.00m。"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.29",
+        "title": "宿舍每室居住人数",
+        "payload": {
+          "var": "students_per_dorm_room",
+          "op": "<=",
+          "value": 6.0,
+          "value_max": null,
+          "unit": "人",
+          "strength": "should"
+        },
+        "quote": "学生宿舍每室居住学生不宜超过6人。"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.29",
+        "title": "居室每生使用面积",
+        "payload": {
+          "var": "usable_area_m2",
+          "op": ">=",
+          "value": 3.0,
+          "value_max": null,
+          "unit": "m²",
+          "strength": "should"
+        },
+        "quote": "居室每生占用使用面积不宜小于3.00m²。"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.29",
+        "title": "单层床居室净高",
+        "payload": {
+          "var": "net_height_m",
+          "op": ">=",
+          "value": 3.0,
+          "value_max": null,
+          "unit": "m",
+          "strength": "should"
+        },
+        "quote": "当采用单层床时,居室净高不宜低于3.00m"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.29",
+        "title": "双层床居室净高",
+        "payload": {
+          "var": "net_height_m",
+          "op": ">=",
+          "value": 3.1,
+          "value_max": null,
+          "unit": "m",
+          "strength": "should"
+        },
+        "quote": "当采用双层床时,居室净高不宜低于3.10m"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.29",
+        "title": "高架床居室净高",
+        "payload": {
+          "var": "net_height_m",
+          "op": ">=",
+          "value": 3.35,
+          "value_max": null,
+          "unit": "m",
+          "strength": "should"
+        },
+        "quote": "当采用高架床时,居室净高不宜低于3.35m。"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.30",
+        "title": "每人储藏空间面积",
+        "payload": {
+          "var": "storage_area_per_student_m2",
+          "op": "range",
+          "value": 0.3,
+          "value_max": 0.45,
+          "unit": "m²",
+          "strength": "should"
+        },
+        "quote": "每人储藏空间宜为0.30m²~0.45m²"
+      },
+      {
+        "page": 39,
+        "clause": "6.2.30",
+        "title": "储藏空间宽度和深度",
+        "payload": {
+          "var": "storage_dimension_m",
+          "op": ">=",
+          "value": 0.6,
+          "value_max": null,
+          "unit": "m",
+          "strength": "should"
+        },
+        "quote": "储藏空间的宽度和深度均不宜小于0.60m。"
+      },
+      {
+        "page": 45,
+        "clause": "8.2.2",
+        "title": "疏散通道宽度增量",
+        "payload": {
+          "var": "evac_width_increment_m",
+          "op": "=",
+          "value": 0.6,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "并应按0.60m的整数倍增加疏散通道宽度。"
+      },
+      {
+        "page": 45,
+        "clause": "8.1.9",
+        "title": "高烈度区实验室热源限制",
+        "payload": {
+          "var": "seismic_intensity",
+          "op": ">=",
+          "value": 6.0,
+          "value_max": null,
+          "unit": "度",
+          "strength": "should"
+        },
+        "quote": "在抗震设防烈度为6度或6度以上地区建设的实验室不宜采用管道燃气作为实验用的热源"
+      },
+      {
+        "page": 45,
+        "clause": "8.2.1",
+        "title": "每股人流宽度",
+        "payload": {
+          "var": "flow_width_per_person_m",
+          "op": "=",
+          "value": 0.6,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "每股人流的宽度应按0.60m计算"
+      },
+      {
+        "page": 45,
+        "clause": "8.2.2",
+        "title": "疏散通道最少人流股数",
+        "payload": {
+          "var": "evac_flow_lane_count",
+          "op": ">=",
+          "value": 2.0,
+          "value_max": null,
+          "unit": "股",
+          "strength": "shall"
+        },
+        "quote": "中小学校建筑的疏散通道宽度最少应为2股人流"
+      },
+      {
+        "page": 45,
+        "clause": "8.2.2",
+        "title": "疏散通道宽度增量模数",
+        "payload": {
+          "var": "evac_width_increment_m",
+          "op": "=",
+          "value": 0.6,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "并应按0.60m的整数倍增加疏散通道宽度"
+      },
+      {
+        "page": 45,
+        "clause": "8.2.1",
+        "title": "每股人流宽度",
+        "payload": {
+          "var": "flow_width_per_person_m",
+          "op": "=",
+          "value": 0.6,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "每股人流的宽度应按0.60m计算"
+      },
+      {
+        "page": 45,
+        "clause": "8.2.2",
+        "title": "疏散通道最少人流股数",
+        "payload": {
+          "var": "evac_flow_lane_count",
+          "op": ">=",
+          "value": 2.0,
+          "value_max": null,
+          "unit": "股",
+          "strength": "shall"
+        },
+        "quote": "中小学校建筑的疏散通道宽度最少应为2股人流"
+      },
+      {
+        "page": 45,
+        "clause": "8.2.2",
+        "title": "疏散通道宽度增量模数",
+        "payload": {
+          "var": "evac_width_increment_m",
+          "op": "=",
+          "value": 0.6,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "并应按0.60m的整数倍增加疏散通道宽度"
+      },
+      {
+        "page": 45,
+        "clause": "8.2.2",
+        "title": "疏散通道宽度增量",
+        "payload": {
+          "var": "evac_width_increment_m",
+          "op": "=",
+          "value": 0.6,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "并应按0.60m的整数倍增加疏散通道宽度"
+      },
+      {
+        "page": 46,
+        "clause": "8.3.1",
+        "title": "校园出入口数量",
+        "payload": {
+          "var": "campus_entrance_count",
+          "op": ">=",
+          "value": 2.0,
+          "value_max": null,
+          "unit": "个",
+          "strength": "shall"
+        },
+        "quote": "中小学校的校园应设置 2 个出入口。"
+      }
+    ]
+  },
+  "aggregate_process_rule": {
+    "gold_count": 8,
+    "pred_count": 14,
+    "hits": 8,
+    "amb_hits": 0,
+    "recall": 1.0,
+    "precision": 0.5714,
+    "f1": 0.7273,
+    "missed_sample": [],
+    "unmatched_sample": [
+      {
+        "page": 3,
+        "clause": "第八条",
+        "title": "国务院核准项目转送国务院投资主管部门时限",
+        "payload": {
+          "step": "地方人民政府有关部门转送项目申请书至国务院投资主管部门",
+          "deadline_value": 5.0,
+          "deadline_unit": "工作日",
+          "authority": "地方人民政府有关部门",
+          "trigger": "收到项目申请书之日起"
+        },
+        "quote": "地方人民政府有关部门应当在前款规定的期限内将项目申请书转送国务院投资主管部门"
+      },
+      {
+        "page": 3,
+        "clause": "第十条",
+        "title": "核准期限延长上限",
+        "payload": {
+          "step": "核准期限延长",
+          "deadline_value": 40.0,
+          "deadline_unit": "工作日",
+          "authority": "核准机关",
+          "trigger": "经本机关主要负责人批准延长"
+        },
+        "quote": "可以延长核准期限,但延长的期限不得超过40个工作日。"
+      },
+      {
+        "page": 4,
+        "clause": "第十二条",
+        "title": "核准项目开工有效期",
+        "payload": {
+          "step": "开工建设有效期",
+          "deadline_value": 2.0,
+          "deadline_unit": "年",
+          "authority": "核准机关",
+          "trigger": "自核准机关作出予以核准决定或者同意变更决定之日起"
+        },
+        "quote": "项目自核准机关作出予以核准决定或者同意变更决 定之日起2年内未开工建设,需要延期开工建设的"
+      },
+      {
+        "page": 4,
+        "clause": "第十二条",
+        "title": "延期开工申请提前期",
+        "payload": {
+          "step": "申请延期开工建设",
+          "deadline_value": 30.0,
+          "deadline_unit": "工作日",
+          "authority": "企业",
+          "trigger": "2年期限届满前"
+        },
+        "quote": "企业应当在2年 期限届满的30个工作日前,向核准机关申请延期开工建设"
+      },
+      {
+        "page": 4,
+        "clause": "第十二条",
+        "title": "延期开工决定时限",
+        "payload": {
+          "step": "作出是否同意延期开工建设的决定",
+          "deadline_value": 20.0,
+          "deadline_unit": "工作日",
+          "authority": "核准机关",
+          "trigger": "自受理申请之日起"
+        },
+        "quote": "核准机 关应当自受理申请之日起20个工作日内,作出是否同意延期开工建 设的决定"
+      },
+      {
+        "page": 4,
+        "clause": "第十二条",
+        "title": "延期开工次数与最长期限",
+        "payload": {
+          "step": "延期开工建设",
+          "deadline_value": 1.0,
+          "deadline_unit": "年",
+          "authority": "核准机关",
+          "trigger": "开工建设延期时"
+        },
+        "quote": "开工建设只能延期一次,期限最长不得超过"
+      }
+    ]
+  },
+  "jb109_quota_table": {
+    "gold_tables": 17,
+    "matched_tables": 17,
+    "table_recall": 1.0,
+    "gold_cells": 446,
+    "matched_cells": 446,
+    "cell_accuracy": 1.0,
+    "per_table": [
+      {
+        "table_id": "表1-1",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表1-2",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表1-3",
+        "found": true,
+        "gold_cells": 12,
+        "pred_cells": 12,
+        "matched_cells": 12,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表2-1",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表2-2",
+        "found": true,
+        "gold_cells": 12,
+        "pred_cells": 12,
+        "matched_cells": 12,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表3-1",
+        "found": true,
+        "gold_cells": 65,
+        "pred_cells": 65,
+        "matched_cells": 65,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表3-2",
+        "found": true,
+        "gold_cells": 45,
+        "pred_cells": 45,
+        "matched_cells": 45,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表4-1",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 10,
+        "matched_cells": 10,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表4-2",
+        "found": true,
+        "gold_cells": 67,
+        "pred_cells": 67,
+        "matched_cells": 67,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表4-3",
+        "found": true,
+        "gold_cells": 50,
+        "pred_cells": 50,
+        "matched_cells": 50,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表5-1",
+        "found": true,
+        "gold_cells": 60,
+        "pred_cells": 60,
+        "matched_cells": 60,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表5-2",
+        "found": true,
+        "gold_cells": 39,
+        "pred_cells": 39,
+        "matched_cells": 39,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表6",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 10,
+        "matched_cells": 10,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表7",
+        "found": true,
+        "gold_cells": 6,
+        "pred_cells": 6,
+        "matched_cells": 6,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表8-1",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 10,
+        "matched_cells": 10,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表8-2",
+        "found": true,
+        "gold_cells": 3,
+        "pred_cells": 3,
+        "matched_cells": 3,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表9",
+        "found": true,
+        "gold_cells": 9,
+        "pred_cells": 9,
+        "matched_cells": 9,
+        "acc": 1.0
+      }
+    ]
+  },
+  "jb109_duration_s": 13.66,
+  "negatives": [
+    {
+      "doc_id": "cover_gb50002_modulus",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    },
+    {
+      "doc_id": "cover_gb50103_siteplan",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    },
+    {
+      "doc_id": "cover_gb50104_drawing",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    }
+  ],
+  "ungrounded_verified_count": 0,
+  "gates": {
+    "constraint_recall_ge_85": true,
+    "constraint_precision_ge_90": false,
+    "jb109_cell_acc_ge_95": true,
+    "jb109_table_recall_eq_100": true,
+    "process_rule_recall_ge_90": true,
+    "negatives_all_zero": true,
+    "zero_ungrounded_verified": true,
+    "jb109_duration_le_180s": true
+  },
+  "all_passed": false,
+  "docs": {
+    "jb109_2008": {
+      "duration_s": 13.66,
+      "tokens": {
+        "calls": 39,
+        "prompt_tokens": 54195,
+        "completion_tokens": 12694,
+        "total_tokens": 66889,
+        "budget_limit": 2100000
+      },
+      "stats": {
+        "chunk_count": 37,
+        "total_units": 77,
+        "verified": 60,
+        "partial": 17,
+        "failed": 0,
+        "duration_ms": 12407
+      },
+      "vision_pages": [],
+      "constraint": {
+        "gold_count": 12,
+        "pred_count": 25,
+        "hits": 12,
+        "amb_hits": 0,
+        "recall": 1.0,
+        "precision": 0.48,
+        "f1": 0.6486,
+        "missed_sample": [],
+        "unmatched_sample": [
+          {
+            "page": 7,
+            "clause": "第八条",
+            "title": "非完全小学班数",
+            "payload": {
+              "var": "class_count",
+              "op": "=",
+              "value": 4.0,
+              "value_max": null,
+              "unit": "班",
+              "strength": "should"
+            },
+            "quote": "小学:非完全小学为 4班,30人/班"
+          },
+          {
+            "page": 7,
+            "clause": "第八条",
+            "title": "完全小学班数",
+            "payload": {
+              "var": "class_count",
+              "op": "=",
+              "value": 6.0,
+              "value_max": null,
+              "unit": "班",
+              "strength": "should"
+            },
+            "quote": "完全小学为 6班、12班、18班、24班"
+          },
+          {
+            "page": 7,
+            "clause": "第八条",
+            "title": "完全小学班数",
+            "payload": {
+              "var": "class_count",
+              "op": "=",
+              "value": 12.0,
+              "value_max": null,
+              "unit": "班",
+              "strength": "should"
+            },
+            "quote": "完全小学为 6班、12班、18班、24班"
+          },
+          {
+            "page": 7,
+            "clause": "第八条",
+            "title": "完全小学班数",
+            "payload": {
+              "var": "class_count",
+              "op": "=",
+              "value": 18.0,
+              "value_max": null,
+              "unit": "班",
+              "strength": "should"
+            },
+            "quote": "完全小学为 6班、12班、18班、24班"
+          },
+          {
+            "page": 7,
+            "clause": "第八条",
+            "title": "完全小学班数",
+            "payload": {
+              "var": "class_count",
+              "op": "=",
+              "value": 24.0,
+              "value_max": null,
+              "unit": "班",
+              "strength": "should"
+            },
+            "quote": "完全小学为 6班、12班、18班、24班"
+          },
+          {
+            "page": 7,
+            "clause": "第八条",
+            "title": "初级中学班数",
+            "payload": {
+              "var": "class_count",
+              "op": "=",
+              "value": 12.0,
+              "value_max": null,
+              "unit": "班",
+              "strength": "should"
+            },
+            "quote": "初级中学为 12班、18班、24班"
+          },
+          {
+            "page": 7,
+            "clause": "第八条",
+            "title": "初级中学班数",
+            "payload": {
+              "var": "class_count",
+              "op": "=",
+              "value": 18.0,
+              "value_max": null,
+              "unit": "班",
+              "strength": "should"
+            },
+            "quote": "初级中学为 12班、18班、24班"
+          },
+          {
+            "page": 7,
+            "clause": "第八条",
+            "title": "初级中学班数",
+            "payload": {
+              "var": "class_count",
+              "op": "=",
+              "value": 24.0,
+              "value_max": null,
+              "unit": "班",
+              "strength": "should"
+            },
+            "quote": "初级中学为 12班、18班、24班"
+          },
+          {
+            "page": 10,
+            "clause": "第二十一条",
+            "title": "非完全小学直跑道长度",
+            "payload": {
+              "var": "straight_track_length_m",
+              "op": "=",
+              "value": 60.0,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "非完全小学和完全小学 6班应分别设置 60m和 100m直跑道"
+          },
+          {
+            "page": 10,
+            "clause": "第二十一条",
+            "title": "完全小学6班直跑道长度",
+            "payload": {
+              "var": "straight_track_length_m",
+              "op": "=",
+              "value": 100.0,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "非完全小学和完全小学 6班应分别设置 60m和 100m直跑道"
+          },
+          {
+            "page": 10,
+            "clause": "第二十一条",
+            "title": "完全小学环形跑道长度",
+            "payload": {
+              "var": "ring_track_length_m",
+              "op": "=",
+              "value": 200.0,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "完全小学 12班、18班、24班均应设置 200m环形跑道田径场"
+          },
+          {
+            "page": 10,
+            "clause": "第二十一条",
+            "title": "初级中学12班环形跑道长度",
+            "payload": {
+              "var": "ring_track_length_m",
+              "op": "=",
+              "value": 200.0,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "初级中学 12班应设置 200m环形跑道田径场"
+          },
+          {
+            "page": 10,
+            "clause": "第二十一条",
+            "title": "初级中学18/24班环形跑道长度",
+            "payload": {
+              "var": "ring_track_length_m",
+              "op": "=",
+              "value": 300.0,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "18班、24班均应设置 300m环形跑道田径场"
+          }
+        ]
+      },
+      "quota_table": {
+        "gold_tables": 17,
+        "matched_tables": 17,
+        "table_recall": 1.0,
+        "gold_cells": 446,
+        "matched_cells": 446,
+        "cell_accuracy": 1.0,
+        "per_table": [
+          {
+            "table_id": "表1-1",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表1-2",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表1-3",
+            "found": true,
+            "gold_cells": 12,
+            "pred_cells": 12,
+            "matched_cells": 12,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表2-1",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表2-2",
+            "found": true,
+            "gold_cells": 12,
+            "pred_cells": 12,
+            "matched_cells": 12,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表3-1",
+            "found": true,
+            "gold_cells": 65,
+            "pred_cells": 65,
+            "matched_cells": 65,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表3-2",
+            "found": true,
+            "gold_cells": 45,
+            "pred_cells": 45,
+            "matched_cells": 45,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表4-1",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 10,
+            "matched_cells": 10,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表4-2",
+            "found": true,
+            "gold_cells": 67,
+            "pred_cells": 67,
+            "matched_cells": 67,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表4-3",
+            "found": true,
+            "gold_cells": 50,
+            "pred_cells": 50,
+            "matched_cells": 50,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表5-1",
+            "found": true,
+            "gold_cells": 60,
+            "pred_cells": 60,
+            "matched_cells": 60,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表5-2",
+            "found": true,
+            "gold_cells": 39,
+            "pred_cells": 39,
+            "matched_cells": 39,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表6",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 10,
+            "matched_cells": 10,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表7",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 6,
+            "matched_cells": 6,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表8-1",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 10,
+            "matched_cells": 10,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表8-2",
+            "found": true,
+            "gold_cells": 3,
+            "pred_cells": 3,
+            "matched_cells": 3,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表9",
+            "found": true,
+            "gold_cells": 9,
+            "pred_cells": 9,
+            "matched_cells": 9,
+            "acc": 1.0
+          }
+        ]
+      },
+      "process_rule": null
+    },
+    "hezhun_2016": {
+      "duration_s": 4.66,
+      "tokens": {
+        "calls": 20,
+        "prompt_tokens": 20537,
+        "completion_tokens": 2357,
+        "total_tokens": 22894,
+        "budget_limit": 2033111
+      },
+      "stats": {
+        "chunk_count": 9,
+        "total_units": 21,
+        "verified": 21,
+        "partial": 0,
+        "failed": 0,
+        "duration_ms": 4561
+      },
+      "vision_pages": [],
+      "constraint": {
+        "gold_count": 5,
+        "pred_count": 6,
+        "hits": 5,
+        "amb_hits": 0,
+        "recall": 1.0,
+        "precision": 0.8333,
+        "f1": 0.9091,
+        "missed_sample": [],
+        "unmatched_sample": [
+          {
+            "page": 5,
+            "clause": "第十八条",
+            "title": "骗取核准未开工罚款比例",
+            "payload": {
+              "var": "penalty_ratio_permille",
+              "op": "range",
+              "value": 1.0,
+              "value_max": 5.0,
+              "unit": "‰",
+              "strength": "shall"
+            },
+            "quote": "由核准机关撤销核准文件,处项目总投资额1‰以上5‰以下的"
+          }
+        ]
+      },
+      "quota_table": null,
+      "process_rule": {
+        "gold_count": 8,
+        "pred_count": 14,
+        "hits": 8,
+        "amb_hits": 0,
+        "recall": 1.0,
+        "precision": 0.5714,
+        "f1": 0.7273,
+        "missed_sample": [],
+        "unmatched_sample": [
+          {
+            "page": 3,
+            "clause": "第八条",
+            "title": "国务院核准项目转送国务院投资主管部门时限",
+            "payload": {
+              "step": "地方人民政府有关部门转送项目申请书至国务院投资主管部门",
+              "deadline_value": 5.0,
+              "deadline_unit": "工作日",
+              "authority": "地方人民政府有关部门",
+              "trigger": "收到项目申请书之日起"
+            },
+            "quote": "地方人民政府有关部门应当在前款规定的期限内将项目申请书转送国务院投资主管部门"
+          },
+          {
+            "page": 3,
+            "clause": "第十条",
+            "title": "核准期限延长上限",
+            "payload": {
+              "step": "核准期限延长",
+              "deadline_value": 40.0,
+              "deadline_unit": "工作日",
+              "authority": "核准机关",
+              "trigger": "经本机关主要负责人批准延长"
+            },
+            "quote": "可以延长核准期限,但延长的期限不得超过40个工作日。"
+          },
+          {
+            "page": 4,
+            "clause": "第十二条",
+            "title": "核准项目开工有效期",
+            "payload": {
+              "step": "开工建设有效期",
+              "deadline_value": 2.0,
+              "deadline_unit": "年",
+              "authority": "核准机关",
+              "trigger": "自核准机关作出予以核准决定或者同意变更决定之日起"
+            },
+            "quote": "项目自核准机关作出予以核准决定或者同意变更决 定之日起2年内未开工建设,需要延期开工建设的"
+          },
+          {
+            "page": 4,
+            "clause": "第十二条",
+            "title": "延期开工申请提前期",
+            "payload": {
+              "step": "申请延期开工建设",
+              "deadline_value": 30.0,
+              "deadline_unit": "工作日",
+              "authority": "企业",
+              "trigger": "2年期限届满前"
+            },
+            "quote": "企业应当在2年 期限届满的30个工作日前,向核准机关申请延期开工建设"
+          },
+          {
+            "page": 4,
+            "clause": "第十二条",
+            "title": "延期开工决定时限",
+            "payload": {
+              "step": "作出是否同意延期开工建设的决定",
+              "deadline_value": 20.0,
+              "deadline_unit": "工作日",
+              "authority": "核准机关",
+              "trigger": "自受理申请之日起"
+            },
+            "quote": "核准机 关应当自受理申请之日起20个工作日内,作出是否同意延期开工建 设的决定"
+          },
+          {
+            "page": 4,
+            "clause": "第十二条",
+            "title": "延期开工次数与最长期限",
+            "payload": {
+              "step": "延期开工建设",
+              "deadline_value": 1.0,
+              "deadline_unit": "年",
+              "authority": "核准机关",
+              "trigger": "开工建设延期时"
+            },
+            "quote": "开工建设只能延期一次,期限最长不得超过"
+          }
+        ]
+      }
+    },
+    "gb50099_2011": {
+      "duration_s": 157.89,
+      "tokens": {
+        "calls": 75,
+        "prompt_tokens": 102972,
+        "completion_tokens": 26202,
+        "total_tokens": 129174,
+        "budget_limit": 2010217
+      },
+      "stats": {
+        "chunk_count": 26,
+        "total_units": 115,
+        "verified": 99,
+        "partial": 16,
+        "failed": 0,
+        "duration_ms": 22729
+      },
+      "vision_pages": [
+        15,
+        16,
+        17,
+        18,
+        39,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        74,
+        95
+      ],
+      "constraint": {
+        "gold_count": 51,
+        "pred_count": 77,
+        "hits": 46,
+        "amb_hits": 1,
+        "recall": 0.902,
+        "precision": 0.6104,
+        "f1": 0.7281,
+        "missed_sample": [
+          "gb50099-c-07",
+          "gb50099-c-16",
+          "gb50099-c-26",
+          "gb50099-c-30",
+          "gb50099-c-43"
+        ],
+        "unmatched_sample": [
+          {
+            "page": 16,
+            "clause": "4.2.5",
+            "title": "400m跑道直跑道条数",
+            "payload": {
+              "var": "straight_track_lane_count",
+              "op": ">=",
+              "value": 8.0,
+              "value_max": null,
+              "unit": "条",
+              "strength": "should"
+            },
+            "quote": "设400m环形跑道时,宜设8条直跑道。"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.23",
+            "title": "厨房配餐室墙裙高度",
+            "payload": {
+              "var": "wall_skirting_height_m",
+              "op": ">=",
+              "value": 2.1,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "厨房和配餐室的墙面应设墙裙,墙裙高度不应低于2.10m。"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.26",
+            "title": "学生宿舍男女分区设置",
+            "payload": {
+              "var": "dormitory_gender_separation",
+              "op": "require",
+              "value": null,
+              "value_max": null,
+              "unit": "",
+              "strength": "mandatory"
+            },
+            "quote": "学生宿舍必须男女分区设置,分别设出入口,满足各自封闭管理的要求。"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.28",
+            "title": "盥洗室卫生间门与居室门距离",
+            "payload": {
+              "var": "door_distance_m",
+              "op": "<=",
+              "value": 20.0,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "盥洗室门、卫生间门与居室门间的距离不得大于20.00m。"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.29",
+            "title": "宿舍每室居住人数",
+            "payload": {
+              "var": "students_per_dorm_room",
+              "op": "<=",
+              "value": 6.0,
+              "value_max": null,
+              "unit": "人",
+              "strength": "should"
+            },
+            "quote": "学生宿舍每室居住学生不宜超过6人。"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.29",
+            "title": "居室每生使用面积",
+            "payload": {
+              "var": "usable_area_m2",
+              "op": ">=",
+              "value": 3.0,
+              "value_max": null,
+              "unit": "m²",
+              "strength": "should"
+            },
+            "quote": "居室每生占用使用面积不宜小于3.00m²。"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.29",
+            "title": "单层床居室净高",
+            "payload": {
+              "var": "net_height_m",
+              "op": ">=",
+              "value": 3.0,
+              "value_max": null,
+              "unit": "m",
+              "strength": "should"
+            },
+            "quote": "当采用单层床时,居室净高不宜低于3.00m"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.29",
+            "title": "双层床居室净高",
+            "payload": {
+              "var": "net_height_m",
+              "op": ">=",
+              "value": 3.1,
+              "value_max": null,
+              "unit": "m",
+              "strength": "should"
+            },
+            "quote": "当采用双层床时,居室净高不宜低于3.10m"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.29",
+            "title": "高架床居室净高",
+            "payload": {
+              "var": "net_height_m",
+              "op": ">=",
+              "value": 3.35,
+              "value_max": null,
+              "unit": "m",
+              "strength": "should"
+            },
+            "quote": "当采用高架床时,居室净高不宜低于3.35m。"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.30",
+            "title": "每人储藏空间面积",
+            "payload": {
+              "var": "storage_area_per_student_m2",
+              "op": "range",
+              "value": 0.3,
+              "value_max": 0.45,
+              "unit": "m²",
+              "strength": "should"
+            },
+            "quote": "每人储藏空间宜为0.30m²~0.45m²"
+          },
+          {
+            "page": 39,
+            "clause": "6.2.30",
+            "title": "储藏空间宽度和深度",
+            "payload": {
+              "var": "storage_dimension_m",
+              "op": ">=",
+              "value": 0.6,
+              "value_max": null,
+              "unit": "m",
+              "strength": "should"
+            },
+            "quote": "储藏空间的宽度和深度均不宜小于0.60m。"
+          },
+          {
+            "page": 45,
+            "clause": "8.2.2",
+            "title": "疏散通道宽度增量",
+            "payload": {
+              "var": "evac_width_increment_m",
+              "op": "=",
+              "value": 0.6,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "并应按0.60m的整数倍增加疏散通道宽度。"
+          },
+          {
+            "page": 45,
+            "clause": "8.1.9",
+            "title": "高烈度区实验室热源限制",
+            "payload": {
+              "var": "seismic_intensity",
+              "op": ">=",
+              "value": 6.0,
+              "value_max": null,
+              "unit": "度",
+              "strength": "should"
+            },
+            "quote": "在抗震设防烈度为6度或6度以上地区建设的实验室不宜采用管道燃气作为实验用的热源"
+          },
+          {
+            "page": 45,
+            "clause": "8.2.1",
+            "title": "每股人流宽度",
+            "payload": {
+              "var": "flow_width_per_person_m",
+              "op": "=",
+              "value": 0.6,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "每股人流的宽度应按0.60m计算"
+          },
+          {
+            "page": 45,
+            "clause": "8.2.2",
+            "title": "疏散通道最少人流股数",
+            "payload": {
+              "var": "evac_flow_lane_count",
+              "op": ">=",
+              "value": 2.0,
+              "value_max": null,
+              "unit": "股",
+              "strength": "shall"
+            },
+            "quote": "中小学校建筑的疏散通道宽度最少应为2股人流"
+          },
+          {
+            "page": 45,
+            "clause": "8.2.2",
+            "title": "疏散通道宽度增量模数",
+            "payload": {
+              "var": "evac_width_increment_m",
+              "op": "=",
+              "value": 0.6,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "并应按0.60m的整数倍增加疏散通道宽度"
+          },
+          {
+            "page": 45,
+            "clause": "8.2.1",
+            "title": "每股人流宽度",
+            "payload": {
+              "var": "flow_width_per_person_m",
+              "op": "=",
+              "value": 0.6,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "每股人流的宽度应按0.60m计算"
+          },
+          {
+            "page": 45,
+            "clause": "8.2.2",
+            "title": "疏散通道最少人流股数",
+            "payload": {
+              "var": "evac_flow_lane_count",
+              "op": ">=",
+              "value": 2.0,
+              "value_max": null,
+              "unit": "股",
+              "strength": "shall"
+            },
+            "quote": "中小学校建筑的疏散通道宽度最少应为2股人流"
+          },
+          {
+            "page": 45,
+            "clause": "8.2.2",
+            "title": "疏散通道宽度增量模数",
+            "payload": {
+              "var": "evac_width_increment_m",
+              "op": "=",
+              "value": 0.6,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "并应按0.60m的整数倍增加疏散通道宽度"
+          },
+          {
+            "page": 45,
+            "clause": "8.2.2",
+            "title": "疏散通道宽度增量",
+            "payload": {
+              "var": "evac_width_increment_m",
+              "op": "=",
+              "value": 0.6,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "并应按0.60m的整数倍增加疏散通道宽度"
+          },
+          {
+            "page": 46,
+            "clause": "8.3.1",
+            "title": "校园出入口数量",
+            "payload": {
+              "var": "campus_entrance_count",
+              "op": ">=",
+              "value": 2.0,
+              "value_max": null,
+              "unit": "个",
+              "strength": "shall"
+            },
+            "quote": "中小学校的校园应设置 2 个出入口。"
+          },
+          {
+            "page": 46,
+            "clause": "8.5.1",
+            "title": "单层建筑免设第二出入口面积",
+            "payload": {
+              "var": "gfa_m2",
+              "op": "<=",
+              "value": 200.0,
+              "value_max": null,
+              "unit": "m²",
+              "strength": "shall"
+            },
+            "quote": "校园内除建筑面积不大于 200m²,人数不超过 50 人的单层建筑外,每栋建筑应设置 2 个出入口。"
+          },
+          {
+            "page": 46,
+            "clause": "8.5.1",
+            "title": "单层建筑免设第二出入口人数",
+            "payload": {
+              "var": "occupant_count",
+              "op": "<=",
+              "value": 50.0,
+              "value_max": null,
+              "unit": "人",
+              "strength": "shall"
+            },
+            "quote": "校园内除建筑面积不大于 200m²,人数不超过 50 人的单层建筑外,每栋建筑应设置 2 个出入口。"
+          },
+          {
+            "page": 46,
+            "clause": "8.5.1",
+            "title": "每栋建筑出入口数量",
+            "payload": {
+              "var": "building_entrance_count",
+              "op": ">=",
+              "value": 2.0,
+              "value_max": null,
+              "unit": "个",
+              "strength": "shall"
+            },
+            "quote": "每栋建筑应设置 2 个出入口。"
+          },
+          {
+            "page": 46,
+            "clause": "8.5.1",
+            "title": "非完全小学单出入口面积",
+            "payload": {
+              "var": "gfa_m2",
+              "op": "<=",
+              "value": 500.0,
+              "value_max": null,
+              "unit": "m²",
+              "strength": "may"
+            },
+            "quote": "非完全小学内,单栋建筑面积不超过 500m²,且耐火等级为一、二级的低层建筑可只设 1 个出入口。"
+          },
+          {
+            "page": 47,
+            "clause": "8.7.2",
+            "title": "梯段宽度增加模数",
+            "payload": {
+              "var": "stair_width_m",
+              "op": "=",
+              "value": 0.6,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "并应按0.60m的整数倍增加梯段宽度"
+          },
+          {
+            "page": 48,
+            "clause": "8.7.6",
+            "title": "2股人流扶手设置",
+            "payload": {
+              "var": "handrail_side_count",
+              "op": ">=",
+              "value": 1.0,
+              "value_max": null,
+              "unit": "侧",
+              "strength": "shall"
+            },
+            "quote": "楼梯宽度为 2 股人流时,应至少在一侧设置扶手;"
+          },
+          {
+            "page": 48,
+            "clause": "8.7.6",
+            "title": "3股人流扶手设置",
+            "payload": {
+              "var": "handrail_side_count",
+              "op": "=",
+              "value": 2.0,
+              "value_max": null,
+              "unit": "侧",
+              "strength": "shall"
+            },
+            "quote": "楼梯宽度达 3 股人流时,两侧均应设置扶手;"
+          },
+          {
+            "page": 48,
+            "clause": "8.8.1",
+            "title": "袋形走道尽端教室设单门距离",
+            "payload": {
+              "var": "max_distance_to_door_m",
+              "op": "<=",
+              "value": 15.0,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "若教室内任一处距教室门不超过 15.00m"
+          },
+          {
+            "page": 48,
+            "clause": "8.8.1",
+            "title": "袋形走道尽端教室单门净宽",
+            "payload": {
+              "var": "door_width_m",
+              "op": ">=",
+              "value": 1.5,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "且门的通行净宽度不小于 1.50m 时,可设 1 个门"
+          }
+        ]
+      },
+      "quota_table": {
+        "gold_tables": 4,
+        "matched_tables": 4,
+        "table_recall": 1.0,
+        "gold_cells": 49,
+        "matched_cells": 47,
+        "cell_accuracy": 0.9592,
+        "per_table": [
+          {
+            "table_id": "表7.1.1",
+            "found": true,
+            "gold_cells": 29,
+            "pred_cells": 29,
+            "matched_cells": 29,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表7.2.1",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 5,
+            "matched_cells": 5,
+            "acc": 0.8333
+          },
+          {
+            "table_id": "表7.2.2",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 6,
+            "matched_cells": 6,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表8.2.3",
+            "found": true,
+            "gold_cells": 8,
+            "pred_cells": 8,
+            "matched_cells": 7,
+            "acc": 0.875
+          }
+        ]
+      },
+      "process_rule": null
+    },
+    "gb50352_2019": {
+      "duration_s": 173.12,
+      "tokens": {
+        "calls": 69,
+        "prompt_tokens": 87093,
+        "completion_tokens": 17463,
+        "total_tokens": 104556,
+        "budget_limit": 1881043
+      },
+      "stats": {
+        "chunk_count": 20,
+        "total_units": 82,
+        "verified": 71,
+        "partial": 11,
+        "failed": 0,
+        "duration_ms": 13782
+      },
+      "vision_pages": [
+        20,
+        21,
+        22,
+        24,
+        26,
+        28,
+        30,
+        31,
+        32,
+        34,
+        36,
+        38,
+        42,
+        44,
+        47
+      ],
+      "constraint": {
+        "gold_count": 55,
+        "pred_count": 80,
+        "hits": 55,
+        "amb_hits": 3,
+        "recall": 1.0,
+        "precision": 0.725,
+        "f1": 0.8406,
+        "missed_sample": [],
+        "unmatched_sample": [
+          {
+            "page": 24,
+            "clause": "",
+            "title": "居住区应设人行道路人数",
+            "payload": {
+              "var": "residential_population_threshold",
+              "op": ">",
+              "value": 5000.0,
+              "value_max": null,
+              "unit": "人",
+              "strength": "shall"
+            },
+            "quote": "居住人数大于 5000 人的居住区等车流量较大的场所应设人行道路。"
+          },
+          {
+            "page": 26,
+            "clause": "5.3.1",
+            "title": "自然坡度小于5%平坡式",
+            "payload": {
+              "var": "slope_pct",
+              "op": "<",
+              "value": 5.0,
+              "value_max": null,
+              "unit": "%",
+              "strength": "should"
+            },
+            "quote": "当基地自然坡度小于 5% 时,宜采用平坡式布置方式;"
+          },
+          {
+            "page": 26,
+            "clause": "5.3.1",
+            "title": "自然坡度大于8%台阶式",
+            "payload": {
+              "var": "slope_pct",
+              "op": ">",
+              "value": 8.0,
+              "value_max": null,
+              "unit": "%",
+              "strength": "should"
+            },
+            "quote": "当大于 8% 时,宜采用台阶式布置方式,台地连接处应设挡墙或护坡;"
+          },
+          {
+            "page": 26,
+            "clause": "5.3.1",
+            "title": "场地设计标高高于内涝水位",
+            "payload": {
+              "var": "site_design_elevation_above_waterlogging_m",
+              "op": ">=",
+              "value": 0.5,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "否则其场地设计标高不应低于内涝水位 0.5m。"
+          },
+          {
+            "page": 32,
+            "clause": "6.4.7",
+            "title": "半地下室居室须采取措施",
+            "payload": {
+              "var": "semi_basement_habitable_room_measures",
+              "op": "require",
+              "value": null,
+              "value_max": null,
+              "unit": "",
+              "strength": "mandatory"
+            },
+            "quote": "当居室布置在半地下室时,必须采取满足采光、通风、日照、防潮、防霉及安全防护等要求的相关措施。"
+          },
+          {
+            "page": 34,
+            "clause": "6.6.5",
+            "title": "双侧厕所隔间之间净距(内开门)",
+            "payload": {
+              "var": "toilet_between_m",
+              "op": ">=",
+              "value": 1.1,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "双侧厕所隔间之间的净距,当采用内开门时不应小于 1.1m"
+          },
+          {
+            "page": 34,
+            "clause": "6.6.5",
+            "title": "双侧厕所隔间之间净距(外开门)",
+            "payload": {
+              "var": "toilet_between_m",
+              "op": ">=",
+              "value": 1.3,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "当采用外开门时不应小于 1.3m"
+          },
+          {
+            "page": 34,
+            "clause": "6.6.5",
+            "title": "厕所隔间至对面小便器净距(内开门)",
+            "payload": {
+              "var": "toilet_to_opposite_urinal_m",
+              "op": ">=",
+              "value": 1.1,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "当采用内开门时不应小于 1.1m"
+          },
+          {
+            "page": 34,
+            "clause": "6.6.5",
+            "title": "厕所隔间至对面小便器净距(外开门)",
+            "payload": {
+              "var": "toilet_to_opposite_urinal_m",
+              "op": ">=",
+              "value": 1.3,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "当采用外开门时不应小于 1.3m"
+          },
+          {
+            "page": 34,
+            "clause": "6.6.5",
+            "title": "双侧小便器外沿之间净距",
+            "payload": {
+              "var": "urinal_edge_between_m",
+              "op": ">=",
+              "value": 1.3,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "小便器或小便槽双侧布置时,外沿之间的净距不应小于 1.3m"
+          },
+          {
+            "page": 36,
+            "clause": "6.7.3",
+            "title": "可踏部位宽度限值",
+            "payload": {
+              "var": "treadable_part_width_m",
+              "op": ">=",
+              "value": 0.22,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "当底面有宽度大于或等于 0.22m,且高度低于或等于 0.45m 的可踏部位时"
+          },
+          {
+            "page": 36,
+            "clause": "6.7.3",
+            "title": "可踏部位高度限值",
+            "payload": {
+              "var": "treadable_part_width_m",
+              "op": "<=",
+              "value": 0.45,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "当底面有宽度大于或等于 0.22m,且高度低于或等于 0.45m 的可踏部位时"
+          },
+          {
+            "page": 36,
+            "clause": "6.7.3",
+            "title": "公共场所栏杆底部留空",
+            "payload": {
+              "var": "railing_bottom_gap_m",
+              "op": "<=",
+              "value": 0.1,
+              "value_max": null,
+              "unit": "m",
+              "strength": "should"
+            },
+            "quote": "公共场所栏杆离地面 0.1m 高度范围内不宜留空"
+          },
+          {
+            "page": 36,
+            "clause": "6.7.4",
+            "title": "儿童场所栏杆防攀爬",
+            "payload": {
+              "var": "railing_anti_climb",
+              "op": "require",
+              "value": null,
+              "value_max": null,
+              "unit": "",
+              "strength": "mandatory"
+            },
+            "quote": "住宅、托儿所、幼儿园、中小学及其他少年儿童专用活动场所的栏杆必须采取防止攀爬的构造"
+          },
+          {
+            "page": 38,
+            "clause": "6.9.1",
+            "title": "电梯双侧排列最多排数",
+            "payload": {
+              "var": "elevator_row_count",
+              "op": "<=",
+              "value": 2.0,
+              "value_max": null,
+              "unit": "排",
+              "strength": "should"
+            },
+            "quote": "双侧排列时不宜超过 2 排×4 台"
+          },
+          {
+            "page": 38,
+            "clause": "6.9.1",
+            "title": "电梯双侧排列每排最多台数",
+            "payload": {
+              "var": "elevator_count_per_row",
+              "op": "<=",
+              "value": 4.0,
+              "value_max": null,
+              "unit": "台",
+              "strength": "should"
+            },
+            "quote": "双侧排列时不宜超过 2 排×4 台"
+          },
+          {
+            "page": 38,
+            "clause": "6.9.1",
+            "title": "分区服务电梯单侧排列最多台数",
+            "payload": {
+              "var": "elevator_count",
+              "op": "<=",
+              "value": 4.0,
+              "value_max": null,
+              "unit": "台",
+              "strength": "should"
+            },
+            "quote": "每服务区的电梯单侧排列时不宜超过 4 台"
+          },
+          {
+            "page": 38,
+            "clause": "6.9.1",
+            "title": "分区服务电梯双侧排列最多排数",
+            "payload": {
+              "var": "elevator_row_count",
+              "op": "<=",
+              "value": 2.0,
+              "value_max": null,
+              "unit": "排",
+              "strength": "should"
+            },
+            "quote": "双侧排列时不宜超过 2 排×4 台"
+          },
+          {
+            "page": 38,
+            "clause": "6.9.1",
+            "title": "分区服务电梯每排最多台数",
+            "payload": {
+              "var": "elevator_count_per_row",
+              "op": "<=",
+              "value": 4.0,
+              "value_max": null,
+              "unit": "台",
+              "strength": "should"
+            },
+            "quote": "双侧排列时不宜超过 2 排×4 台"
+          },
+          {
+            "page": 42,
+            "clause": "6.11.6",
+            "title": "公共建筑临空防护设施高度",
+            "payload": {
+              "var": "railing_height_m",
+              "op": ">=",
+              "value": 0.8,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "防护设施的高度由地面起算不应低于 0.8m"
+          },
+          {
+            "page": 42,
+            "clause": "6.11.7",
+            "title": "低窗台凸窗防护高度",
+            "payload": {
+              "var": "railing_height_m",
+              "op": ">=",
+              "value": 0.9,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "当凸窗窗台高度低于或等于 0.45m 时,其防护高度从窗台面起算不应低于 0.9m"
+          },
+          {
+            "page": 47,
+            "clause": "6.15.4",
+            "title": "吊杆长度大于1.5m设支撑",
+            "payload": {
+              "var": "hanger_rod_length_m",
+              "op": ">",
+              "value": 1.5,
+              "value_max": null,
+              "unit": "m",
+              "strength": "should"
+            },
+            "quote": "当吊杆长度大于 1.5m 时,宜设钢结构支撑架或反支撑"
+          }
+        ]
+      },
+      "quota_table": null,
+      "process_rule": null
+    }
+  }
+}

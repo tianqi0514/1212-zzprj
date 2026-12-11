@@ -1,0 +1,19 @@
+# Zero-fork login overlay:
+# 1. Disable default launch-token auth and mount enterprise username/password RBAC auth
+# 2. Disable built-in external DeepSeek account sign-in menu so bottom-left shows clean "设置" without jumping out
+- id: authentication-token
+  disabled: true
+
+- id: ui-settings-account
+  disabled: true
+
+- id: ui-account-notifications
+  disabled: true
+
+- insert:
+    - id: feasi-auth-login
+      name: "dsh-plugin-feasi-auth"
+      config:
+        cookieMaxAgeDays: 7
+        title: "可研报告推演写作平台"
+        subtitle: "DeepSeek Harness 企业工作台"

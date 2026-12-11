@@ -1,0 +1,604 @@
+{
+  "phase": "P0",
+  "timestamp": "2026-12-10T18:06:06Z",
+  "vision_model": "Qwen3-VL-32B-Instruct-AWQ",
+  "text_model": "Qwen3-VL-32B-Instruct-AWQ",
+  "dual_pass": true,
+  "total_tokens": {
+    "calls": 198,
+    "prompt_tokens": 275855,
+    "completion_tokens": 55451,
+    "total_tokens": 331306
+  },
+  "aggregate_constraint": {
+    "gold_count": 123,
+    "pred_count": 119,
+    "hits": 90,
+    "amb_hits": 1,
+    "recall": 0.7317,
+    "precision": 0.7647,
+    "f1": 0.7478,
+    "missed_sample": [
+      "jb109-c-05",
+      "gb50099-c-01",
+      "gb50099-c-05",
+      "gb50099-c-07",
+      "gb50099-c-12",
+      "gb50099-c-16",
+      "gb50099-c-18",
+      "gb50099-c-19",
+      "gb50099-c-20",
+      "gb50099-c-22",
+      "gb50099-c-26",
+      "gb50099-c-29"
+    ]
+  },
+  "aggregate_process_rule": {
+    "gold_count": 8,
+    "pred_count": 19,
+    "hits": 7,
+    "amb_hits": 0,
+    "recall": 0.875,
+    "precision": 0.3684,
+    "f1": 0.5185,
+    "missed_sample": [
+      "hz-pr-05"
+    ]
+  },
+  "jb109_quota_table": {
+    "gold_tables": 17,
+    "matched_tables": 17,
+    "table_recall": 1.0,
+    "gold_cells": 446,
+    "matched_cells": 398,
+    "cell_accuracy": 0.8924,
+    "per_table": [
+      {
+        "table_id": "表1-1",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表1-2",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表1-3",
+        "found": true,
+        "gold_cells": 12,
+        "pred_cells": 12,
+        "matched_cells": 12,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表2-1",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表2-2",
+        "found": true,
+        "gold_cells": 12,
+        "pred_cells": 12,
+        "matched_cells": 12,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表3-1",
+        "found": true,
+        "gold_cells": 65,
+        "pred_cells": 130,
+        "matched_cells": 65,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表3-2",
+        "found": true,
+        "gold_cells": 45,
+        "pred_cells": 9,
+        "matched_cells": 9,
+        "acc": 0.2
+      },
+      {
+        "table_id": "表4-1",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 10,
+        "matched_cells": 10,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表4-2",
+        "found": true,
+        "gold_cells": 67,
+        "pred_cells": 67,
+        "matched_cells": 67,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表4-3",
+        "found": true,
+        "gold_cells": 50,
+        "pred_cells": 50,
+        "matched_cells": 50,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表5-1",
+        "found": true,
+        "gold_cells": 60,
+        "pred_cells": 60,
+        "matched_cells": 60,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表5-2",
+        "found": true,
+        "gold_cells": 39,
+        "pred_cells": 39,
+        "matched_cells": 39,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表6",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 10,
+        "matched_cells": 10,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表7",
+        "found": true,
+        "gold_cells": 6,
+        "pred_cells": 4,
+        "matched_cells": 2,
+        "acc": 0.3333
+      },
+      {
+        "table_id": "表8-1",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 4,
+        "matched_cells": 2,
+        "acc": 0.2
+      },
+      {
+        "table_id": "表8-2",
+        "found": true,
+        "gold_cells": 3,
+        "pred_cells": 3,
+        "matched_cells": 3,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表9",
+        "found": true,
+        "gold_cells": 9,
+        "pred_cells": 9,
+        "matched_cells": 9,
+        "acc": 1.0
+      }
+    ]
+  },
+  "jb109_duration_s": 418.12,
+  "negatives": [
+    {
+      "doc_id": "cover_gb50002_modulus",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    },
+    {
+      "doc_id": "cover_gb50103_siteplan",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    },
+    {
+      "doc_id": "cover_gb50104_drawing",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    }
+  ],
+  "ungrounded_verified_count": 0,
+  "gates": {
+    "constraint_recall_ge_85": false,
+    "constraint_precision_ge_90": false,
+    "jb109_cell_acc_ge_95": false,
+    "jb109_table_recall_eq_100": true,
+    "process_rule_recall_ge_90": false,
+    "negatives_all_zero": true,
+    "zero_ungrounded_verified": true,
+    "jb109_duration_le_180s": false
+  },
+  "all_passed": false,
+  "docs": {
+    "jb109_2008": {
+      "duration_s": 418.12,
+      "tokens": {
+        "calls": 49,
+        "prompt_tokens": 76189,
+        "completion_tokens": 17500,
+        "total_tokens": 93689
+      },
+      "stats": {
+        "chunk_count": 37,
+        "total_units": 68,
+        "verified": 55,
+        "partial": 8,
+        "failed": 5,
+        "duration_ms": 416863
+      },
+      "vision_pages": [],
+      "constraint": {
+        "gold_count": 12,
+        "pred_count": 21,
+        "hits": 11,
+        "amb_hits": 0,
+        "recall": 0.9167,
+        "precision": 0.5238,
+        "f1": 0.6667,
+        "missed_sample": [
+          "jb109-c-05"
+        ]
+      },
+      "quota_table": {
+        "gold_tables": 17,
+        "matched_tables": 17,
+        "table_recall": 1.0,
+        "gold_cells": 446,
+        "matched_cells": 398,
+        "cell_accuracy": 0.8924,
+        "per_table": [
+          {
+            "table_id": "表1-1",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表1-2",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表1-3",
+            "found": true,
+            "gold_cells": 12,
+            "pred_cells": 12,
+            "matched_cells": 12,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表2-1",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表2-2",
+            "found": true,
+            "gold_cells": 12,
+            "pred_cells": 12,
+            "matched_cells": 12,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表3-1",
+            "found": true,
+            "gold_cells": 65,
+            "pred_cells": 130,
+            "matched_cells": 65,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表3-2",
+            "found": true,
+            "gold_cells": 45,
+            "pred_cells": 9,
+            "matched_cells": 9,
+            "acc": 0.2
+          },
+          {
+            "table_id": "表4-1",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 10,
+            "matched_cells": 10,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表4-2",
+            "found": true,
+            "gold_cells": 67,
+            "pred_cells": 67,
+            "matched_cells": 67,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表4-3",
+            "found": true,
+            "gold_cells": 50,
+            "pred_cells": 50,
+            "matched_cells": 50,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表5-1",
+            "found": true,
+            "gold_cells": 60,
+            "pred_cells": 60,
+            "matched_cells": 60,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表5-2",
+            "found": true,
+            "gold_cells": 39,
+            "pred_cells": 39,
+            "matched_cells": 39,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表6",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 10,
+            "matched_cells": 10,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表7",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 4,
+            "matched_cells": 2,
+            "acc": 0.3333
+          },
+          {
+            "table_id": "表8-1",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 4,
+            "matched_cells": 2,
+            "acc": 0.2
+          },
+          {
+            "table_id": "表8-2",
+            "found": true,
+            "gold_cells": 3,
+            "pred_cells": 3,
+            "matched_cells": 3,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表9",
+            "found": true,
+            "gold_cells": 9,
+            "pred_cells": 9,
+            "matched_cells": 9,
+            "acc": 1.0
+          }
+        ]
+      },
+      "process_rule": null
+    },
+    "hezhun_2016": {
+      "duration_s": 90.45,
+      "tokens": {
+        "calls": 22,
+        "prompt_tokens": 23646,
+        "completion_tokens": 3523,
+        "total_tokens": 27169
+      },
+      "stats": {
+        "chunk_count": 9,
+        "total_units": 28,
+        "verified": 23,
+        "partial": 4,
+        "failed": 1,
+        "duration_ms": 90323
+      },
+      "vision_pages": [],
+      "constraint": {
+        "gold_count": 5,
+        "pred_count": 6,
+        "hits": 5,
+        "amb_hits": 0,
+        "recall": 1.0,
+        "precision": 0.8333,
+        "f1": 0.9091,
+        "missed_sample": []
+      },
+      "quota_table": null,
+      "process_rule": {
+        "gold_count": 8,
+        "pred_count": 19,
+        "hits": 7,
+        "amb_hits": 0,
+        "recall": 0.875,
+        "precision": 0.3684,
+        "f1": 0.5185,
+        "missed_sample": [
+          "hz-pr-05"
+        ]
+      }
+    },
+    "gb50099_2011": {
+      "duration_s": 465.76,
+      "tokens": {
+        "calls": 68,
+        "prompt_tokens": 93296,
+        "completion_tokens": 18302,
+        "total_tokens": 111598
+      },
+      "stats": {
+        "chunk_count": 26,
+        "total_units": 73,
+        "verified": 41,
+        "partial": 24,
+        "failed": 8,
+        "duration_ms": 326781
+      },
+      "vision_pages": [
+        15,
+        16,
+        17,
+        18,
+        39,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        74,
+        95
+      ],
+      "constraint": {
+        "gold_count": 51,
+        "pred_count": 48,
+        "hits": 39,
+        "amb_hits": 0,
+        "recall": 0.7647,
+        "precision": 0.8125,
+        "f1": 0.7879,
+        "missed_sample": [
+          "gb50099-c-01",
+          "gb50099-c-05",
+          "gb50099-c-07",
+          "gb50099-c-12",
+          "gb50099-c-16",
+          "gb50099-c-18",
+          "gb50099-c-19",
+          "gb50099-c-20",
+          "gb50099-c-22",
+          "gb50099-c-26",
+          "gb50099-c-29",
+          "gb50099-c-30"
+        ]
+      },
+      "quota_table": {
+        "gold_tables": 4,
+        "matched_tables": 4,
+        "table_recall": 1.0,
+        "gold_cells": 49,
+        "matched_cells": 47,
+        "cell_accuracy": 0.9592,
+        "per_table": [
+          {
+            "table_id": "表7.1.1",
+            "found": true,
+            "gold_cells": 29,
+            "pred_cells": 29,
+            "matched_cells": 29,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表7.2.1",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 5,
+            "matched_cells": 5,
+            "acc": 0.8333
+          },
+          {
+            "table_id": "表7.2.2",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 6,
+            "matched_cells": 6,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表8.2.3",
+            "found": true,
+            "gold_cells": 8,
+            "pred_cells": 8,
+            "matched_cells": 7,
+            "acc": 0.875
+          }
+        ]
+      },
+      "process_rule": null
+    },
+    "gb50352_2019": {
+      "duration_s": 400.66,
+      "tokens": {
+        "calls": 59,
+        "prompt_tokens": 82724,
+        "completion_tokens": 16126,
+        "total_tokens": 98850
+      },
+      "stats": {
+        "chunk_count": 19,
+        "total_units": 52,
+        "verified": 30,
+        "partial": 16,
+        "failed": 6,
+        "duration_ms": 237835
+      },
+      "vision_pages": [
+        20,
+        21,
+        22,
+        24,
+        26,
+        28,
+        30,
+        31,
+        32,
+        34,
+        36,
+        38,
+        42,
+        44,
+        47
+      ],
+      "constraint": {
+        "gold_count": 55,
+        "pred_count": 44,
+        "hits": 35,
+        "amb_hits": 1,
+        "recall": 0.6364,
+        "precision": 0.8182,
+        "f1": 0.7159,
+        "missed_sample": [
+          "gb50352-c-09",
+          "gb50352-c-16",
+          "gb50352-c-17",
+          "gb50352-c-18",
+          "gb50352-c-19",
+          "gb50352-c-20",
+          "gb50352-c-21",
+          "gb50352-c-27",
+          "gb50352-c-30",
+          "gb50352-c-41",
+          "gb50352-c-44",
+          "gb50352-c-45"
+        ]
+      },
+      "quota_table": null,
+      "process_rule": null
+    }
+  }
+}

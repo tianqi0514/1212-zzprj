@@ -1,0 +1,33 @@
+{
+  "name": "dsh-plugin-feasi-auth",
+  "version": "0.2.1",
+  "description": "Enterprise RBAC login & permissions management plugin for DeepSeek Harness (zero-fork)",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "bin/",
+    "cordis.patch.yml"
+  ],
+  "engines": {
+    "dsh": ">=0.2.3-alpha.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>抽取器配置 · 推演写作 · DeepSeek Harness</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg-base:#ffffff; --bg-sidebar:#f9fafb; --bg-module:#f1f3f5; --bg-hover:rgba(38,49,72,0.055);
+    --border-l1:rgba(0,0,0,0.055); --border-l2:rgba(0,0,0,0.10); --border-l3:rgba(0,0,0,0.16);
+    --text-primary:#0f1115; --text-secondary:#61666b; --text-tertiary:#81858c; --text-quaternary:#a9adb3;
+    --ink:#0f1115; --blue:#4176e6; --blue-50:#edf3fe; --blue-100:#dbe7fd;
+    --green:#16a34a; --green-bg:#e6faed; --teal:#0d9488; --teal-bg:#e6f7f5;
+    --amber:#c27803; --amber-bg:#fef5e7; --red:#dc2626; --red-bg:#fef2f2;
+    --violet:#7c3aed; --violet-bg:#f3edfe;
+    --hl-yellow:#fff3b0; --hl-green:#c9f2d5; --hl-gray:#e4e6ea; --hl-cyan:#c8f0f7;
+  }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg-base); color:var(--text-primary);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif; font-size:13px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .shell { display:flex; width:100vw; height:100vh; overflow:hidden; }
+
+  /* ===== DSH Host Sidebar (220px) ===== */
+  .dsh { width:220px; flex-shrink:0; background:var(--bg-sidebar); border-right:0.5px solid var(--border-l2); display:flex; flex-direction:column; padding:14px 10px 10px; gap:10px; }
+  .dsh-logo { display:flex; align-items:center; gap:7px; padding:2px 6px 4px; font-weight:700; font-size:15.5px; letter-spacing:-0.02em; }
+  .dsh-tag { font-size:9px; font-weight:700; background:var(--ink); color:#fff; padding:1px 4px; border-radius:3px; letter-spacing:0.04em; }
+  .dsh-new { height:35px; border-radius:10px; border:0.5px solid var(--border-l2); background:var(--bg-base); font-size:13px; font-weight:500; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .dsh-list { display:flex; flex-direction:column; gap:2px; }
+  .dsh-item { height:34px; padding:0 10px; border-radius:8px; border:none; background:transparent; color:var(--text-primary); font-size:13px; text-align:left; cursor:pointer; display:flex; align-items:center; gap:9px; }
+  .dsh-item svg { color:var(--text-secondary); }
+  .dsh-item:hover { background:var(--bg-hover); }
+  .dsh-item.active { background:#eceef1; font-weight:500; }
+  .dsh-sec { padding:10px 10px 0; color:var(--text-tertiary); font-size:12px; }
+  .dsh-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--text-tertiary); font-size:12px; }
+  .dsh-foot { display:flex; align-items:center; gap:8px; height:36px; padding:0 10px; border-radius:8px; cursor:pointer; font-size:13px; }
+  .dsh-foot:hover { background:var(--bg-hover); }
+
+  /* ===== Slim App Tree (188px, ALWAYS <= 10 rows) ===== */
+  .tree { width:188px; flex-shrink:0; background:var(--bg-sidebar); border-right:0.5px solid var(--border-l2); display:flex; flex-direction:column; min-height:0; }
+  .tree-title { padding:16px 14px 8px; font-size:13px; font-weight:600; }
+  .tree-scroll { flex:1; overflow-y:auto; padding:2px 8px 12px; display:flex; flex-direction:column; gap:1px; }
+  .tn { display:flex; align-items:center; gap:5px; height:32px; padding:0 8px; border-radius:7px; cursor:pointer; color:var(--text-secondary); font-size:12.8px; white-space:nowrap; overflow:hidden; user-select:none; }
+  .tn:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .tn.active { background:#eceef1; color:var(--text-primary); font-weight:600; }
+  .tn .chev { width:12px; flex-shrink:0; display:inline-flex; justify-content:center; color:var(--text-tertiary); transition:transform .15s; }
+  .tn .chev.open { transform:rotate(90deg); }
+  .tn .lbl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .tn .num { font-size:11px; color:var(--text-quaternary); font-variant-numeric:tabular-nums; }
+  .tn .soon { font-size:10px; color:var(--text-tertiary); background:var(--bg-module); padding:0 5px; border-radius:4px; line-height:17px; }
+  .tn .dot { width:6px; height:6px; border-radius:50%; background:var(--amber); flex-shrink:0; }
+  .tn .lock { color:var(--text-quaternary); display:inline-flex; }
+  .tree-div { height:0.5px; background:var(--border-l2); margin:10px 6px; }
+  .tree-foot-hint { margin-top:auto; padding:10px 10px 4px; font-size:11px; color:var(--text-quaternary); line-height:1.45; }
+
+  /* ===== Main Workspace ===== */
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .hdr { padding:16px 26px 0; flex-shrink:0; }
+  .crumb { font-size:12px; color:var(--text-tertiary); display:flex; align-items:center; gap:6px; }
+  .crumb a { color:var(--text-secondary); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:3px; padding:2px 6px 2px 2px; border-radius:5px; margin-left:-4px; }
+  .crumb a:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .crumb b { font-weight:500; color:var(--text-primary); }
+  .hdr-row { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-top:6px; }
+  .hdr-title { font-size:18px; font-weight:600; letter-spacing:-0.01em; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .hdr-meta { margin-top:4px; font-size:12px; color:var(--text-tertiary); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .hdr-meta .sep { width:1px; height:10px; background:var(--border-l2); }
+  .hdr-meta a { color:var(--blue); cursor:pointer; text-decoration:none; }
+  .hdr-meta a:hover { text-decoration:underline; }
+  .actions { display:flex; gap:8px; align-items:center; flex-shrink:0; position:relative; }
+  .tabs { display:flex; gap:22px; margin-top:14px; border-bottom:0.5px solid var(--border-l2); }
+  .tab { position:relative; height:36px; border:none; background:transparent; padding:0 1px; font-size:13px; color:var(--text-secondary); cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+  .tab:hover { color:var(--text-primary); }
+  .tab.active { color:var(--text-primary); font-weight:600; }
+  .tab.active::after { content:""; position:absolute; left:0; right:0; bottom:-0.5px; height:2px; background:var(--ink); border-radius:2px 2px 0 0; }
+  .tab .c { font-size:11px; color:var(--text-quaternary); font-weight:400; }
+  .tab .mod { width:5px; height:5px; border-radius:50%; background:var(--amber); }
+  .body { flex:1; min-height:0; overflow-y:auto; padding:18px 26px 40px; }
+
+  /* ===== Controls & Atoms ===== */
+  .btn { height:32px; padding:0 12px; border-radius:8px; font-size:12.5px; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; border:0.5px solid transparent; background:transparent; }
+  .btn:disabled { opacity:.42; cursor:not-allowed; }
+  .btn-p { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .btn-p:hover:not(:disabled) { opacity:.88; }
+  .btn-s { background:var(--bg-base); border-color:var(--border-l2); }
+  .btn-s:hover:not(:disabled) { background:var(--bg-hover); }
+  .btn-g { color:var(--text-secondary); }
+  .btn-g:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .btn-sm { height:26px; padding:0 9px; font-size:12px; border-radius:6px; }
+  .btn-icon { width:32px; padding:0; }
+  .link-btn { border:none; background:transparent; color:var(--blue); cursor:pointer; padding:2px 6px; border-radius:5px; font-size:12px; white-space:nowrap; }
+  .link-btn:hover { background:var(--blue-50); }
+
+  .badge { display:inline-flex; align-items:center; gap:4px; height:20px; padding:0 7px; border-radius:999px; font-size:11px; font-weight:500; white-space:nowrap; }
+  .b-green { background:var(--green-bg); color:var(--green); }
+  .b-teal { background:var(--teal-bg); color:var(--teal); }
+  .b-amber { background:var(--amber-bg); color:var(--amber); }
+  .b-blue { background:var(--blue-50); color:var(--blue); }
+  .b-gray { background:var(--bg-module); color:var(--text-secondary); }
+  .b-red { background:var(--red-bg); color:var(--red); }
+  .b-violet { background:var(--violet-bg); color:var(--violet); }
+  .muted { color:var(--text-tertiary); }
+  .small { font-size:12px; }
+  .mono { font-family:"SF Mono",ui-monospace,Menlo,monospace; font-size:11.5px; color:var(--text-secondary); }
+
+  .card { border:0.5px solid var(--border-l2); border-radius:12px; background:var(--bg-base); }
+  .card-b { padding:14px 16px; }
+  .sec-t { font-size:13px; font-weight:600; margin:22px 0 10px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .sec-t:first-child { margin-top:0; }
+
+  .chip { display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 8px; border-radius:6px; background:var(--blue-50); color:#2f5fc4; font-size:12px; white-space:nowrap; }
+  .chip.gray { background:var(--bg-module); color:var(--text-secondary); }
+  .chip.teal { background:var(--teal-bg); color:var(--teal); }
+  .chip .x { cursor:pointer; opacity:.55; font-size:13px; line-height:1; }
+  .chip .x:hover { opacity:1; }
+  .chip-in { border:none; outline:none; min-width:80px; flex:1; height:22px; font-size:12px; background:transparent; }
+  .tagbox { display:flex; flex-wrap:wrap; gap:5px; align-items:center; padding:5px 6px; border:0.5px solid var(--border-l2); border-radius:8px; background:var(--bg-base); min-height:34px; }
+  .tagbox:focus-within { border-color:var(--blue); }
+  .inp, .sel { height:32px; padding:0 10px; border:0.5px solid var(--border-l2); border-radius:8px; background:var(--bg-base); font-size:12.5px; outline:none; min-width:0; }
+  .inp:focus, .sel:focus { border-color:var(--blue); }
+  .sel { padding-right:26px; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2381858c' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 9px center; }
+  .switch { position:relative; width:30px; height:18px; border-radius:999px; background:#d4d7dc; border:none; cursor:pointer; flex-shrink:0; transition:background .15s; padding:0; }
+  .switch::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:left .15s; }
+  .switch.on { background:var(--ink); }
+  .switch.on::after { left:14px; }
+
+  .kv { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1px; background:var(--border-l1); border-radius:12px; overflow:hidden; border:0.5px solid var(--border-l2); }
+  .kv > div { background:var(--bg-base); padding:12px 16px; }
+  .kv .k { font-size:11.5px; color:var(--text-tertiary); }
+  .kv .v { font-size:17px; font-weight:600; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .kv .v small { font-size:12px; font-weight:400; color:var(--text-tertiary); margin-left:3px; }
+
+  table.t { width:100%; border-collapse:collapse; table-layout:fixed; font-size:12.5px; }
+  table.t th { text-align:left; font-weight:500; color:var(--text-tertiary); font-size:12px; padding:9px 12px; border-bottom:0.5px solid var(--border-l2); background:var(--bg-sidebar); }
+  table.t td { padding:10px 12px; border-bottom:0.5px solid var(--border-l1); vertical-align:middle; }
+  table.t tr:last-child td { border-bottom:none; }
+  table.t tr.row-h:hover td { background:#fafbfc; }
+  table.t tr.row-click { cursor:pointer; }
+  .src { font-size:11px; color:var(--text-tertiary); display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  .src i { width:6px; height:6px; border-radius:50%; display:inline-block; font-style:normal; }
+  .i-inh { background:#c3c7cd; } .i-ovr { background:var(--amber); } .i-new { background:var(--blue); }
+
+  /* ===== Directory Toolbar ===== */
+  .dir-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .seg { display:inline-flex; padding:3px; border-radius:9px; background:var(--bg-module); gap:2px; }
+  .seg-b { height:28px; padding:0 11px; border:none; border-radius:7px; background:transparent; color:var(--text-secondary); font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+  .seg-b:hover { color:var(--text-primary); }
+  .seg-b.active { background:var(--bg-base); color:var(--text-primary); font-weight:600; box-shadow:0 1px 2px rgba(15,17,21,.08); }
+  .seg-b .c { font-size:11px; color:var(--text-quaternary); font-weight:400; }
+  .search-box { display:flex; align-items:center; gap:7px; height:32px; padding:0 10px; border:0.5px solid var(--border-l2); border-radius:8px; background:var(--bg-base); width:230px; }
+  .search-box:focus-within { border-color:var(--blue); }
+  .search-box input { border:none; outline:none; background:transparent; flex:1; min-width:0; font-size:12.5px; }
+  .inh-indent { display:inline-flex; align-items:center; gap:6px; }
+  .inh-branch { color:var(--text-quaternary); font-family:"SF Mono",monospace; font-size:12px; }
+
+  /* ===== Inline Field Editor Row ===== */
+  .field-edit-td { background:#fcfcfd !important; padding:14px 16px !important; }
+  .fe-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+  .fl { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--text-secondary); min-width:0; }
+
+  /* ===== Routing Chain ===== */
+  .route { display:flex; align-items:stretch; }
+  .route-step { flex:1; padding:12px 14px; border:0.5px solid var(--border-l2); background:var(--bg-base); }
+  .route-step:first-child { border-radius:10px 0 0 10px; }
+  .route-step:last-child { border-radius:0 10px 10px 0; }
+  .route-step + .route-step { border-left:none; }
+  .route-step.cur { background:var(--blue-50); border-color:var(--blue-100); }
+  .route-step .n { font-size:11px; color:var(--text-tertiary); }
+  .route-step .v { font-size:13px; font-weight:500; margin-top:2px; }
+
+  /* ===== Rule Engine (NO 3rd Sidebar! Full-Width Clean Layout) ===== */
+  .re-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+  .re-desc { font-size:12px; color:var(--text-tertiary); margin-bottom:12px; }
+  .probe { display:flex; align-items:center; gap:8px; height:34px; padding:0 10px; border:0.5px solid var(--border-l2); border-radius:9px; background:var(--bg-sidebar); min-width:260px; flex:1; max-width:420px; }
+  .probe:focus-within { border-color:var(--blue); background:var(--bg-base); }
+  .probe input { flex:1; border:none; outline:none; background:transparent; font-size:12.5px; min-width:0; }
+  .probe .res { font-size:11.5px; color:var(--blue); font-weight:500; white-space:nowrap; }
+  .rules { display:flex; flex-direction:column; gap:8px; }
+  .rule { border:0.5px solid var(--border-l2); border-radius:10px; background:var(--bg-base); transition:border-color .15s, box-shadow .15s; }
+  .rule:hover { border-color:var(--border-l3); }
+  .rule.hit { border-color:#9dbcf6; box-shadow:0 0 0 3px rgba(65,118,230,.10); }
+  .rule.off { opacity:.55; }
+  .rule.open { border-color:var(--border-l3); box-shadow:0 2px 10px rgba(15,17,21,.05); }
+  .rule-line { display:flex; align-items:center; gap:12px; padding:10px 14px; cursor:pointer; }
+  .rule-sent { flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12.5px; line-height:22px; }
+  .kw { font-size:11px; font-weight:600; color:var(--text-tertiary); }
+  .kw.then { color:var(--ink); }
+  .fld { display:inline-flex; align-items:center; height:22px; padding:0 7px; border-radius:6px; background:var(--bg-module); color:var(--text-primary); font-size:12px; }
+  .op { color:var(--text-tertiary); font-size:12px; }
+  .act { display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:#0f1115; color:#fff; font-size:12px; }
+  .more { font-size:11.5px; color:var(--text-tertiary); }
+  .rule-side { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  .rule-hits { font-size:11px; color:var(--text-tertiary); font-variant-numeric:tabular-nums; min-width:50px; text-align:right; }
+  .rule-edit { border-top:0.5px solid var(--border-l1); padding:12px 14px 14px; display:flex; flex-direction:column; gap:10px; background:#fcfcfd; border-radius:0 0 10px 10px; }
+  .cond-row { display:grid; grid-template-columns:46px 146px 106px minmax(0,1fr) 26px; gap:8px; align-items:start; }
+  .cond-row .lead { font-size:11.5px; font-weight:600; color:var(--text-tertiary); height:32px; display:flex; align-items:center; }
+  .cond-row .lead.then { color:var(--ink); }
+  .rm { width:26px; height:32px; border:none; background:transparent; color:var(--text-quaternary); cursor:pointer; border-radius:6px; }
+  .rm:hover { background:var(--bg-hover); color:var(--red); }
+  .rule-edit-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:2px; }
+  .add-rule { height:40px; border:0.5px dashed var(--border-l3); border-radius:10px; background:transparent; color:var(--text-secondary); cursor:pointer; font-size:12.5px; }
+  .add-rule:hover { background:var(--bg-hover); color:var(--text-primary); }
+
+  /* Fixed 4-Color Semantics Table & Structured Skeleton Cards */
+  .hl-swatch { display:inline-flex; align-items:center; gap:8px; font-weight:500; }
+  .hl-box { width:18px; height:18px; border-radius:5px; border:0.5px solid rgba(0,0,0,.12); flex-shrink:0; }
+  .skel-card { border:0.5px solid var(--border-l2); border-radius:10px; padding:14px 16px; background:var(--bg-base); display:flex; flex-direction:column; gap:10px; }
+  .skel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .skel-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; }
+  .skel-col { display:flex; flex-direction:column; gap:5px; }
+  .skel-lbl { font-size:11.5px; font-weight:500; color:var(--text-secondary); }
+
+  /* ===== AI Refine ===== */
+  .ai-top-card { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  .ai-grid { display:grid; grid-template-columns:216px minmax(0,1fr); gap:18px; align-items:start; }
+  .ai-task { display:flex; align-items:center; gap:9px; padding:10px 11px; border-radius:10px; border:0.5px solid transparent; cursor:pointer; }
+  .ai-task:hover { background:var(--bg-hover); }
+  .ai-task.active { background:var(--bg-base); border-color:var(--border-l2); box-shadow:0 1px 2px rgba(15,17,21,.04); }
+  .ai-task .nm { font-size:12.8px; font-weight:500; }
+  .ai-task .ds { font-size:11px; color:var(--text-tertiary); margin-top:1px; }
+  .ai-step { width:20px; height:20px; border-radius:50%; background:var(--bg-module); color:var(--text-secondary); font-size:11px; font-weight:600; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .ai-task.active .ai-step { background:var(--ink); color:#fff; }
+  .form-row-3 { display:grid; grid-template-columns:1.45fr 1fr 1fr; gap:10px; }
+  .prompt { border:0.5px solid var(--border-l2); border-radius:10px; overflow:hidden; background:var(--bg-base); }
+  .prompt:focus-within { border-color:var(--blue); }
+  .prompt-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; background:var(--bg-sidebar); border-bottom:0.5px solid var(--border-l1); flex-wrap:wrap; }
+  .vars { display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
+  .var { height:22px; padding:0 7px; border-radius:6px; border:0.5px solid var(--border-l2); background:var(--bg-base); font-size:11.5px; color:var(--violet); cursor:pointer; }
+  .var:hover { background:var(--violet-bg); border-color:transparent; }
+  .prompt textarea { width:100%; border:none; outline:none; resize:vertical; min-height:164px; padding:12px 14px; font-size:12.5px; line-height:1.72; background:transparent; display:block; }
+  .schema { margin-top:10px; border-radius:10px; background:var(--bg-sidebar); border:0.5px solid var(--border-l1); }
+  .schema summary { cursor:pointer; padding:9px 12px; font-size:12px; color:var(--text-secondary); list-style:none; display:flex; align-items:center; justify-content:space-between; }
+  .schema summary::-webkit-details-marker { display:none; }
+  .schema pre { margin:0; padding:0 14px 12px; font-family:"SF Mono",ui-monospace,Menlo,monospace; font-size:11.5px; color:var(--text-secondary); line-height:1.6; white-space:pre-wrap; }
+
+  /* ===== Timeline ===== */
+  .tl { position:relative; padding-left:22px; }
+  .tl::before { content:""; position:absolute; left:6px; top:6px; bottom:6px; width:1px; background:var(--border-l2); }
+  .tl-i { position:relative; padding:0 0 18px; }
+  .tl-i::before { content:""; position:absolute; left:-20px; top:5px; width:9px; height:9px; border-radius:50%; background:var(--bg-base); border:1.5px solid #c3c7cd; }
+  .tl-i.cur::before { background:var(--ink); border-color:var(--ink); }
+  .tl-i.draft::before { border-color:var(--amber); border-style:dashed; }
+  .tl-h { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; }
+  .tl-m { font-size:11.5px; color:var(--text-tertiary); margin-top:2px; }
+  .tl-c { margin-top:6px; display:flex; flex-wrap:wrap; gap:5px; }
+  .tl-ops { margin-left:auto; display:flex; gap:4px; }
+
+  /* ===== Overlays ===== */
+  .mask { position:fixed; inset:0; background:rgba(15,17,21,.28); z-index:50; animation:fade .15s ease; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:640px; max-width:92vw; background:var(--bg-base); z-index:60; box-shadow:-12px 0 36px rgba(15,17,21,.12); display:flex; flex-direction:column; animation:slide .18s ease; }
+  .drawer.wide { width:760px; }
+  .dw-h { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 18px; border-bottom:0.5px solid var(--border-l2); }
+  .dw-t { font-size:14px; font-weight:600; }
+  .dw-b { flex:1; min-height:0; overflow-y:auto; padding:16px 18px 24px; }
+  .dw-f { padding:12px 18px; border-top:0.5px solid var(--border-l2); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .x-btn { width:28px; height:28px; border:none; background:transparent; border-radius:6px; cursor:pointer; color:var(--text-secondary); display:inline-flex; align-items:center; justify-content:center; }
+  .x-btn:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .modal-wrap { position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; }
+  .modal { width:480px; max-width:92vw; background:var(--bg-base); border-radius:14px; box-shadow:0 24px 60px rgba(15,17,21,.2); display:flex; flex-direction:column; overflow:hidden; animation:pop .15s ease; position:relative; z-index:71; }
+  .md-h { padding:16px 20px 4px; font-size:15px; font-weight:600; }
+  .md-sub { padding:0 20px; font-size:12px; color:var(--text-tertiary); }
+  .md-b { padding:16px 20px; display:flex; flex-direction:column; gap:14px; }
+  .md-f { padding:12px 20px 16px; display:flex; justify-content:flex-end; gap:8px; }
+  .opt { display:flex; gap:10px; padding:11px 12px; border:0.5px solid var(--border-l2); border-radius:10px; cursor:pointer; align-items:flex-start; }
+  .opt:hover { background:#fafbfc; }
+  .opt.on { border-color:var(--ink); box-shadow:0 0 0 0.5px var(--ink); }
+  .radio { width:15px; height:15px; border-radius:50%; border:1.5px solid #c3c7cd; flex-shrink:0; margin-top:2px; position:relative; }
+  .opt.on .radio { border-color:var(--ink); }
+  .opt.on .radio::after { content:""; position:absolute; inset:2.5px; border-radius:50%; background:var(--ink); }
+  .opt .t { font-size:12.8px; font-weight:500; }
+  .opt .d { font-size:11.5px; color:var(--text-tertiary); margin-top:1px; }
+  .menu { position:absolute; top:38px; right:0; width:208px; background:var(--bg-base); border:0.5px solid var(--border-l2); border-radius:10px; box-shadow:0 12px 32px rgba(15,17,21,.12); padding:5px; z-index:40; animation:pop .12s ease; }
+  .mi { display:flex; align-items:center; gap:9px; width:100%; height:34px; padding:0 10px; border:none; background:transparent; border-radius:7px; cursor:pointer; font-size:12.8px; text-align:left; }
+  .mi:hover { background:var(--bg-hover); }
+  .mi svg { color:var(--text-secondary); }
+  .mi.danger { color:var(--red); }
+  .mi.danger svg { color:var(--red); }
+  .m-sep { height:0.5px; background:var(--border-l1); margin:4px 6px; }
+  .toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:8px 16px; border-radius:999px; font-size:12.5px; z-index:90; animation:pop .15s ease; }
+  @keyframes fade { from { opacity:0 } to { opacity:1 } }
+  @keyframes slide { from { transform:translateX(24px); opacity:0 } to { transform:none; opacity:1 } }
+  @keyframes pop { from { transform:translateY(4px) scale(.98); opacity:0 } to { transform:none; opacity:1 } }
+
+  .doc-pick { display:flex; align-items:center; gap:10px; padding:10px 12px; border:0.5px solid var(--border-l2); border-radius:10px; cursor:pointer; }
+  .doc-pick + .doc-pick { margin-top:6px; }
+  .doc-pick.on { border-color:var(--ink); box-shadow:0 0 0 0.5px var(--ink); }
+  .cbx { width:15px; height:15px; border-radius:4px; border:1.5px solid #c3c7cd; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .doc-pick.on .cbx { background:var(--ink); border-color:var(--ink); }
+  .diff-sum { display:flex; gap:8px; margin:14px 0 10px; }
+  .diff-sum .s { flex:1; padding:10px 12px; border-radius:10px; background:var(--bg-sidebar); }
+  .diff-sum .s .n { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .diff-sum .s .l { font-size:11.5px; color:var(--text-tertiary); }
+  .del { color:var(--text-quaternary); text-decoration:line-through; }
+  .prog { height:4px; background:var(--bg-module); border-radius:999px; overflow:hidden; margin:16px 0 6px; }
+  .prog i { display:block; height:100%; background:var(--ink); border-radius:999px; width:0; transition:width .25s; }
+  .yaml { width:100%; min-height:100%; border:none; outline:none; resize:none; font-family:"SF Mono",ui-monospace,Menlo,monospace; font-size:12px; line-height:1.7; color:#24292f; background:#fbfbfc; padding:14px 16px; border-radius:10px; border:0.5px solid var(--border-l1); }
+
+  /* ===== Standard Detail + Honest Native PDF Preview ===== */
+  .meta-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); border:0.5px solid var(--border-l2); border-radius:12px; overflow:hidden; }
+  .meta-grid > div { padding:11px 16px; border-bottom:0.5px solid var(--border-l1); }
+  .meta-grid > div:not(:nth-child(3n)) { border-right:0.5px solid var(--border-l1); }
+  .meta-grid .k { font-size:11.5px; color:var(--text-tertiary); }
+  .meta-grid .v { font-size:13px; margin-top:2px; }
+  .notice { display:flex; align-items:center; gap:8px; padding:9px 14px; border-radius:10px; background:var(--blue-50); color:#2f5fc4; font-size:12.5px; }
+  .ai-pill { display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 10px; border-radius:999px; background:var(--teal-bg); color:var(--teal); font-size:12px; font-weight:500; }
+  .page-link { color:var(--blue); cursor:pointer; font-size:12px; display:inline-flex; align-items:center; gap:3px; }
+  .page-link:hover { text-decoration:underline; }
+  .pdf { position:fixed; top:0; right:0; bottom:0; width:720px; max-width:94vw; z-index:60; display:flex; flex-direction:column; background:#e9ebee; box-shadow:-12px 0 36px rgba(15,17,21,.14); animation:slide .18s ease; }
+  .pdf-bar { height:50px; flex-shrink:0; display:flex; align-items:center; gap:10px; padding:0 12px 0 16px; background:var(--bg-base); border-bottom:0.5px solid var(--border-l2); }
+  .pdf-name { flex:1; min-width:0; font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; gap:8px; }
+  .pdf-ctl { display:flex; align-items:center; gap:2px; padding:2px; background:var(--bg-module); border-radius:8px; }
+  .pdf-ctl button { width:26px; height:26px; border:none; background:transparent; border-radius:6px; cursor:pointer; color:var(--text-secondary); display:inline-flex; align-items:center; justify-content:center; }
+  .pdf-ctl button:hover { background:var(--bg-base); color:var(--text-primary); }
+  .pdf-ctl .pg { font-size:12px; color:var(--text-secondary); padding:0 6px; font-variant-numeric:tabular-nums; display:flex; align-items:center; gap:4px; }
+  .pdf-ctl .pg input { width:34px; height:22px; border:0.5px solid var(--border-l2); border-radius:5px; text-align:center; font-size:12px; outline:none; background:var(--bg-base); }
+  .pdf-pin { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 16px; background:#fffbeb; border-bottom:0.5px solid #f5e2a8; font-size:12px; color:#784b00; }
+  .pdf-pin b { font-weight:600; color:#573600; }
+  .pdf-body { flex:1; overflow-y:auto; padding:22px 0 40px; display:flex; flex-direction:column; align-items:center; gap:16px; }
+  .sheet { width:560px; min-height:760px; background:#fff; box-shadow:0 2px 10px rgba(15,17,21,.10); padding:52px 56px; font-family:"Songti SC","STSong",serif; color:#1d1f23; font-size:12.5px; line-height:1.95; position:relative; }
+  .sheet .ph { display:flex; justify-content:space-between; font-size:10.5px; color:#8a8f96; border-bottom:0.5px solid #d5d8dc; padding-bottom:6px; margin-bottom:22px; font-family:-apple-system,"PingFang SC",sans-serif; }
+  .sheet h4 { font-size:14px; margin:0 0 12px; font-family:"Heiti SC","PingFang SC",sans-serif; }
+  .sheet p { margin:0 0 10px; text-indent:2em; }
+  .sheet .cl { text-indent:0; }
+  .sheet .cl b { font-family:"Heiti SC","PingFang SC",sans-serif; margin-right:6px; }
+  .sheet .pf { position:absolute; bottom:22px; left:0; right:0; text-align:center; font-size:10.5px; color:#8a8f96; font-family:-apple-system,sans-serif; }
+  .sheet table { width:100%; border-collapse:collapse; font-size:11.5px; margin:8px 0 14px; }
+  .sheet th, .sheet td { border:0.5px solid #9aa0a8; padding:4px 6px; text-align:center; }
+  .sheet .tcap { text-align:center; font-family:"Heiti SC","PingFang SC",sans-serif; font-size:12px; text-indent:0; margin-bottom:2px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Official DSH Host Sidebar -->
+  <aside class="dsh">
+    <div class="dsh-logo">
+      <svg width="21" height="16" viewBox="0 0 30 22" fill="#0f1115"><circle cx="9" cy="11" r="6.5"/><path d="M27 4c-.7.9-1.6 1.3-2.9 1.2-1.6-.1-2.8.5-3.9 1.7-.3-1.4-1.1-2.2-2.4-2.7-.7-.3-1.3-.7-1.7-1.6-.1-.3-.4-.4-.7-.2-.4.3-.7 1-.7 1.9 0 3 1.2 5.3 3.6 7 .3.2.4.4.3.8l-.5 1.7c-.1.4-.3.5-.7.3-1.4-.5-2.6-1.4-3.7-2.6-1.3-1.4-2.5-2.7-3.9-3.8" fill="#0f1115"/></svg>
+      <span>deepseek</span><span class="dsh-tag">HARNESS</span>
+    </div>
+    <button class="dsh-new"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>新会话</button>
+    <div class="dsh-list">
+      <button class="dsh-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>插件</button>
+      <button class="dsh-item active"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>推演写作</button>
+      <button class="dsh-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>自动化任务</button>
+      <button class="dsh-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>更多</button>
+    </div>
+    <div class="dsh-sec">工作区</div>
+    <div class="dsh-empty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h5"/></svg>暂无会话</div>
+    <div class="dsh-foot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>设置</div>
+  </aside>
+
+  <!-- Slim App Tree (<= 8 rows always) -->
+  <nav class="tree">
+    <div class="tree-title">推演写作</div>
+    <div class="tree-scroll" id="tree"></div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="main" id="main"></main>
+</div>
+<div id="overlay"></div>
+
+<script>
+/* ============================================================
+ * Models & Typed Rule Groups
+ * ============================================================ */
+const MODELS = {
+  local_qwen_vl: {
+    id:'local_qwen_vl', label:'Qwen3-VL-32B-Instruct-AWQ', short:'内网 Qwen3-VL',
+    endpoint:'http://10.5.114.16:16666/v1', free:true, vision:true, ctx:'64K',
+    tag:'内网 · 免费 · 支持识图',
+  },
+  deepseek_chat: {
+    id:'deepseek_chat', label:'deepseek-chat', short:'deepseek-chat',
+    endpoint:'https://api.deepseek.com/v1', free:false, vision:false, ctx:'64K',
+    tag:'外部 · 按量计费',
+  },
+  deepseek_reasoner: {
+    id:'deepseek_reasoner', label:'deepseek-reasoner', short:'deepseek-reasoner',
+    endpoint:'https://api.deepseek.com/v1', free:false, vision:false, ctx:'64K',
+    tag:'外部 · 按量推理',
+  },
+};
+
+// Note: NO duplicate "指标识别" group — synonyms live exclusively in 「抽取字段」!
+const RULE_GROUPS = {
+  report: [
+    { id:'outline',  mode:'cards',    name:'章节识别', desc:'将历史报告各级标题归入 304 号文规范章节大纲，供后续写作按章检索。',
+      subjects:['标题文本'], ops:['包含任一','匹配正则'], actions:['归入章节'] },
+    { id:'color',    mode:'colors',   name:'高亮语义', desc:'按 Word 四色高亮标记内容来源，决定后续写作时的引用策略。' },
+    { id:'dirty',    mode:'cards',    name:'残留检测', desc:'识别从其他行业或改扩建模板误复制的残留表述，入库提示、写作隔离。',
+      subjects:['段落文本','表格表头','文件名'], ops:['包含任一','不包含','匹配正则'], actions:['标记残留','标记待确认'] },
+    { id:'skeleton', mode:'skeleton', name:'写作骨架', desc:'配置各章节的写作结构、论述维度与必备表格，直接对应行业包配置。' },
+  ],
+  standard: [
+    { id:'clause',   mode:'cards',    name:'条文定位', desc:'筛选强制性条文与数值限值所在页，精准送入模型精炼。',
+      subjects:['条文文本','所在页面'], ops:['包含任一','匹配正则'], actions:['提升优先级','送 AI 精炼'] },
+    { id:'chapter',  mode:'cards',    name:'章节关联', desc:'把抽出的标准参数关联到可研报告对应章节，写作时自动推荐。',
+      subjects:['参数名称','条文文本'], ops:['包含任一','匹配正则'], actions:['关联可研章节'] },
+    { id:'role',     mode:'cards',    name:'分类归档', desc:'按文号前缀或标准名称自动归入 01–06 行业分类文件夹。',
+      subjects:['标准编号','标准名称'], ops:['包含任一','匹配正则'], actions:['归入文件夹'] },
+  ],
+};
+
+function R(o){ return Object.assign({ on:true, src:'inh', hits:0, and:null }, o); }
+
+const OWN_RULES = {
+  'std-general': {
+    clause: [
+      R({ id:'sc1', subj:'条文文本', op:'包含任一', vals:['强制性条文','必须','严禁','不得'], act:'提升优先级', target:'送 AI 精炼（最高）', hits:412 }),
+      R({ id:'sc2', subj:'条文文本', op:'包含任一', vals:['应符合表','限值','传热系数','能效','COP'], act:'送 AI 精炼', target:'数值限值页', hits:268 }),
+      R({ id:'sc3', subj:'条文文本', op:'包含任一', vals:['核准','备案','时限','工作日'], act:'送 AI 精炼', target:'审批程序页', hits:57 }),
+    ],
+    chapter: [
+      R({ id:'sh1', subj:'参数名称', op:'包含任一', vals:['抗震设防','设防烈度','安全等级'], act:'关联可研章节', target:'5.2.4 结构', hits:39 }),
+      R({ id:'sh2', subj:'参数名称', op:'包含任一', vals:['用水定额','消防用水量'], act:'关联可研章节', target:'5.2.5 给排水', hits:22 }),
+      R({ id:'sh3', subj:'参数名称', op:'包含任一', vals:['照度','功率密度'], act:'关联可研章节', target:'5.2.8 电气', hits:18 }),
+      R({ id:'sh4', subj:'参数名称', op:'包含任一', vals:['生均用地','生均建筑面积','班额'], act:'关联可研章节', target:'第3章 需求分析', hits:14 }),
+    ],
+    role: [
+      R({ id:'sr1', subj:'标准名称', op:'包含任一', vals:['收费','取费','计价'], act:'归入文件夹', target:'04 可研二类费收费依据', hits:4 }),
+      R({ id:'sr2', subj:'标准编号', op:'匹配正则', vals:['^(GB|JGJ|CJJ)\\s?5\\d{4}'], act:'归入文件夹', target:'02 建筑工程类', hits:38 }),
+    ],
+  },
+  'rep-gov': {
+    outline: [
+      R({ id:'o1', subj:'标题文本', op:'包含任一', vals:['概述','总论','项目概况','单位简介'], act:'归入章节', target:'第1章 概述', hits:6 }),
+      R({ id:'o2', subj:'标题文本', op:'包含任一', vals:['项目背景','建设必要性','规划政策符合性'], act:'归入章节', target:'第2章 项目背景和建设必要性', hits:6 }),
+      R({ id:'o3', subj:'标题文本', op:'包含任一', vals:['需求分析','建设内容及规模','产出方案'], act:'归入章节', target:'第3章 需求分析与产出方案', hits:5 }),
+      R({ id:'o4', subj:'标题文本', op:'包含任一', vals:['项目选址','场址条件','要素保障','市政配套'], act:'归入章节', target:'第4章 项目选址与要素保障', hits:6 }),
+      R({ id:'o5', subj:'标题文本', op:'包含任一', vals:['建设方案','规划设计方案','工程方案'], act:'归入章节', target:'第5章 项目建设方案', hits:6 }),
+      R({ id:'o6', subj:'标题文本', op:'包含任一', vals:['投资估算','资金筹措'], act:'归入章节', target:'第9章 投资估算与资金筹措', hits:6 }),
+    ],
+    dirty: [
+      R({ id:'d1', subj:'段落文本', op:'包含任一', vals:['病房','诊察室','住院部','门诊楼'], act:'标记残留', target:'医疗模板残留', hits:2 }),
+      R({ id:'d2', subj:'段落文本', op:'包含任一', vals:['居住建筑设置了具备新风'], act:'标记残留', target:'住宅模板残留', hits:1 }),
+    ],
+  },
+  'rep-edu': {
+    outline: [],
+    dirty: [
+      R({ id:'e4', subj:'表格表头', op:'包含任一', vals:['拆除建筑一览表','原有建筑利用'], and:{ subj:'文件名', op:'不包含', vals:['改扩建'] }, act:'标记残留', target:'改扩建模板残留（新建项目误用）', src:'new', hits:1 }),
+    ],
+  },
+  'rep-research': { outline:[], dirty:[] },
+  'rep-edu-cy':   { outline:[], dirty:[] },
+};
+
+const COLOR_SEMANTICS = [
+  { key:'yellow',    name:'黄色高亮', sw:'var(--hl-yellow)', role:'输入数据',     usage:'写作时替换为新项目实测 / 提资数据', hits:142, on:true, src:'inh' },
+  { key:'green',     name:'绿色高亮', sw:'var(--hl-green)',  role:'标准规定',     usage:'写作时核验并引用现行标准条款',     hits:58,  on:true, src:'inh' },
+  { key:'lightGray', name:'灰色高亮', sw:'var(--hl-gray)',   role:'可复用段落',   usage:'沉淀至可复用句段库，写作时直接沿用', hits:96,  on:true, src:'inh' },
+  { key:'cyan',      name:'青色高亮', sw:'var(--hl-cyan)',   role:'AI 推理计算',  usage:'写作时按推导规则重新核算并生成',   hits:31,  on:true, src:'inh' },
+];
+const COLOR_ROLES = ['输入数据','标准规定','可复用段落','AI 推理计算','忽略不抽取'];
+
+const SKELETONS = {
+  'rep-edu': [
+    { id:'sk1', sec:'5.2.2 总平面', src:'new',
+      structure:['总平面布置原则','分区结果→理由→作用闭环','交通组织与上下学接送','环形消防车道','绿化景观与管线综合'],
+      dimensions:['功能分区与动静隔离','步行入口与接送缓冲','消防车道环通','立体绿化与保护要素','总平面主要指标'],
+      tables:['总平面主要指标表（指标｜数值）'] },
+    { id:'sk2', sec:'5.2.4 结构', src:'new',
+      structure:['结构设计依据','技术等级与自然条件','活荷载取值','单体结构与基础选型','减震/超长/装配式/人防专项'],
+      dimensions:['抗震设防与安全等级','活荷载标准值','各单体结构体系','大跨/超长处理措施'],
+      tables:['主要活荷载标准值表','各单体结构参数汇总表'] },
+    { id:'sk3', sec:'5.2.5 给排水', src:'new',
+      structure:['生活给水与用水量测算','污废水与雨水调蓄','中水与管材设备','人防给排水','消防给水与灭火系统'],
+      dimensions:['水源与供水压力','最高日/最大时用水量','雨水调蓄与海绵指标','消防水池与灭火器配置'],
+      tables:['最高日与最大时用水量表','消防用水量与灭火器配置表'] },
+  ],
+};
+
+// Single Source of Truth for Fields (synonyms live ONLY here!)
+const OWN_FIELDS = {
+  'std-general': [
+    { key:'code', name:'标准编号', type:'文本', unit:'—', syn:['标准编号','编号'], range:'可核验格式', sec:'—', src:'inh' },
+    { key:'issuer', name:'发布机构', type:'文本', unit:'—', syn:['批准部门','发布单位'], range:'—', sec:'—', src:'inh' },
+    { key:'issue_date', name:'发布日期', type:'日期', unit:'—', syn:['发布日期','发布'], range:'≤ 实施日期', sec:'—', src:'inh' },
+    { key:'effective_date', name:'实施日期', type:'日期', unit:'—', syn:['实施日期','施行'], range:'—', sec:'—', src:'inh' },
+    { key:'supersedes', name:'被替代标准', type:'文本', unit:'—', syn:['同时废止','代替'], range:'匹配库内文号', sec:'—', src:'inh' },
+    { key:'param', name:'可执行参数', type:'参数组', unit:'按条文', syn:['限值','不应小于','不宜大于'], range:'须带条文与页码', sec:'按章节关联规则', src:'inh' },
+  ],
+  'rep-gov': [
+    { key:'land_m2', name:'用地面积', type:'数值', unit:'m²', syn:['总用地面积','用地面积','建设用地面积'], range:'> 0', sec:'第4章 选址', src:'inh' },
+    { key:'gfa_m2', name:'总建筑面积', type:'数值', unit:'m²', syn:['总建筑面积','新建总建筑面积'], range:'> 0', sec:'第3章 需求分析', src:'inh' },
+    { key:'far', name:'容积率', type:'数值', unit:'—', syn:['容积率'], range:'0.2 – 6', sec:'5.2.2 总平面', src:'inh' },
+    { key:'green_rate', name:'绿地率', type:'百分比', unit:'%', syn:['绿地率'], range:'2% – 50%', sec:'5.2.2 总平面', src:'inh' },
+    { key:'investment_wan', name:'总投资', type:'金额', unit:'万元', syn:['总投资','项目总投资','估算总投资'], range:'> 0', sec:'第9章 投资估算', src:'inh' },
+  ],
+  'rep-edu': [
+    { key:'classes', name:'班级数', type:'整数', unit:'班', syn:['教学班','办学规模','班级'], range:'18 – 72', sec:'第3章 需求分析', src:'new' },
+    { key:'students', name:'学生数', type:'整数', unit:'人', syn:['在校生','学位','招生人数'], range:'= 班级数 × 班额 ±10%', sec:'第3章 需求分析', src:'new' },
+    { key:'staff', name:'教职工数', type:'整数', unit:'人', syn:['教职工','教师人数'], range:'按师生比 1:12–1:19', sec:'第3章 需求分析', src:'new' },
+  ],
+  'rep-research': [
+    { key:'research_m2', name:'科研用房面积', type:'数值', unit:'m²', syn:['科研用房','专职科研机构用房'], range:'> 0', sec:'第3章 需求分析', src:'new' },
+    { key:'transformer_kva', name:'变压器容量', type:'数值', unit:'kVA', syn:['变压器容量','增容'], range:'> 0', sec:'5.2.8 电气', src:'new' },
+  ],
+  'rep-edu-cy': [
+    { key:'seats', name:'学位数', type:'整数', unit:'个', syn:['学位数','新增学位'], range:'> 0', sec:'第3章 需求分析', src:'new' },
+    { key:'gym_m2', name:'体育场馆面积', type:'数值', unit:'m²', syn:['风雨操场','体育馆'], range:'> 0', sec:'5.2.3 建筑', src:'new' },
+  ],
+};
+
+const AI_TASKS = {
+  report: [
+    { id:'ner', name:'实体脱敏', desc:'识别单位、地块、道路等专名', model:'local_qwen_vl', vision:'off', tokens:1800, pages:'全部章节首段', prompt:
+'你是可研报告敏感专名识别专家。请从给定片段中找出需要脱敏的专有实体，按 6 类输出：\n建设单位、校区与中心、建筑单体、区县与地块、周边学校、道路名称。\n\n要求：\n1. 只识别本项目专有名称，不把“教学楼”等通用名词当作专名；\n2. 同一实体的不同写法合并为一条。\n\n报告片段：\n{{命中页原文}}' },
+    { id:'skeleton', name:'写作骨架提纯', desc:'提炼章节结构与论述维度', model:'local_qwen_vl', vision:'off', tokens:3200, pages:'按章节，每章 ≤ 2 段', prompt:
+'你是政府投资项目可研报告写作专家。请对给定章节做“写作骨架提纯”：\n\n1. 用占位符替换项目专有信息（如 [建设单位]、[用地面积]）；\n2. 提炼本章论述结构（先写什么、后写什么）；\n3. 提炼论述维度、必备表格与可复用表述。\n\n行业：{{行业}}\n章节原文：\n{{命中页原文}}' },
+    { id:'derive', name:'推导规则精炼', desc:'补全指标之间的计算关系', model:'local_qwen_vl', vision:'auto', tokens:1600, pages:'指标所在表格页', prompt:
+'你是工程造价与设计指标专家。请依据报告原文，补全每条推导规则的参数、适用条件和计算公式。\n\n要求：\n1. 只使用原文出现的数据，不编造；\n2. 公式变量必须来自“抽取字段”。\n\n抽取字段：{{字段清单}}\n报告原文：\n{{命中页原文}}' },
+  ],
+  standard: [
+    { id:'meta', name:'元信息核定', desc:'补全编号、日期、机构（支持封面识图）', model:'local_qwen_vl', vision:'auto', tokens:900, pages:'封面 + 前言 2 页', prompt:
+'你是工程建设标准档案审核专家。请根据文件名和前部页面（含扫描封面图），核定该文件档案信息。\n\n要求：\n1. 准确补全标准编号、发布/实施日期与发布机构；\n2. 无文号政策说明文件编号填“—”，但须给出发布机构。\n\n文件名：{{文档元信息}}\n前部原文：\n{{命中页原文}}' },
+    { id:'rules', name:'参数与条文精炼', desc:'抽取可执行参数、页码与出处', model:'local_qwen_vl', vision:'auto', tokens:4200, pages:'条文定位命中页 Top 8', prompt:
+'你是可研报告编写与合规校核专家。请基于定位到的条文/限值表页面，抽取可在可研中直接引用的参数。\n\n要求：\n1. 每条参数必须记录条文编号和所在页码；\n2. 区分强制性与推荐性条文，数值和单位分开。\n\n标准信息：{{文档元信息}}\n抽取字段：{{字段清单}}\n条文原文：\n{{命中页原文}}' },
+  ],
+};
+
+const VERSIONS = {
+  'rep-edu': [
+    { v:'草稿', draft:true, who:'tianqi', at:'今天 16:12', note:'新增 3 组写作骨架、改扩建残留检测、班级数区间调整', changes:['＋ 写作骨架 3 章','~ 班级数区间 18–72','＋ 改扩建残留规则'] },
+    { v:'v3', cur:true, who:'tianqi', at:'12-10 11:40', note:'增加教职工数指标，切换默认精炼模型至内网 Qwen3-VL', docs:3, changes:['＋ 教职工数','~ 默认模型 → Qwen3-VL-32B'] },
+    { v:'v2', who:'tianqi', at:'12-09 21:05', note:'补充学生数校验区间', docs:0, changes:['~ 学生数区间'] },
+    { v:'v1', who:'系统', at:'12-09 15:40', note:'由 pack-edu.yaml 自动导入', docs:0, changes:['初始导入'] },
+  ],
+};
+
+const EXTRACTORS = [
+  { id:'std-general', kind:'standard', name:'通用工程标准', ver:2, parent:null, docs:85, model:'local_qwen_vl', confirmRate:'91%',
+    scope:{ folders:['全部标准文件夹'], prefixes:['GB','GB/T','JGJ','CJJ','DB11','发改投资'], types:['标准规范','政策文件'] }, auto:true },
+  { id:'rep-gov', kind:'report', name:'政府投资可研 · 通用', ver:1, parent:null, docs:6, model:'local_qwen_vl', confirmRate:'84%',
+    scope:{ industries:['全部行业'], keywords:['可行性研究报告','可研'], spaces:['全部空间'] }, auto:true },
+  { id:'rep-edu', kind:'report', name:'教育设施', ver:3, draft:3, parent:'rep-gov', docs:3, model:'local_qwen_vl', confirmRate:'88%',
+    scope:{ industries:['教育设施'], keywords:['完全中学','九年一贯制','小学','幼儿园','教学班'], spaces:['全部空间'] }, auto:true },
+  { id:'rep-edu-cy', kind:'report', name:'朝阳学校项目定制', ver:1, parent:'rep-edu', project:'朝阳学校项目组', docs:1, model:'local_qwen_vl', confirmRate:'93%',
+    scope:{ industries:['教育设施'], keywords:['朝阳'], spaces:['朝阳学校项目组'] }, auto:true },
+  { id:'rep-research', kind:'report', name:'高校科研', ver:1, parent:'rep-gov', docs:2, model:'deepseek_chat', confirmRate:'82%',
+    scope:{ industries:['高校科研'], keywords:['高校','研究院','实验室','科研楼'], spaces:['全部空间'] }, auto:true },
+];
+
+const extById = id => EXTRACTORS.find(e => e.id === id);
+function chainOf(ext){ const c=[]; let e=ext; while(e){ c.unshift(e); e = e.parent ? extById(e.parent) : null; } return c; }
+const RULE_CACHE = {};
+function rulesOf(ext){
+  if (RULE_CACHE[ext.id]) return RULE_CACHE[ext.id];
+  const out = {};
+  RULE_GROUPS[ext.kind].filter(g => g.mode==='cards').forEach(g => {
+    out[g.id] = [];
+    chainOf(ext).forEach(e => {
+      ((OWN_RULES[e.id] || {})[g.id] || []).forEach(r => {
+        const copy = JSON.parse(JSON.stringify(r));
+        copy.src = (e.id === ext.id && ext.parent) ? (r.src || 'new') : 'inh';
+        copy.from = e.name;
+        out[g.id].push(copy);
+      });
+    });
+  });
+  if (ext.id === 'rep-edu' && out.outline) {
+    const o = out.outline.find(r => r.id === 'o4');
+    if (o) { o.vals.push('学生安置','现状树木'); o.src = 'ovr'; }
+  }
+  RULE_CACHE[ext.id] = out;
+  return out;
+}
+function fieldsOf(ext){
+  const res = [];
+  chainOf(ext).forEach(e => (OWN_FIELDS[e.id] || []).forEach(f => {
+    res.push(Object.assign({}, f, { src: e.id === ext.id && ext.parent ? f.src : 'inh', from:e.name }));
+  }));
+  if (ext.id === 'rep-edu') { const g = res.find(f => f.key === 'green_rate'); if (g) { g.range = '30% – 50%'; g.src = 'ovr'; } }
+  return res;
+}
+function skeletonsOf(ext){
+  const list = [];
+  chainOf(ext).forEach(e => (SKELETONS[e.id] || []).forEach(sk => list.push(Object.assign({}, sk, { src: e.id === ext.id ? sk.src : 'inh', from:e.name }))));
+  return list;
+}
+
+/* ============================================================
+ * State
+ * ============================================================ */
+const S = {
+  view: 'list',         // 'list' | 'detail' | 'standard-detail'
+  dirFilter: 'all',     // 'all' | 'standard' | 'report'
+  dirQuery: '',
+  extId: 'rep-edu',
+  tab: 'rules',
+  group: 'dirty',
+  openRule: null,
+  openField: null,
+  probe: '',
+  aiTask: null,
+  menu: false,
+  overlay: null,        // 'trial' | 'publish' | 'customize' | 'yaml' | 'pdf'
+  trialState: 'pick',
+  trialPick: new Set(['d1','d2']),
+  publishOpt: 'unconfirmed',
+  pdfPage: 37,
+  pdfClause: '6.8.3',
+  confirmedClauses: new Set(['公告','3.1.2','4.2.4','6.3.2']),
+  archiveOpen: true,
+  toast: '',
+};
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const I = {
+  chev:'<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 6 6 6-6 6"/></svg>',
+  back:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 6-6 6 6 6"/></svg>',
+  play:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 5v14l11-7z"/></svg>',
+  dots:'<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
+  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  branch:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-11 6"/></svg>',
+  code:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>',
+  dl:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  ul:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>',
+  pause:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
+  search:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#81858c" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  lock:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  ext:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  file:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  check:'<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><path d="m5 12 5 5 9-10"/></svg>',
+  refresh:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/></svg>',
+  swap:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>',
+  trash:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  sliders:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#f9fafb"/><circle cx="15" cy="17" r="2" fill="#f9fafb"/></svg>',
+};
+function srcTag(src, from){
+  if (src === 'new') return '<span class="src"><i class="i-new"></i>本级新增</span>';
+  if (src === 'ovr') return '<span class="src"><i class="i-ovr"></i>已覆盖</span>';
+  return `<span class="src" title="继承自 ${esc(from||'')}"><i class="i-inh"></i>继承</span>`;
+}
+function modelBadge(mid){
+  const m = MODELS[mid] || MODELS.local_qwen_vl;
+  return m.free
+    ? `<span class="badge b-teal" title="${esc(m.label)} · ${esc(m.endpoint)}">${esc(m.short)} · 免费</span>`
+    : `<span class="badge b-gray" title="${esc(m.label)}">${esc(m.short)}</span>`;
+}
+function toast(msg){ S.toast = msg; renderOverlay(); clearTimeout(window.__t); window.__t = setTimeout(() => { S.toast=''; renderOverlay(); }, 2200); }
+
+/* ============================================================
+ * Slim Left Tree (<= 8 rows ALWAYS)
+ * ============================================================ */
+function renderTree(){
+  const anyDraft = EXTRACTORS.some(e => e.draft);
+  const inExt = S.view === 'list' || S.view === 'detail';
+  const node = (opts) => `<div class="tn ${opts.active?'active':''}" style="padding-left:${8 + (opts.lv||0)*16}px" data-act="${opts.act||''}" data-arg="${opts.arg||''}">
+      ${opts.icon ? opts.icon : `<span class="chev ${opts.open?'open':''}">${opts.kids ? I.chev : ''}</span>`}
+      <span class="lbl">${esc(opts.label)}</span>
+      ${opts.dot ? '<span class="dot" title="有未发布的草稿"></span>' : ''}
+      ${opts.soon ? '<span class="soon">待上线</span>' : ''}
+      ${opts.lock ? `<span class="lock" title="仅管理员可见">${I.lock}</span>` : ''}
+      ${opts.num != null ? `<span class="num">${opts.num}</span>` : ''}
+    </div>`;
+  let h = '';
+  h += node({ label:'资产归档', kids:true, open:S.archiveOpen, act:'toggle-archive' });
+  if (S.archiveOpen) {
+    h += node({ label:'标准规范', lv:1, num:85, act:'std-detail', active:S.view==='standard-detail' });
+    h += node({ label:'历史报告', lv:1, num:6, act:'toast', arg:'右侧浏览个人 / 部门 / 项目空间报告' });
+    h += node({ label:'推导规则', lv:1, num:18, act:'toast', arg:'查看跨报告推导规则库' });
+  }
+  h += node({ label:'立项推演', kids:true, soon:true });
+  h += node({ label:'报告写作', kids:true, soon:true });
+  h += '<div class="tree-div"></div>';
+  // Single flat leaf entry — NEVER expands individual extractors in the left tree!
+  h += node({ label:'抽取器配置', icon:I.sliders, active:inExt, act:'go-list', lock:true, dot:anyDraft, num:EXTRACTORS.length });
+  document.getElementById('tree').innerHTML = h;
+}
+
+/* ============================================================
+ * View A: Extractor Directory Overview (replaces cluttered tree)
+ * ============================================================ */
+function renderDirectory(){
+  const q = S.dirQuery.trim().toLowerCase();
+  // Build inheritance-ordered flat rows
+  const ordered = [];
+  const walk = (parentId, depth) => {
+    EXTRACTORS.filter(e => (e.parent || null) === parentId).forEach(e => {
+      ordered.push({ ext:e, depth });
+      walk(e.id, depth + 1);
+    });
+  };
+  walk(null, 0);
+
+  const filtered = ordered.filter(({ ext }) => {
+    if (S.dirFilter !== 'all' && ext.kind !== S.dirFilter) return false;
+    if (q && !ext.name.toLowerCase().includes(q) && !(ext.project||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const cntStd = EXTRACTORS.filter(e => e.kind==='standard').length;
+  const cntRep = EXTRACTORS.filter(e => e.kind==='report').length;
+
+  document.getElementById('main').innerHTML = `
+    <div class="hdr">
+      <div class="hdr-row" style="margin-top:0">
+        <div>
+          <div class="hdr-title">抽取器配置 <span class="badge b-gray" style="font-weight:400">${I.lock} 仅管理员</span></div>
+          <div class="hdr-meta">
+            <span>上传文档按「项目空间指定 › 行业/文件夹匹配 › 通用默认」自动路由</span>
+            <span class="sep"></span>
+            <span>默认精炼模型：<b style="color:var(--teal);font-weight:500">内网 Qwen3-VL-32B（免费 · 支持识图）</b></span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-p" data-act="open-customize-from" data-arg="rep-gov">＋ 新建抽取器</button>
+        </div>
+      </div>
+      <div style="height:14px"></div>
+    </div>
+    <div class="body" style="padding-top:4px">
+      <div class="dir-bar">
+        <div class="seg">
+          <button class="seg-b ${S.dirFilter==='all'?'active':''}" data-act="dir-filter" data-arg="all">全部<span class="c">${EXTRACTORS.length}</span></button>
+          <button class="seg-b ${S.dirFilter==='standard'?'active':''}" data-act="dir-filter" data-arg="standard">标准规范<span class="c">${cntStd}</span></button>
+          <button class="seg-b ${S.dirFilter==='report'?'active':''}" data-act="dir-filter" data-arg="report">历史报告<span class="c">${cntRep}</span></button>
+        </div>
+        <label class="search-box">${I.search}<input id="dir-q" value="${esc(S.dirQuery)}" placeholder="搜索抽取器或项目空间…" /></label>
+      </div>
+
+      <div class="card" style="overflow:hidden">
+        <table class="t">
+          <colgroup><col style="width:31%"><col style="width:11%"><col style="width:15%"><col style="width:20%"><col style="width:9%"><col style="width:14%"></colgroup>
+          <thead><tr><th>抽取器（按继承层级）</th><th>文档类型</th><th>版本状态</th><th>默认精炼模型</th><th>已抽文档</th><th>操作</th></tr></thead>
+          <tbody>
+            ${filtered.map(({ ext, depth }) => `
+              <tr class="row-h row-click" data-act="ext" data-arg="${ext.id}">
+                <td>
+                  <div class="inh-indent" style="padding-left:${depth * 18}px">
+                    ${depth > 0 ? '<span class="inh-branch">└</span>' : ''}
+                    <span style="font-weight:500">${esc(ext.name)}</span>
+                    ${ext.project ? '<span class="badge b-violet">项目专用</span>' : ''}
+                    ${!ext.parent ? '<span class="badge b-gray">内置</span>' : ''}
+                  </div>
+                </td>
+                <td class="small muted">${ext.kind==='report' ? '历史报告' : '标准规范'}</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+                    <span class="badge b-green">v${ext.ver}</span>
+                    ${ext.draft ? `<span class="badge b-amber">草稿 · ${ext.draft}</span>` : ''}
+                  </div>
+                </td>
+                <td>${modelBadge(ext.model)}</td>
+                <td class="small" style="font-variant-numeric:tabular-nums">${ext.docs} 份</td>
+                <td>
+                  <div style="display:flex;gap:4px">
+                    <button class="link-btn" data-act="ext" data-arg="${ext.id}">配置</button>
+                    <button class="link-btn" data-act="open-customize-from" data-arg="${ext.id}">定制</button>
+                  </div>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+ * View B: Extractor Detail Editor (Clean Breadcrumb + No 3rd Sidebar)
+ * ============================================================ */
+function renderExtractor(){
+  const ext = extById(S.extId);
+  const chain = chainOf(ext);
+  const parent = ext.parent ? extById(ext.parent) : null;
+  const kindName = ext.kind === 'report' ? '历史报告' : '标准规范';
+  const rules = rulesOf(ext);
+  const fields = fieldsOf(ext);
+  const ruleTotal = Object.values(rules).reduce((a,l) => a + l.length, 0) + (ext.kind==='report' ? 4 + skeletonsOf(ext).length : 0);
+  const tabs = [
+    ['scope','适用范围'], ['fields','抽取字段', fields.length], ['rules','识别规则', ruleTotal],
+    ['ai','AI 精炼'], ['verify','校验与确认'], ['versions','版本记录'],
+  ];
+  const modTabs = ext.draft ? ['fields','rules'] : [];
+  const m = MODELS[ext.model] || MODELS.local_qwen_vl;
+
+  let body = '';
+  if (S.tab === 'scope') body = viewScope(ext, chain);
+  if (S.tab === 'fields') body = viewFields(ext, fields);
+  if (S.tab === 'rules') body = viewRules(ext, rules);
+  if (S.tab === 'ai') body = viewAI(ext, fields);
+  if (S.tab === 'verify') body = viewVerify(ext);
+  if (S.tab === 'versions') body = viewVersions(ext);
+
+  document.getElementById('main').innerHTML = `
+    <div class="hdr">
+      <div class="crumb"><a data-act="go-list">${I.back}抽取器配置</a><span>/</span><span>${kindName}</span><span>/</span><b>${esc(ext.name)}</b></div>
+      <div class="hdr-row">
+        <div style="min-width:0">
+          <div class="hdr-title">${esc(ext.name)}
+            <span class="badge b-green">已发布 v${ext.ver}</span>
+            ${ext.draft ? `<span class="badge b-amber">草稿 · ${ext.draft} 处改动</span>` : ''}
+            ${ext.project ? `<span class="badge b-violet">项目专用</span>` : ''}
+          </div>
+          <div class="hdr-meta">
+            ${parent ? `<span>基于 <a data-act="ext" data-arg="${parent.id}">${esc(parent.name)}</a> 定制</span><span class="sep"></span>` : '<span>内置抽取器</span><span class="sep"></span>'}
+            <span>已抽取 ${ext.docs} 份文档</span><span class="sep"></span>
+            <span>默认精炼：<b style="color:${m.free?'var(--teal)':'var(--text-secondary)'};font-weight:500">${esc(m.short)}${m.free?'（内网免费）':''}</b></span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-s" data-act="open" data-arg="trial">${I.play}试抽</button>
+          <button class="btn btn-p" data-act="open" data-arg="publish" ${ext.draft ? '' : 'disabled'}>发布${ext.draft ? ' v' + (ext.ver+1) : ''}</button>
+          <button class="btn btn-s btn-icon" data-act="menu" title="更多">${I.dots}</button>
+          ${S.menu ? `<div class="menu">
+            <button class="mi" data-act="open" data-arg="customize">${I.branch}基于此定制</button>
+            <button class="mi" data-act="open" data-arg="yaml">${I.code}源码编辑（YAML）</button>
+            <div class="m-sep"></div>
+            <button class="mi" data-act="toast" data-arg="已导出 ${esc(ext.name)}.yaml">${I.dl}导出配置</button>
+            <button class="mi" data-act="toast" data-arg="请选择要导入的 YAML 文件">${I.ul}导入配置</button>
+            ${ext.parent ? `<div class="m-sep"></div><button class="mi danger" data-act="toast" data-arg="已停用，相关文档回落到上级抽取器">${I.pause}停用</button>` : ''}
+          </div>` : ''}
+        </div>
+      </div>
+      <div class="tabs">
+        ${tabs.map(([k, l, c]) => `<button class="tab ${S.tab===k?'active':''}" data-act="tab" data-arg="${k}">${l}${c != null ? `<span class="c">${c}</span>` : ''}${modTabs.includes(k) ? '<span class="mod" title="草稿有改动"></span>' : ''}</button>`).join('')}
+      </div>
+    </div>
+    <div class="body">${body}</div>`;
+}
+
+/* ---------- Tab 1: 适用范围 ---------- */
+function viewScope(ext, chain){
+  const sc = ext.scope, isRep = ext.kind === 'report', m = MODELS[ext.model] || MODELS.local_qwen_vl;
+  const tagbox = (vals) => `<div class="tagbox">${vals.map(v => `<span class="chip">${esc(v)}<span class="x">×</span></span>`).join('')}<input class="chip-in" placeholder="输入后回车" /></div>`;
+  const routeSteps = isRep ? [
+    ['① 项目空间指定', ext.project ? ext.project : '未指定', !!ext.project],
+    ['② 行业匹配', ext.parent && !ext.project ? ext.name : (ext.project ? '教育设施' : '—'), !!ext.parent && !ext.project],
+    ['③ 通用默认', '政府投资可研 · 通用', !ext.parent],
+  ] : [
+    ['① 文件夹指定', '未指定', false], ['② 文号前缀匹配', '—', false], ['③ 通用默认', '通用工程标准', true],
+  ];
+  return `
+    <div class="kv">
+      <div><div class="k">已抽取文档</div><div class="v">${ext.docs}<small>份</small></div></div>
+      <div><div class="k">默认精炼模型</div><div class="v" style="font-size:14.5px;margin-top:5px">${esc(m.short)}<small>${m.free?'免费':'按量'}</small></div></div>
+      <div><div class="k">自动确认率</div><div class="v">${ext.confirmRate}</div></div>
+      <div><div class="k">当前版本</div><div class="v">v${ext.ver}<small>${ext.draft ? '有草稿' : '无草稿'}</small></div></div>
+    </div>
+    <div class="sec-t">命中条件 <span class="muted small" style="font-weight:400">上传的文件满足以下条件时自动路由到本抽取器</span></div>
+    <div class="card"><div class="card-b" style="display:flex;flex-direction:column;gap:12px">
+      ${isRep ? `
+        <div class="fl">适用空间${tagbox(sc.spaces)}</div>
+        <div class="fl">行业${tagbox(sc.industries)}</div>
+        <div class="fl">正文关键词（命中任一）${tagbox(sc.keywords)}</div>
+      ` : `
+        <div class="fl">文件夹${tagbox(sc.folders)}</div>
+        <div class="fl">文号前缀${tagbox(sc.prefixes)}</div>
+        <div class="fl">文档类型${tagbox(sc.types)}</div>
+      `}
+    </div></div>
+    <div class="sec-t">路由优先级 <span class="muted small" style="font-weight:400">同时命中多个抽取器时按顺序取第一项</span></div>
+    <div class="route">${routeSteps.map(([n,v,cur]) => `<div class="route-step ${cur?'cur':''}"><div class="n">${n}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
+    <div class="sec-t">继承关系</div>
+    <div class="card"><div class="card-b" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      ${chain.map((e,i) => `${i ? '<span class="muted">→</span>' : ''}<span class="chip ${e.id===ext.id ? '' : 'gray'}" style="height:26px;padding:0 10px;cursor:pointer" data-act="ext" data-arg="${e.id}">${esc(e.name)} v${e.ver}</span>`).join('')}
+      <span class="muted small" style="margin-left:auto">上级发布新版本后，本级未覆盖的配置自动跟随</span>
+    </div></div>`;
+}
+
+/* ---------- Tab 2: 抽取字段（单一数据源 + 行内编辑） ---------- */
+function viewFields(ext, fields){
+  return `
+    <div class="sec-t" style="margin-top:0">
+      <span>抽取字段 <span class="muted small" style="font-weight:400">单一数据源：同义词识别、校验区间与 AI 输出结构都以此表为准，点击行即可编辑</span></span>
+      <button class="btn btn-s btn-sm" data-act="toast" data-arg="已新增空白字段（演示）">＋ 新增字段</button>
+    </div>
+    <div class="card" style="overflow:hidden">
+      <table class="t">
+        <colgroup><col style="width:17%"><col style="width:9%"><col style="width:8%"><col style="width:28%"><col style="width:16%"><col style="width:13%"><col style="width:9%"></colgroup>
+        <thead><tr><th>字段</th><th>类型</th><th>单位</th><th>原文同义词（自动识别）</th><th>合理区间</th><th>写作章节</th><th>来源</th></tr></thead>
+        <tbody>
+          ${fields.map(f => {
+            const isOpen = S.openField === f.key;
+            return `<tr class="row-h row-click" data-act="toggle-field" data-arg="${f.key}">
+              <td><div style="font-weight:500">${esc(f.name)}</div><div class="mono">${esc(f.key)}</div></td>
+              <td>${esc(f.type)}</td>
+              <td>${esc(f.unit)}</td>
+              <td><div style="display:flex;flex-wrap:wrap;gap:4px">${f.syn.map(s => `<span class="chip gray">${esc(s)}</span>`).join('')}</div></td>
+              <td class="small">${esc(f.range)}</td>
+              <td class="small muted">${esc(f.sec)}</td>
+              <td>${srcTag(f.src, f.from)}</td>
+            </tr>
+            ${isOpen ? `<tr><td colspan="7" class="field-edit-td">
+              <div class="fe-grid">
+                <label class="fl">显示名称<input class="inp" value="${esc(f.name)}" /></label>
+                <label class="fl">单位<input class="inp" value="${esc(f.unit)}" /></label>
+                <label class="fl">合理区间<input class="inp" value="${esc(f.range)}" /></label>
+                <label class="fl">对应写作章节<input class="inp" value="${esc(f.sec)}" /></label>
+              </div>
+              <div class="fl" style="margin-top:10px">原文同义词（表头或正文命中任一即抽取为本字段）
+                <div class="tagbox">${f.syn.map(s => `<span class="chip">${esc(s)}<span class="x">×</span></span>`).join('')}<input class="chip-in" placeholder="输入同义词后回车" /></div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px">
+                <button class="btn btn-g btn-sm" data-act="close-field">取消</button>
+                <button class="btn btn-p btn-sm" data-act="save-field">保存到草稿</button>
+              </div>
+            </td></tr>` : ''}`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+/* ---------- Tab 3: 识别规则（横向分组胶囊，彻底取消第三列竖栏！） ---------- */
+function ruleSentence(r){
+  const shown = r.vals.slice(0, 4).map(v => `<span class="chip">${esc(v)}</span>`).join('');
+  const valsHtml = shown + (r.vals.length > 4 ? `<span class="more">等 ${r.vals.length} 个</span>` : '');
+  let h = `<span class="kw">如果</span><span class="fld">${esc(r.subj)}</span><span class="op">${esc(r.op)}</span>${valsHtml}`;
+  if (r.and) h += `<span class="kw">且</span><span class="fld">${esc(r.and.subj)}</span><span class="op">${esc(r.and.op)}</span>${r.and.vals.map(v => `<span class="chip">${esc(v)}</span>`).join('')}`;
+  h += `<span class="kw then">那么</span><span class="fld">${esc(r.act)}</span><span class="act">${esc(r.target)}</span>`;
+  return h;
+}
+function ruleMatches(r, text){
+  if (!text) return false;
+  if (r.op === '包含任一' || r.op === '等于') return r.vals.some(v => text.includes(v));
+  if (r.op === '匹配正则') { try { return new RegExp(r.vals[0]).test(text); } catch(e) { return false; } }
+  return false;
+}
+function ruleEditor(g, r){
+  const opt = (arr, cur) => arr.map(a => `<option ${a===cur?'selected':''}>${esc(a)}</option>`).join('');
+  const condRow = (lead, c, path) => `
+    <div class="cond-row">
+      <div class="lead">${lead}</div>
+      <select class="sel">${opt(g.subjects, c.subj)}</select>
+      <select class="sel">${opt(g.ops, c.op)}</select>
+      <div class="tagbox">${c.vals.map((v,i) => `<span class="chip">${esc(v)}<span class="x" data-act="rmval" data-arg="${path}:${i}">×</span></span>`).join('')}<input class="chip-in" data-act-enter="addval" data-arg="${path}" placeholder="输入后回车" /></div>
+      <button class="rm" title="删除条件" ${path==='main' ? 'style="visibility:hidden"' : ''} data-act="rmcond">${I.x}</button>
+    </div>`;
+  return `<div class="rule-edit">
+    ${condRow('如果', r, 'main')}
+    ${r.and ? condRow('且', r.and, 'and') : ''}
+    <div class="cond-row">
+      <div class="lead then">那么</div>
+      <select class="sel">${opt(g.actions, r.act)}</select>
+      <div style="grid-column:span 2"><input class="inp" style="width:100%" value="${esc(r.target)}" /></div>
+      <span></span>
+    </div>
+    <div class="rule-edit-foot">
+      <div style="display:flex;gap:6px;align-items:center">
+        ${r.and ? '' : '<button class="btn btn-g btn-sm" data-act="addcond">＋ 且条件</button>'}
+        <span class="muted small">${r.src==='inh' ? '修改继承规则将在本级生成覆盖，不影响上级' : '下拉项已按本规则组限定为可执行组合'}</span>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-g btn-sm" data-act="closerule">取消</button>
+        <button class="btn btn-p btn-sm" data-act="saverule">保存到草稿</button>
+      </div>
+    </div>
+  </div>`;
+}
+function viewRules(ext, rules){
+  const groups = RULE_GROUPS[ext.kind];
+  if (!groups.find(g => g.id === S.group)) S.group = groups[0].id;
+  const g = groups.find(x => x.id === S.group);
+
+  const countOf = (x) => x.mode==='colors' ? COLOR_SEMANTICS.length : (x.mode==='skeleton' ? skeletonsOf(ext).length : (rules[x.id]||[]).length);
+  const pills = `<div class="seg">${groups.map(x => `<button class="seg-b ${x.id===S.group?'active':''}" data-act="group" data-arg="${x.id}">${x.name}<span class="c">${countOf(x)}</span></button>`).join('')}</div>`;
+
+  // Mode 1: Fixed 4-Color Semantics Table
+  if (g.mode === 'colors') {
+    return `
+      <div class="re-bar">${pills}</div>
+      <div class="re-desc">${esc(g.desc)}</div>
+      <div class="card" style="overflow:hidden">
+        <table class="t">
+          <colgroup><col style="width:18%"><col style="width:24%"><col style="width:36%"><col style="width:12%"><col style="width:10%"></colgroup>
+          <thead><tr><th>Word 高亮颜色</th><th>归类来源角色</th><th>写作时处理方式</th><th>来源 / 命中</th><th>启用</th></tr></thead>
+          <tbody>${COLOR_SEMANTICS.map(c => `<tr class="row-h">
+            <td><span class="hl-swatch"><span class="hl-box" style="background:${c.sw}"></span>${esc(c.name)}</span></td>
+            <td><select class="sel" style="width:100%" data-change="color-role" data-arg="${c.key}">${COLOR_ROLES.map(r => `<option ${r===c.role?'selected':''}>${r}</option>`).join('')}</select></td>
+            <td class="small muted">${esc(c.usage)}</td>
+            <td><div style="display:flex;flex-direction:column;gap:2px">${srcTag(c.src, '政府投资通用')}<span class="small muted">${c.hits} 处</span></div></td>
+            <td><button class="switch ${c.on?'on':''}" data-act="toggle-color" data-arg="${c.key}"></button></td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+  }
+
+  // Mode 2: Structured Writing Skeleton Cards (structure / dimensions / tables)
+  if (g.mode === 'skeleton') {
+    const sks = skeletonsOf(ext);
+    const tagList = (arr) => `<div class="tagbox">${arr.map(v => `<span class="chip gray">${esc(v)}<span class="x">×</span></span>`).join('')}<input class="chip-in" placeholder="添加后回车" /></div>`;
+    return `
+      <div class="re-bar">${pills}<button class="btn btn-s btn-sm" data-act="toast" data-arg="已添加章节骨架卡片（演示）">＋ 添加章节骨架</button></div>
+      <div class="re-desc">${esc(g.desc)}</div>
+      <div class="rules">
+        ${sks.length ? sks.map(sk => `<div class="skel-card">
+          <div class="skel-head">
+            <div style="font-weight:600;font-size:13.5px">${esc(sk.sec)}</div>
+            <div style="display:flex;align-items:center;gap:10px">${srcTag(sk.src, sk.from)}<button class="btn btn-g btn-sm" data-act="toast" data-arg="已保存到草稿">保存</button></div>
+          </div>
+          <div class="skel-grid">
+            <div class="skel-col"><div class="skel-lbl">写作结构（按顺序）</div>${tagList(sk.structure)}</div>
+            <div class="skel-col"><div class="skel-lbl">论述维度</div>${tagList(sk.dimensions)}</div>
+            <div class="skel-col"><div class="skel-lbl">必备表格</div>${tagList(sk.tables)}</div>
+          </div>
+        </div>`).join('') : `<div class="card"><div class="card-b" style="text-align:center;color:var(--text-tertiary);padding:36px">当前通用层未配置专属写作骨架，点击右上角添加</div></div>`}
+      </div>`;
+  }
+
+  // Mode 3: Constrained If/Then Rule Cards (full width!)
+  const list = rules[S.group] || [];
+  const hits = list.filter(r => r.on && ruleMatches(r, S.probe));
+  const probePH = {
+    outline:'试一试：输入标题，如“项目选址及建设条件”',
+    dirty:'试一试：输入原文或表题，如“原有建筑利用”',
+    clause:'试一试：输入条文，如“严禁在…”',
+    chapter:'试一试：输入参数名，如“抗震设防烈度”',
+    role:'试一试：输入文号，如“GB 50352-2019”',
+  }[S.group] || '试一试：输入一段原文测试命中';
+  return `
+    <div class="re-bar">
+      ${pills}
+      <label class="probe">${I.search}<input id="probe" value="${esc(S.probe)}" placeholder="${esc(probePH)}" />
+        ${S.probe ? `<span class="res">${hits.length ? `命中 ${hits.length} 条` : '未命中'}</span>` : ''}
+      </label>
+    </div>
+    <div class="re-desc">${esc(g.desc)}</div>
+    <div class="rules">
+      ${list.map(r => {
+        const isHit = hits.includes(r), open = S.openRule === r.id;
+        return `<div class="rule ${isHit?'hit':''} ${r.on?'':'off'} ${open?'open':''}">
+          <div class="rule-line" data-act="rule" data-arg="${r.id}">
+            <div class="rule-sent">${ruleSentence(r)}</div>
+            <div class="rule-side">
+              ${srcTag(r.src, r.from)}
+              <span class="rule-hits">${r.hits} 次命中</span>
+              <button class="switch ${r.on?'on':''}" data-act="toggle-rule" data-arg="${r.id}"></button>
+            </div>
+          </div>
+          ${open ? ruleEditor(g, r) : ''}
+        </div>`;
+      }).join('')}
+      <button class="add-rule" data-act="addrule">＋ 新增规则</button>
+    </div>`;
+}
+
+/* ---------- Tab 4: AI 精炼（默认内网免费 Qwen3-VL-32B + 按步切换） ---------- */
+function viewAI(ext, fields){
+  const tasks = AI_TASKS[ext.kind];
+  if (!tasks.find(t => t.id === S.aiTask)) S.aiTask = tasks[0].id;
+  const t = tasks.find(x => x.id === S.aiTask);
+  const m = MODELS[t.model] || MODELS.local_qwen_vl;
+  const schema = '{\n' + fields.slice(0, 6).map(f => `  "${f.key}": { "value": ${f.type==='文本'||f.type==='日期'?'"string"':'number'}, "unit": "${f.unit}", "source_page": number, "confidence": 0-1 }`).join(',\n') + (fields.length > 6 ? `,\n  … 共 ${fields.length} 个字段` : '') + '\n}';
+  return `
+    <div class="card" style="margin-bottom:16px"><div class="card-b ai-top-card">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="switch on" data-act="toast" data-arg="已切换自动精炼开关（演示）"></button>
+        <div>
+          <div style="font-weight:600">上传后自动 AI 精炼</div>
+          <div class="muted small">同一文件同一版本自动缓存去重；走内网免费模型不限批量，走外部 DeepSeek 且单次 > 5 份时弹窗确认</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="badge b-teal">内网 Qwen3-VL-32B 已连通 · 64K</span>
+        <div class="fl" style="flex-direction:row;align-items:center;gap:6px">单份上限<input class="inp" style="width:76px;text-align:right" value="16000" /><span class="muted">tokens</span></div>
+      </div>
+    </div></div>
+
+    <div class="ai-grid">
+      <div>
+        <div class="muted small" style="padding:0 4px 8px">精炼步骤（按顺序执行）</div>
+        ${tasks.map((x,i) => {
+          const xm = MODELS[x.model] || MODELS.local_qwen_vl;
+          return `<div class="ai-task ${x.id===t.id?'active':''}" data-act="aitask" data-arg="${x.id}">
+            <span class="ai-step">${i+1}</span>
+            <div style="flex:1;min-width:0">
+              <div class="nm">${esc(x.name)}</div>
+              <div class="ds">${esc(xm.short)}${xm.free?' · 免费':''}</div>
+            </div>
+            <button class="switch on" data-act="toast" data-arg="已切换该步骤开关"></button>
+          </div>`;
+        }).join('')}
+      </div>
+      <div>
+        <div class="form-row-3" style="margin-bottom:12px">
+          <label class="fl">执行模型
+            <select class="sel" data-change="step-model" data-arg="${t.id}">
+              ${Object.values(MODELS).map(mo => `<option value="${mo.id}" ${mo.id===t.model?'selected':''}>${esc(mo.short)}（${mo.free?'内网免费·识图':'外部按量'}）</option>`).join('')}
+            </select>
+          </label>
+          <label class="fl">多模态识图（扫描件/复杂表）
+            <select class="sel" ${m.vision?'':'disabled'}>
+              ${m.vision
+                ? `<option ${t.vision==='auto'?'selected':''}>扫描件自动识图（推荐）</option><option ${t.vision==='always'?'selected':''}>强制逐页识图</option><option ${t.vision==='off'?'selected':''}>仅纯文本</option>`
+                : `<option>当前模型不支持识图</option>`}
+            </select>
+          </label>
+          <label class="fl">送入原文范围
+            <select class="sel"><option>${esc(t.pages)}</option><option>全文（限 64K 内）</option></select>
+          </label>
+        </div>
+        <div class="prompt">
+          <div class="prompt-bar">
+            <div class="vars"><span class="muted small" style="margin-right:2px">插入变量</span>
+              ${['字段清单','文档元信息','命中页原文','行业'].map(v => `<button class="var" data-act="insvar" data-arg="${v}">{{${v}}}</button>`).join('')}
+            </div>
+            <span class="muted small">${m.free ? '<span style="color:var(--teal)">内网零外部费用</span>' : '按外部 API 计费'}</span>
+          </div>
+          <textarea id="prompt">${esc(t.prompt)}</textarea>
+        </div>
+        <details class="schema">
+          <summary><span>输出 JSON 结构 · 由「抽取字段」自动生成，无需在提示词中手写</span><span class="muted">展开</span></summary>
+          <pre>${esc(schema)}</pre>
+        </details>
+      </div>
+    </div>`;
+}
+
+/* ---------- Tab 5 & 6 ---------- */
+function viewVerify(ext){
+  const isRep = ext.kind === 'report';
+  const autos = isRep
+    ? [['规则抽取与 AI 结果一致', true], ['数值落在字段合理区间内', true], ['与同行业历史报告偏差 ≤ 30%', true], ['来源段落为灰色高亮（可复用）', false]]
+    : [['标准编号格式可核验', true], ['规则抽取与 AI 结果一致', true], ['参数带条文编号与所在页码', true], ['被替代标准已在库中', false]];
+  return `
+    <div class="sec-t" style="margin-top:0">自动确认 <span class="muted small" style="font-weight:400">满足全部勾选条件的结果直接生效，其余进入“待确认”</span></div>
+    <div class="card"><div class="card-b" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px">
+      ${autos.map(([l,on]) => `<label style="display:flex;align-items:center;gap:10px;cursor:pointer"><button class="switch ${on?'on':''}" data-act="toast" data-arg="已更新（演示）"></button><span>${l}</span></label>`).join('')}
+    </div></div>
+    <div class="sec-t">重新抽取时</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="opt on"><span class="radio"></span><div><div class="t">保留人工确认过的结果（推荐）</div><div class="d">新结果不同则标记“新版本有差异”，由人审核后决定是否采用</div></div></div>
+      <div class="opt"><span class="radio"></span><div><div class="t">全部以新版本为准</div><div class="d">人工确认过的结果也会被覆盖，仅建议重大修正时使用</div></div></div>
+    </div>
+    <div class="sec-t">异常处理</div>
+    <div class="card" style="overflow:hidden"><table class="t"><colgroup><col style="width:32%"><col style="width:68%"></colgroup><tbody>
+      <tr><td>扫描件 / 纯图片 PDF</td><td><select class="sel"><option>自动调用内网 Qwen3-VL 原生识图精炼（推荐）</option><option>跳过 AI，标记“需人工补录”</option></select></td></tr>
+      <tr><td>AI 精炼失败</td><td><select class="sel"><option>自动重试 2 次，仍失败则保留规则结果</option><option>不重试</option></select></td></tr>
+      <tr><td>付费模型大批量上传</td><td><select class="sel"><option>单次超过 5 份时先 0 token 入库，再弹窗确认启动精炼</option><option>直接全部执行</option></select></td></tr>
+    </tbody></table></div>`;
+}
+function viewVersions(ext){
+  const list = VERSIONS[ext.id] || [{ v:'v'+ext.ver, cur:true, who:'系统', at:'12-09 15:40', note:'内置规则导入', docs:ext.docs, changes:['初始导入'] }];
+  return `<div class="tl">${list.map(x => `<div class="tl-i ${x.cur?'cur':''} ${x.draft?'draft':''}">
+    <div class="tl-h">${x.v}${x.cur?'<span class="badge b-green">线上使用中</span>':''}${x.draft?'<span class="badge b-amber">未发布</span>':''}
+      <div class="tl-ops">${x.draft?'<button class="btn btn-g btn-sm" data-act="open" data-arg="trial">试抽</button><button class="btn btn-g btn-sm" data-act="toast" data-arg="已放弃草稿">放弃草稿</button>':(!x.cur?'<button class="btn btn-g btn-sm" data-act="toast" data-arg="已打开版本对比">对比</button><button class="btn btn-g btn-sm" data-act="toast" data-arg="已回滚并生成新版本">回滚到此版本</button>':'')}</div>
+    </div>
+    <div class="tl-m">${esc(x.who)} · ${esc(x.at)} · ${esc(x.note)}${x.docs!=null?` · ${x.docs} 份文档使用此版本`:''}</div>
+    <div class="tl-c">${x.changes.map(c => `<span class="chip gray">${esc(c)}</span>`).join('')}</div>
+  </div>`).join('')}</div>`;
+}
+
+/* ============================================================
+ * View C: Standard Detail + Honest Native PDF Jump-to-Page Preview
+ * ============================================================ */
+const STD_PARAMS = [
+  { k:'废止旧版', v:'本标准实施后，原 GB 50352-2005 同时废止', sec:['—'], page:2, clause:'公告' },
+  { k:'建筑高度分类', v:'建筑高度 > 27m 的住宅、> 24m 的非单层公共建筑为高层民用建筑', sec:['5.2.3 建筑'], page:9, clause:'3.1.2' },
+  { k:'基地机动车出入口', v:'距大中城市主干道交叉口 ≥ 70m', sec:['5.2.2 总平面'], page:24, clause:'4.2.4' },
+  { k:'楼梯梯段净宽', v:'供日常主要交通用的楼梯梯段净宽 ≥ 1.1m（每股人流 0.55m+0~0.15m）', sec:['5.2.3 建筑'], page:37, clause:'6.8.3' },
+  { k:'室内净高', v:'教学用房室内净高按专项标准执行，不低于 2.4m', sec:['5.2.3 建筑','第3章 需求分析'], page:33, clause:'6.3.2' },
+];
+function renderStandardDetail(){
+  document.getElementById('main').innerHTML = `
+    <div class="hdr">
+      <div class="crumb"><a data-act="go-list" style="color:var(--text-tertiary)">标准规范</a><span>/</span><span>02 建筑工程类</span><span>/</span><b>民用建筑设计统一标准</b></div>
+      <div class="hdr-row">
+        <div style="min-width:0">
+          <div class="hdr-title">民用建筑设计统一标准 <span class="badge b-green">现行有效</span><span class="badge b-blue">程序与大纲</span></div>
+          <div class="hdr-meta"><span>GB 50352-2019</span><span class="sep"></span><span>建筑 · 全国</span><span class="sep"></span><span>由 <a data-act="ext" data-arg="std-general">通用工程标准 v2</a> 抽取</span></div>
+        </div>
+        <div class="actions">
+          <span class="ai-pill" title="上传后由内网 Qwen3-VL-32B 自动精炼，用时 19 秒，0 外部费用">✓ AI 已精炼 · Qwen3-VL</span>
+          <button class="btn btn-s" data-act="open-pdf" data-page="1" data-clause="">${I.file}原文预览</button>
+          <button class="btn btn-s">编辑</button>
+          <button class="btn btn-s btn-icon" data-act="menu">${I.dots}</button>
+          ${S.menu ? `<div class="menu">
+            <button class="mi" data-act="toast" data-arg="已加入后台精炼队列（内网 Qwen3-VL）">${I.refresh}重新抽取</button>
+            <button class="mi" data-act="toast" data-arg="请选择其他标准抽取器">${I.swap}改用其他抽取器</button>
+            <button class="mi" data-act="toast" data-arg="开始下载原件">${I.dl}下载原件</button>
+            <div class="m-sep"></div>
+            <button class="mi danger" data-act="toast" data-arg="已删除（演示）">${I.trash}删除</button>
+          </div>` : ''}
+        </div>
+      </div>
+      <div style="height:14px"></div>
+    </div>
+    <div class="body" style="padding-top:4px">
+      <div class="notice">替代关系：本标准实施后同时废止旧版 GB 50352-2005（旧版已在库中，状态已自动改为“已废止”）</div>
+      <div style="height:14px"></div>
+      <div class="meta-grid">
+        <div><div class="k">发布机构</div><div class="v">中华人民共和国住房和城乡建设部</div></div>
+        <div><div class="k">发布日期</div><div class="v">2019-03-13</div></div>
+        <div><div class="k">实施日期</div><div class="v">2019-10-01</div></div>
+        <div><div class="k">角色 / 专业</div><div class="v">程序与大纲 · 建筑</div></div>
+        <div><div class="k">适用可研章节</div><div class="v">5.2.2 总平面 · 5.2.3 建筑 · 5.2.9 室外工程</div></div>
+        <div><div class="k">原件</div><div class="v"><span class="page-link" data-act="open-pdf" data-page="1" data-clause="">民用建筑设计统一标准.pdf · 86 页 ${I.ext}</span></div></div>
+      </div>
+      <div class="sec-t" style="margin-top:22px">可执行参数 <span class="muted small" style="font-weight:400">点击出处在右侧打开原始 PDF 并直跳对应页核对</span></div>
+      <div class="card" style="overflow:hidden">
+        <table class="t">
+          <colgroup><col style="width:17%"><col style="width:41%"><col style="width:17%"><col style="width:14%"><col style="width:11%"></colgroup>
+          <thead><tr><th>参数</th><th>内容</th><th>适用章节</th><th>出处</th><th>状态</th></tr></thead>
+          <tbody>${STD_PARAMS.map(p => {
+            const ok = S.confirmedClauses.has(p.clause);
+            return `<tr class="row-h">
+              <td style="font-weight:500">${esc(p.k)}</td>
+              <td class="small">${esc(p.v)}</td>
+              <td><div style="display:flex;flex-wrap:wrap;gap:4px">${p.sec.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div></td>
+              <td><span class="page-link" data-act="open-pdf" data-page="${p.page}" data-clause="${esc(p.clause)}">${/^\d/.test(p.clause) ? `第 ${esc(p.clause)} 条` : esc(p.clause)} · P${p.page}</span></td>
+              <td>${ok ? '<span class="badge b-green">已生效</span>' : '<span class="badge b-amber">待确认</span>'}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+ * Overlays (Trial / Publish / Customize / YAML / Native PDF)
+ * ============================================================ */
+const SAMPLE_DOCS = [
+  { id:'d1', name:'将台乡学校可行性研究报告.docx', meta:'教育设施 · 24 班 · v3 抽取' },
+  { id:'d2', name:'朝阳实验小学可行性研究报告.docx', meta:'教育设施 · 12 班 · v3 抽取' },
+  { id:'d3', name:'朝阳外国语学校可行性研究报告.docx', meta:'教育设施 · 36 班 · v3 抽取' },
+];
+const DIFF = [
+  { kind:'新增', obj:'写作骨架 · 5.2.2 总平面', cur:'—', nxt:'5 段结构 · 2 张必备表' },
+  { kind:'新增', obj:'写作骨架 · 5.2.4 结构', cur:'—', nxt:'5 段结构 · 2 张必备表' },
+  { kind:'变化', obj:'章节识别 · “学生安置”', cur:'未归类', nxt:'第4章 项目选址与要素保障' },
+  { kind:'变化', obj:'绿地率 · 将台乡', cur:'35%（已生效）', nxt:'35%（区间收紧后仍通过）' },
+  { kind:'新增', obj:'残留检测 · 朝阳实验小学', cur:'—', nxt:'“拆除建筑一览表”疑似改扩建残留' },
+  { kind:'丢失', obj:'字段 · 班级数 · 朝阳实验小学', cur:'12 班', nxt:'—（合理区间下限误设为 18，需修正）' },
+];
+
+function renderOverlay(){
+  const ov = document.getElementById('overlay');
+  const ext = extById(S.extId);
+  const m = MODELS[ext.model] || MODELS.local_qwen_vl;
+  let h = '';
+  if (S.overlay === 'trial') {
+    const pickList = SAMPLE_DOCS.map(d => `<div class="doc-pick ${S.trialPick.has(d.id)?'on':''}" data-act="pick" data-arg="${d.id}">
+        <span class="cbx">${S.trialPick.has(d.id) ? I.check : ''}</span>
+        <div style="flex:1;min-width:0"><div style="font-weight:500">${esc(d.name)}</div><div class="muted small">${esc(d.meta)}</div></div></div>`).join('');
+    let content = '';
+    if (S.trialState === 'pick') {
+      content = `<div class="muted small" style="margin-bottom:10px">选 1–3 份已归档文档，用草稿跑一遍并与线上 v${ext.ver} 对比。试抽结果不会写入正式库。</div>${pickList}`;
+    } else if (S.trialState === 'running') {
+      content = `<div style="padding:40px 0 0;text-align:center"><div style="font-weight:600">正在用草稿试抽 ${S.trialPick.size} 份文档…</div>
+        <div class="prog"><i id="prog"></i></div><div class="muted small" id="prog-t">规则抽取</div></div>`;
+    } else {
+      const cnt = k => DIFF.filter(d => d.kind===k).length;
+      content = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="badge b-green">试抽完成</span><span class="muted small">${S.trialPick.size} 份文档 · 用时 22 秒 · ${esc(m.short)}${m.free?'（0 外部费用）':'（12.8k tokens）'}</span></div>
+        <div class="diff-sum">
+          <div class="s"><div class="n" style="color:var(--blue)">${cnt('新增')}</div><div class="l">新增</div></div>
+          <div class="s"><div class="n" style="color:var(--amber)">${cnt('变化')}</div><div class="l">变化</div></div>
+          <div class="s"><div class="n" style="color:var(--red)">${cnt('丢失')}</div><div class="l">丢失</div></div>
+        </div>
+        <div class="card" style="overflow:hidden"><table class="t">
+          <colgroup><col style="width:12%"><col style="width:32%"><col style="width:23%"><col style="width:33%"></colgroup>
+          <thead><tr><th></th><th>对象</th><th>线上 v${ext.ver}</th><th>草稿</th></tr></thead>
+          <tbody>${DIFF.map(d => `<tr>
+            <td><span class="badge ${d.kind==='新增'?'b-blue':d.kind==='变化'?'b-amber':'b-red'}">${d.kind}</span></td>
+            <td class="small" style="font-weight:500">${esc(d.obj)}</td>
+            <td class="small ${d.kind==='丢失'?'':'muted'}">${d.kind==='变化' ? `<span class="del">${esc(d.cur)}</span>` : esc(d.cur)}</td>
+            <td class="small">${esc(d.nxt)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+        <div class="notice" style="margin-top:12px;background:var(--red-bg);color:var(--red)">发现 1 项结果丢失：班级数区间下限 18 排除了 12 班学校，建议在「抽取字段」改回 6 后再发布。</div>`;
+    }
+    h += `<div class="mask" data-act="close"></div><div class="drawer">
+      <div class="dw-h"><div class="dw-t">试抽 · ${esc(ext.name)} 草稿</div><button class="x-btn" data-act="close">${I.x}</button></div>
+      <div class="dw-b">${content}</div>
+      <div class="dw-f">
+        <span class="muted small">${S.trialState==='pick' ? (m.free ? '使用内网 Qwen3-VL · 0 外部费用' : `预计 ≈ ${(S.trialPick.size*6.4).toFixed(1)}k tokens`) : ''}</span>
+        <div style="display:flex;gap:8px">
+          ${S.trialState==='done' ? `<button class="btn btn-s" data-act="trial-again">重新试抽</button><button class="btn btn-p" data-act="open" data-arg="publish">去发布</button>` :
+            `<button class="btn btn-s" data-act="close">取消</button><button class="btn btn-p" data-act="trial-run" ${S.trialPick.size && S.trialState==='pick' ? '' : 'disabled'}>${I.play}开始试抽</button>`}
+        </div>
+      </div></div>`;
+  }
+  if (S.overlay === 'publish') {
+    const costLbl = m.free ? '内网免费' : `≈ ${(ext.docs*6.4).toFixed(1)}k tokens`;
+    const opts = [
+      ['unconfirmed','只重抽未确认的结果','人工确认过的保留；新结果不同的标记“新版本有差异”', m.free ? '内网免费' : `≈ ${(ext.docs*3.1).toFixed(1)}k`],
+      ['all','全部重新抽取', `${ext.docs} 份文档全部按新版本重抽`, costLbl],
+      ['none','暂不重抽','仅对之后上传的文件生效，旧文档可随时手动重抽', '不消耗'],
+    ];
+    h += `<div class="modal-wrap"><div class="mask" data-act="close"></div><div class="modal">
+      <div class="md-h">发布 ${esc(ext.name)} v${ext.ver+1}</div>
+      <div class="md-sub">发布后立即生效${EXTRACTORS.some(e => e.parent===ext.id) ? '；基于它定制的子抽取器会自动继承未覆盖的改动' : ''}</div>
+      <div class="md-b">
+        <label class="fl">版本说明<input class="inp" value="新增 3 章写作骨架、改扩建残留检测、修正班级数区间" /></label>
+        <div class="fl">已有 ${ext.docs} 份文档使用 v${ext.ver} 抽取
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px">
+            ${opts.map(([k,t,d,c]) => `<div class="opt ${S.publishOpt===k?'on':''}" data-act="popt" data-arg="${k}"><span class="radio"></span><div style="flex:1"><div class="t">${t}${k==='unconfirmed' ? ' <span class="badge b-gray" style="margin-left:4px">推荐</span>' : ''}</div><div class="d">${d}</div></div><span class="muted small" style="white-space:nowrap">${c}</span></div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="md-f"><button class="btn btn-s" data-act="close">取消</button><button class="btn btn-p" data-act="do-publish">发布</button></div>
+    </div></div>`;
+  }
+  if (S.overlay === 'customize') {
+    h += `<div class="modal-wrap"><div class="mask" data-act="close"></div><div class="modal">
+      <div class="md-h">基于「${esc(ext.name)}」定制</div>
+      <div class="md-sub">默认继承全部字段、规则与提示词，只需修改本行业或本项目的差异部分</div>
+      <div class="md-b">
+        <label class="fl">名称<input class="inp" id="cz-name" placeholder="如：奶西地块学校项目定制" /></label>
+        <label class="fl">适用范围<select class="sel"><option>指定项目空间</option><option>指定行业</option><option>指定部门空间</option></select></label>
+        <label class="fl">项目空间<select class="sel"><option>朝阳学校项目组</option><option>高校科研项目组</option></select></label>
+        <div class="fl">与上级的关系
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px">
+            <div class="opt on"><span class="radio"></span><div><div class="t">继承（推荐）</div><div class="d">上级发布新版本时，本级未覆盖的配置自动跟随</div></div></div>
+            <div class="opt"><span class="radio"></span><div><div class="t">复制为独立抽取器</div><div class="d">完全拷贝后独立维护</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="md-f"><button class="btn btn-s" data-act="close">取消</button><button class="btn btn-p" data-act="do-customize">创建</button></div>
+    </div></div>`;
+  }
+  if (S.overlay === 'yaml') {
+    h += `<div class="mask" data-act="close"></div><div class="drawer wide">
+      <div class="dw-h"><div><div class="dw-t">源码编辑（YAML）· ${esc(ext.name)}</div><div class="muted small">保存前自动校验 Schema，与可视化字段/规则引擎双向同步（仅含本级差异）</div></div><button class="x-btn" data-act="close">${I.x}</button></div>
+      <div class="dw-b" style="display:flex"><textarea class="yaml" spellcheck="false">${esc(toYaml(ext))}</textarea></div>
+      <div class="dw-f"><span class="muted small" style="color:var(--green)">✓ Schema 校验通过 · 英文标准键名存储</span><div style="display:flex;gap:8px"><button class="btn btn-s" data-act="close">取消</button><button class="btn btn-p" data-act="yaml-save">保存到草稿</button></div></div>
+    </div>`;
+  }
+  if (S.overlay === 'pdf') h += renderPdf();
+  if (S.toast) h += `<div class="toast">${esc(S.toast)}</div>`;
+  ov.innerHTML = h;
+}
+
+function toYaml(ext){
+  const own = OWN_RULES[ext.id] || {};
+  const fields = OWN_FIELDS[ext.id] || [];
+  const sks = SKELETONS[ext.id] || [];
+  const lines = [
+    `id: ${ext.id}`, `name: "${ext.name}"`, `kind: ${ext.kind==='report'?'history_report':'standard'}`,
+  ];
+  if (ext.parent) lines.push(`extends: ${ext.parent}`);
+  lines.push('', 'scope:');
+  Object.entries(ext.scope).forEach(([k,v]) => lines.push(`  ${k}: [${v.map(x => `"${x}"`).join(', ')}]`));
+  lines.push('', 'fields:   # 单一数据源（同义词、区间、写作章节）');
+  fields.forEach(f => { lines.push(`  - key: ${f.key}`, `    name: "${f.name}"`, `    unit: "${f.unit}"`, `    synonyms: [${f.syn.map(s => `"${s}"`).join(', ')}]`, `    range: "${f.range}"`, `    section: "${f.sec}"`); });
+  lines.push('', 'rules:');
+  Object.entries(own).forEach(([g, list]) => {
+    if (!list.length) return;
+    lines.push(`  ${g}:`);
+    list.forEach(r => {
+      lines.push(`    - id: ${r.id}`, `      when: [{ subject: "${r.subj}", op: "${r.op}", values: [${r.vals.map(v => `"${v}"`).join(', ')}] }]`);
+      if (r.and) lines.push(`      and:  [{ subject: "${r.and.subj}", op: "${r.and.op}", values: [${r.and.vals.map(v => `"${v}"`).join(', ')}] }]`);
+      lines.push(`      then: { action: "${r.act}", target: "${r.target}" }`);
+    });
+  });
+  if (sks.length) {
+    lines.push('  skeletons:');
+    sks.forEach(sk => lines.push(`    - section: "${sk.sec}"`, `      structure: [${sk.structure.slice(0,3).map(x=>`"${x}"`).join(', ')}]`, `      tables: [${sk.tables.map(x=>`"${x}"`).join(', ')}]`));
+  }
+  lines.push('', 'ai:', '  auto_refine: true', '  default_model: local_qwen_vl   # http://10.5.114.16:16666/v1', '  paid_batch_confirm_over: 5', '  max_tokens_per_doc: 16000');
+  return lines.join('\n');
+}
+
+function renderPdf(){
+  const p = S.pdfPage;
+  const param = STD_PARAMS.find(x => x.clause === S.pdfClause);
+  const confirmed = param && S.confirmedClauses.has(param.clause);
+  const pages = {
+    1: `<div style="text-align:center;padding-top:110px;text-indent:0"><div style="font-size:12px;letter-spacing:.3em;color:#555">中华人民共和国国家标准</div><div style="font-size:24px;font-weight:700;margin:26px 0 8px;font-family:'Heiti SC','PingFang SC',sans-serif">民用建筑设计统一标准</div><div style="font-size:12px;color:#555">Uniform standard for design of civil buildings</div><div style="margin-top:22px;font-size:14px">GB 50352-2019</div><div style="margin-top:170px;font-size:12px;color:#444">2019-03-13 发布　　　　2019-10-01 实施</div><div style="margin-top:22px;font-size:13px">中华人民共和国住房和城乡建设部　发布</div></div>`,
+    37: `<h4>6.8 楼梯</h4>
+      <p class="cl"><b>6.8.1</b>楼梯的数量、位置、梯段净宽和楼梯间形式应满足使用方便和安全疏散的要求。</p>
+      <p class="cl"><b>6.8.2</b>当一侧有扶手时，梯段净宽应为墙体装饰面至扶手中心线的水平距离；当双侧有扶手时，梯段净宽应为两侧扶手中心线之间的水平距离。</p>
+      <p class="cl"><b>6.8.3</b>梯段净宽除应符合现行国家标准《建筑设计防火规范》GB 50016 及国家现行相关专用建筑设计标准的规定外，供日常主要交通用的楼梯的梯段净宽应根据建筑物使用特征，按每股人流宽度为 0.55m+(0~0.15)m 的人流股数确定，并不应少于两股人流。</p>
+      <p class="cl"><b>6.8.4</b>当梯段改变方向时，扶手转向端处的平台最小宽度不应小于梯段净宽，并不得小于 1.20m。</p>
+      <p class="cl"><b>6.8.5</b>每个梯段的踏步级数不应少于 3 级，且不应超过 18 级。</p>
+      <div class="tcap">表 6.8.10　楼梯踏步最小宽度和最大高度（m）</div>
+      <table><tr><th>楼梯类别</th><th>最小宽度</th><th>最大高度</th></tr>
+        <tr><td>住宅公共楼梯</td><td>0.260</td><td>0.175</td></tr>
+        <tr><td>小学宿舍楼梯</td><td>0.260</td><td>0.150</td></tr>
+        <tr><td>中小学校、幼儿园</td><td>0.280</td><td>0.150</td></tr>
+        <tr><td>其他建筑楼梯</td><td>0.260</td><td>0.170</td></tr></table>`,
+  };
+  const content = pages[p] || `<h4>第 ${p} 页</h4><p>（生产环境此处为浏览器原生 PDF 阅读器，通过 /api/feasi/file?kind=standard&amp;id=...#page=${p} 直接定位到第 ${p} 页，支持 HTTP Range 分段秒开、原生缩放与 Ctrl+F 搜索。）</p>`;
+  return `<div class="mask" data-act="close"></div><div class="pdf">
+    <div class="pdf-bar">
+      <div class="pdf-name">${I.file}民用建筑设计统一标准.pdf</div>
+      <div class="pdf-ctl">
+        <button data-act="pg" data-arg="-1" title="上一页"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 6-6 6 6 6"/></svg></button>
+        <span class="pg"><input value="${p}" id="pg-in" /> / 86</span>
+        <button data-act="pg" data-arg="1" title="下一页"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+      <div class="pdf-ctl"><button title="缩小">−</button><span class="pg">100%</span><button title="放大">+</button></div>
+      <button class="btn btn-s btn-sm" data-act="toast" data-arg="开始下载原件">${I.dl}下载</button>
+      <button class="x-btn" data-act="close">${I.x}</button>
+    </div>
+    ${param ? `<div class="pdf-pin">
+      <div style="min-width:0"><b>正在核对 · ${/^\d/.test(param.clause)?`第 ${esc(param.clause)} 条`:esc(param.clause)}</b>：${esc(param.k)} — ${esc(param.v)}</div>
+      ${confirmed
+        ? '<span class="badge b-green">已生效</span>'
+        : `<button class="btn btn-p btn-sm" data-act="confirm-clause" data-arg="${esc(param.clause)}">确认生效</button>`}
+    </div>` : ''}
+    <div class="pdf-body"><div class="sheet">
+      <div class="ph"><span>GB 50352-2019</span><span>民用建筑设计统一标准</span></div>
+      ${content}
+      <div class="pf">— ${p} —</div>
+    </div></div>
+  </div>`;
+}
+
+/* ============================================================
+ * Render & Event Handling
+ * ============================================================ */
+function render(){
+  renderTree();
+  if (S.view === 'list') renderDirectory();
+  else if (S.view === 'detail') renderExtractor();
+  else renderStandardDetail();
+  renderOverlay();
+}
+
+function findRule(id){
+  const rules = rulesOf(extById(S.extId));
+  for (const g of Object.keys(rules)) { const r = rules[g].find(x => x.id === id); if (r) return r; }
+  return null;
+}
+function markDraft(){ const ext = extById(S.extId); ext.draft = (ext.draft || 0) + 1; }
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) { if (S.menu) { S.menu = false; render(); } return; }
+  const act = el.dataset.act, arg = el.dataset.arg;
+  if (act !== 'menu' && S.menu && !el.closest('.menu')) S.menu = false;
+  switch (act) {
+    case 'toggle-archive': S.archiveOpen = !S.archiveOpen; break;
+    case 'go-list': S.view = 'list'; S.menu = false; S.overlay = null; break;
+    case 'dir-filter': S.dirFilter = arg; break;
+    case 'ext': S.view = 'detail'; S.extId = arg; S.openRule = null; S.openField = null; S.probe = ''; S.menu = false; S.overlay = null; break;
+    case 'std-detail': S.view = 'standard-detail'; S.archiveOpen = true; S.menu = false; break;
+    case 'tab': S.tab = arg; S.openRule = null; S.openField = null; break;
+    case 'group': S.group = arg; S.openRule = null; S.probe = ''; break;
+    case 'menu': S.menu = !S.menu; break;
+    case 'toggle-field': S.openField = S.openField === arg ? null : arg; break;
+    case 'close-field': S.openField = null; break;
+    case 'save-field': S.openField = null; markDraft(); toast('字段改动已保存到草稿'); break;
+    case 'rule': S.openRule = S.openRule === arg ? null : arg; break;
+    case 'closerule': S.openRule = null; break;
+    case 'saverule': S.openRule = null; markDraft(); toast('规则改动已保存到草稿'); break;
+    case 'toggle-rule': { e.stopPropagation(); const r = findRule(arg); if (r) { r.on = !r.on; markDraft(); } break; }
+    case 'toggle-color': { const c = COLOR_SEMANTICS.find(x => x.key === arg); if (c) { c.on = !c.on; c.src = 'ovr'; markDraft(); } break; }
+    case 'rmval': { const r = findRule(S.openRule); const [path, i] = arg.split(':'); (path==='and'?r.and:r).vals.splice(+i, 1); break; }
+    case 'addcond': { const r = findRule(S.openRule); const g = RULE_GROUPS[extById(S.extId).kind].find(x => x.id === S.group); r.and = { subj:g.subjects[0], op:g.ops[0], vals:[] }; break; }
+    case 'rmcond': { const r = findRule(S.openRule); r.and = null; break; }
+    case 'addrule': {
+      const ext = extById(S.extId), g = RULE_GROUPS[ext.kind].find(x => x.id === S.group);
+      const nr = R({ id:'n'+Date.now(), subj:g.subjects[0], op:g.ops[0], vals:[], act:g.actions[0], target:'请填写', src:'new', hits:0 });
+      rulesOf(ext)[S.group].push(nr); S.openRule = nr.id; markDraft(); break;
+    }
+    case 'aitask': if (e.target.closest('.switch')) { toast('已切换步骤开关'); return; } S.aiTask = arg; break;
+    case 'insvar': { const ta = document.getElementById('prompt'); if (ta) { const s = ta.selectionStart; ta.value = ta.value.slice(0,s)+`{{${arg}}}`+ta.value.slice(ta.selectionEnd); ta.focus(); } return; }
+    case 'open': S.menu = false; S.overlay = arg; if (arg==='trial') S.trialState = 'pick'; break;
+    case 'open-customize-from': e.stopPropagation(); S.extId = arg; S.overlay = 'customize'; break;
+    case 'open-pdf': S.overlay = 'pdf'; S.pdfPage = +(el.dataset.page || 1); S.pdfClause = el.dataset.clause || ''; break;
+    case 'confirm-clause': S.confirmedClauses.add(arg); toast(`第 ${arg} 条已确认生效`); break;
+    case 'close': S.overlay = null; break;
+    case 'pick': S.trialPick.has(arg) ? S.trialPick.delete(arg) : S.trialPick.add(arg); return renderOverlay();
+    case 'trial-run': return runTrial();
+    case 'trial-again': S.trialState = 'pick'; return renderOverlay();
+    case 'popt': S.publishOpt = arg; return renderOverlay();
+    case 'do-publish': {
+      const ext = extById(S.extId); ext.ver += 1; ext.draft = 0;
+      S.overlay = null; render(); return toast(S.publishOpt==='none' ? `已发布 v${ext.ver}` : `已发布 v${ext.ver}，已加入后台重抽队列`);
+    }
+    case 'do-customize': {
+      const ext = extById(S.extId);
+      const name = (document.getElementById('cz-name')||{}).value || `${ext.name} · 定制`;
+      const id = 'cz' + Date.now();
+      EXTRACTORS.push({ id, kind:ext.kind, name, ver:1, parent:ext.id, project:'朝阳学校项目组', docs:0, model:ext.model, confirmRate:'—', scope:JSON.parse(JSON.stringify(ext.scope)), auto:true });
+      OWN_RULES[id] = {}; OWN_FIELDS[id] = [];
+      S.view = 'detail'; S.extId = id; S.tab = 'scope'; S.overlay = null;
+      render(); return toast('已创建定制抽取器，默认继承全部配置');
+    }
+    case 'yaml-save': S.overlay = null; markDraft(); render(); return toast('Schema 校验通过，已保存到草稿');
+    case 'pg': S.pdfPage = Math.min(86, Math.max(1, S.pdfPage + (+arg))); return renderOverlay();
+    case 'toast': S.menu = false; render(); return toast(arg);
+  }
+  render();
+});
+
+document.addEventListener('change', (e) => {
+  if (e.target.dataset && e.target.dataset.change === 'step-model') {
+    const t = AI_TASKS[extById(S.extId).kind].find(x => x.id === e.target.dataset.arg);
+    if (t) { t.model = e.target.value; markDraft(); render(); }
+  }
+  if (e.target.dataset && e.target.dataset.change === 'color-role') {
+    const c = COLOR_SEMANTICS.find(x => x.key === e.target.dataset.arg);
+    if (c) { c.role = e.target.value; c.src = 'ovr'; markDraft(); render(); }
+  }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'probe') {
+    S.probe = e.target.value; const pos = e.target.selectionStart; render();
+    const p = document.getElementById('probe'); if (p) { p.focus(); p.setSelectionRange(pos, pos); }
+  }
+  if (e.target.id === 'dir-q') {
+    S.dirQuery = e.target.value; const pos = e.target.selectionStart; render();
+    const q = document.getElementById('dir-q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); }
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.actEnter === 'addval') {
+    const v = e.target.value.trim(); if (!v) return;
+    const r = findRule(S.openRule); (e.target.dataset.arg==='and'?r.and:r).vals.push(v); markDraft(); render();
+    const inp = document.querySelector(`[data-act-enter="addval"][data-arg="${e.target.dataset.arg}"]`); if (inp) inp.focus();
+  }
+  if (e.key === 'Enter' && e.target.id === 'pg-in') { S.pdfPage = Math.min(86, Math.max(1, +e.target.value || 1)); renderOverlay(); }
+  if (e.key === 'Escape' && S.overlay) { S.overlay = null; renderOverlay(); }
+});
+
+function runTrial(){
+  S.trialState = 'running'; renderOverlay();
+  const steps = [['规则抽取（0 Token）', 28], ['内网 Qwen3-VL 精炼', 72], ['对比线上版本差异', 100]];
+  let i = 0;
+  const tick = () => {
+    const bar = document.getElementById('prog'), t = document.getElementById('prog-t');
+    if (bar) bar.style.width = steps[i][1] + '%';
+    if (t) t.textContent = steps[i][0];
+    i++; if (i < steps.length) setTimeout(tick, 480); else setTimeout(() => { S.trialState = 'done'; renderOverlay(); }, 420);
+  };
+  setTimeout(tick, 60);
+}
+
+(function initFromHash(){
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.get('view')) S.view = q.get('view');
+  if (q.get('ext')) S.extId = q.get('ext');
+  if (q.get('tab')) S.tab = q.get('tab');
+  if (q.get('group')) S.group = q.get('group');
+  if (q.get('rule')) S.openRule = q.get('rule');
+  if (q.get('field')) S.openField = q.get('field');
+  if (q.get('probe')) S.probe = q.get('probe');
+  if (q.get('ov')) S.overlay = q.get('ov');
+  if (q.get('page')) S.pdfPage = +q.get('page');
+  if (q.get('clause') !== null) S.pdfClause = q.get('clause');
+  if (q.get('trial') === 'done') S.trialState = 'done';
+})();
+render();
+</script>
+</body>
+</html>

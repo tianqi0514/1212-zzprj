@@ -1,0 +1,3526 @@
+{
+  "phase": "P1",
+  "timestamp": "2026-12-10T18:53:44Z",
+  "vision_model": "Qwen3-VL-32B-Instruct-AWQ",
+  "text_model": "deepseek-flash",
+  "total_tokens": {
+    "calls": 462,
+    "prompt_tokens": 1095669,
+    "completion_tokens": 238423,
+    "total_tokens": 1334092,
+    "budget_limit": 1500000
+  },
+  "jb144_quota_table": {
+    "gold_tables": 9,
+    "matched_tables": 9,
+    "table_recall": 1.0,
+    "gold_cells": 313,
+    "matched_cells": 313,
+    "cell_accuracy": 1.0,
+    "per_table": [
+      {
+        "table_id": "表1",
+        "found": true,
+        "gold_cells": 45,
+        "pred_cells": 70,
+        "matched_cells": 45,
+        "acc": 1.0
+      },
+      {
+        "table_id": "附表1",
+        "found": true,
+        "gold_cells": 25,
+        "pred_cells": 70,
+        "matched_cells": 25,
+        "acc": 1.0
+      },
+      {
+        "table_id": "附表2",
+        "found": true,
+        "gold_cells": 40,
+        "pred_cells": 40,
+        "matched_cells": 40,
+        "acc": 1.0
+      },
+      {
+        "table_id": "附表3",
+        "found": true,
+        "gold_cells": 50,
+        "pred_cells": 50,
+        "matched_cells": 50,
+        "acc": 1.0
+      },
+      {
+        "table_id": "附表4",
+        "found": true,
+        "gold_cells": 15,
+        "pred_cells": 15,
+        "matched_cells": 15,
+        "acc": 1.0
+      },
+      {
+        "table_id": "附表5",
+        "found": true,
+        "gold_cells": 25,
+        "pred_cells": 25,
+        "matched_cells": 25,
+        "acc": 1.0
+      },
+      {
+        "table_id": "附表6",
+        "found": true,
+        "gold_cells": 20,
+        "pred_cells": 20,
+        "matched_cells": 20,
+        "acc": 1.0
+      },
+      {
+        "table_id": "附表7",
+        "found": true,
+        "gold_cells": 43,
+        "pred_cells": 43,
+        "matched_cells": 43,
+        "acc": 1.0
+      },
+      {
+        "table_id": "附表8",
+        "found": true,
+        "gold_cells": 50,
+        "pred_cells": 50,
+        "matched_cells": 50,
+        "acc": 1.0
+      }
+    ]
+  },
+  "jb144_duration_s": 5.63,
+  "jiangtai_duration_s": 44.85,
+  "cysyxx_duration_s": 169.74,
+  "project_fact": {
+    "gold_count": 87,
+    "pred_count": 712,
+    "hits": 65,
+    "amb_hits": 0,
+    "recall": 0.7471,
+    "precision": 0.0913,
+    "f1": 0.1627,
+    "missed_sample": [
+      "jt-pf-09",
+      "jt-pf-10",
+      "jt-pf-11",
+      "jt-pf-12",
+      "jt-pf-13",
+      "jt-pf-14",
+      "jt-pf-20",
+      "jt-pf-25",
+      "jt-pf-33",
+      "jt-pf-34",
+      "jt-pf-35",
+      "jt-pf-37",
+      "jt-pf-38",
+      "jt-pf-39",
+      "jt-pf-43"
+    ],
+    "unmatched_sample": [
+      {
+        "page": 3,
+        "clause": "项目名称",
+        "title": "项目名称",
+        "payload": {
+          "var": "project_name",
+          "value": "朝阳区将台乡亮马J新建学校项目",
+          "unit": "",
+          "basis": "项目名称",
+          "role": "input"
+        },
+        "quote": "朝阳区将台乡亮马J新建学校项目。"
+      },
+      {
+        "page": 4,
+        "clause": "建设单位",
+        "title": "建设单位",
+        "payload": {
+          "var": "construction_unit",
+          "value": "北京市朝阳区教育服务保障中心",
+          "unit": "",
+          "basis": "建设单位",
+          "role": "input"
+        },
+        "quote": "北京市朝阳区教育服务保障中心"
+      },
+      {
+        "page": 6,
+        "clause": "建设地点",
+        "title": "建设地点",
+        "payload": {
+          "var": "project_location",
+          "value": "北京市朝阳区将台乡1016-031地块",
+          "unit": "",
+          "basis": "建设地点",
+          "role": "input"
+        },
+        "quote": "项目建设地点位于北京市朝阳区将台乡南部，朝阳区将台乡1016-031地块。"
+      },
+      {
+        "page": 16,
+        "clause": "",
+        "title": "项目总投资",
+        "payload": {
+          "var": "investment_wan",
+          "value": 22652.79,
+          "unit": "万元",
+          "basis": "投资估算",
+          "role": "derived"
+        },
+        "quote": "本项目总投资22652.79万元"
+      },
+      {
+        "page": 16,
+        "clause": "",
+        "title": "工程费用",
+        "payload": {
+          "var": "engineering_cost_wan",
+          "value": 19669.96,
+          "unit": "万元",
+          "basis": "投资估算",
+          "role": "derived"
+        },
+        "quote": "其中工程费用19669.96万元"
+      },
+      {
+        "page": 16,
+        "clause": "",
+        "title": "工程建设其他费",
+        "payload": {
+          "var": "other_cost_wan",
+          "value": 1904.13,
+          "unit": "万元",
+          "basis": "投资估算",
+          "role": "derived"
+        },
+        "quote": "工程建设其他费1904.13万元"
+      },
+      {
+        "page": 16,
+        "clause": "",
+        "title": "预备费",
+        "payload": {
+          "var": "reserve_cost_wan",
+          "value": 1078.7,
+          "unit": "万元",
+          "basis": "投资估算",
+          "role": "derived"
+        },
+        "quote": "预备费1078.70万元"
+      },
+      {
+        "page": 16,
+        "clause": "",
+        "title": "总工期",
+        "payload": {
+          "var": "construction_period_months",
+          "value": 23.0,
+          "unit": "月",
+          "basis": "进度安排研究",
+          "role": "derived"
+        },
+        "quote": "建议总工期为23个月"
+      },
+      {
+        "page": 36,
+        "clause": "",
+        "title": "初中学龄人口占比",
+        "payload": {
+          "var": "school_age_pop_ratio",
+          "value": 1.8,
+          "unit": "%",
+          "basis": "《北京地区建设工程规划设计通则》",
+          "role": "standard"
+        },
+        "quote": "初中学龄13～15岁，占居住区总人口1.8%，入学率100%，并考虑20%的外来人口因素，合22座/千人"
+      },
+      {
+        "page": 36,
+        "clause": "",
+        "title": "初中千人学位指标",
+        "payload": {
+          "var": "seats_per_1000",
+          "value": 22.0,
+          "unit": "座/千人",
+          "basis": "《北京地区建设工程规划设计通则》",
+          "role": "standard"
+        },
+        "quote": "初中学龄13～15岁，占居住区总人口1.8%，入学率100%，并考虑20%的外来人口因素，合22座/千人"
+      },
+      {
+        "page": 36,
+        "clause": "",
+        "title": "高中千人学位指标",
+        "payload": {
+          "var": "seats_per_1000",
+          "value": 16.0,
+          "unit": "座/千人",
+          "basis": "《北京地区建设工程规划设计通则》",
+          "role": "standard"
+        },
+        "quote": "高中学龄16～18岁，占居住区总人口1.8%，入学率80～85%，合16～17座/千人。"
+      },
+      {
+        "page": 37,
+        "clause": "sec.03/s37/para:2",
+        "title": "常春藤国际学校校园占地",
+        "payload": {
+          "var": "land_area_m2",
+          "value": 34000.0,
+          "unit": "m²",
+          "basis": "周边学校现状",
+          "role": "input"
+        },
+        "quote": "常春藤国际学校：位于上东10号小区北侧，校园占地3.4万平方米"
+      },
+      {
+        "page": 37,
+        "clause": "sec.03/s37/para:2",
+        "title": "常春藤国际学校班数",
+        "payload": {
+          "var": "existing_class_count",
+          "value": 6.0,
+          "unit": "班",
+          "basis": "周边学校现状",
+          "role": "input"
+        },
+        "quote": "规模为6班，在校学生60人"
+      },
+      {
+        "page": 37,
+        "clause": "sec.03/s37/para:2",
+        "title": "常春藤国际学校在校生数",
+        "payload": {
+          "var": "existing_student_count",
+          "value": 60.0,
+          "unit": "人",
+          "basis": "周边学校现状",
+          "role": "input"
+        },
+        "quote": "规模为6班，在校学生60人"
+      },
+      {
+        "page": 37,
+        "clause": "sec.03/s37/para:3",
+        "title": "日坛中学东润分校校园占地",
+        "payload": {
+          "var": "land_area_m2",
+          "value": 21000.0,
+          "unit": "m²",
+          "basis": "周边学校现状",
+          "role": "input"
+        },
+        "quote": "校园占地2.1万平方米"
+      },
+      {
+        "page": 37,
+        "clause": "sec.03/s37/para:3",
+        "title": "日坛中学东润分校教学班数",
+        "payload": {
+          "var": "existing_class_count",
+          "value": 26.0,
+          "unit": "班",
+          "basis": "周边学校现状",
+          "role": "input"
+        },
+        "quote": "共有26个教学班，其中初中9个班"
+      },
+      {
+        "page": 38,
+        "clause": "sec.03/s38/para:0",
+        "title": "本项目服务人口",
+        "payload": {
+          "var": "service_population",
+          "value": 89000.0,
+          "unit": "人",
+          "basis": "服务人口约8.9万人",
+          "role": "input"
+        },
+        "quote": "本项目服务人口约为8.9万人"
+      },
+      {
+        "page": 38,
+        "clause": "sec.03/s38/para:1",
+        "title": "本项目学位需求",
+        "payload": {
+          "var": "seat_demand",
+          "value": 1080.0,
+          "unit": "个",
+          "basis": "规划限定指标",
+          "role": "input"
+        },
+        "quote": "学位需求为1080个、教学班24个"
+      },
+      {
+        "page": 39,
+        "clause": "sec.03/s39/para:0",
+        "title": "高中每班配教师数",
+        "payload": {
+          "var": "teachers_per_class",
+          "value": 3.0,
+          "unit": "人/班",
+          "basis": "国办发〔2001〕74号",
+          "role": "standard"
+        },
+        "quote": "城市的高中每班可配备教师3人"
+      },
+      {
+        "page": 39,
+        "clause": "sec.03/s39/para:0",
+        "title": "初中每班配教师数",
+        "payload": {
+          "var": "teachers_per_class",
+          "value": 2.7,
+          "unit": "人/班",
+          "basis": "国办发〔2001〕74号",
+          "role": "standard"
+        },
+        "quote": "初中每班可配备教师2.7人"
+      },
+      {
+        "page": 39,
+        "clause": "sec.03/s39/para:0",
+        "title": "每班配职工数",
+        "payload": {
+          "var": "workers_per_class",
+          "value": 0.6,
+          "unit": "人/班",
+          "basis": "国办发〔2001〕74号",
+          "role": "standard"
+        },
+        "quote": "职工0.6人"
+      },
+      {
+        "page": 39,
+        "clause": "sec.03/s39/para:0",
+        "title": "本项目每班平均配教师数",
+        "payload": {
+          "var": "teachers_per_class",
+          "value": 2.9,
+          "unit": "人/班",
+          "basis": "本项目折算",
+          "role": "input"
+        },
+        "quote": "本项目按照每班平均配置教师2.9人、职工0.6计算"
+      },
+      {
+        "page": 40,
+        "clause": "",
+        "title": "完全中学班额上限",
+        "payload": {
+          "var": "students_per_class",
+          "value": 45.0,
+          "unit": "人/班",
+          "basis": "《北京市中小学校办学条件标准（建设部分-试行）》",
+          "role": "standard"
+        },
+        "quote": "完全中学每班不超过45名学生"
+      },
+      {
+        "page": 41,
+        "clause": "",
+        "title": "项目所属区域为中心城区",
+        "payload": {
+          "var": "service_radius_m",
+          "value": null,
+          "unit": "",
+          "basis": "《北京城市总体规划（2016-2035）》",
+          "role": "input"
+        },
+        "quote": "本项目所处的朝阳区属于《规划》中的中心城区"
+      },
+      {
+        "page": 44,
+        "clause": "",
+        "title": "项目所在停车配建分区",
+        "payload": {
+          "var": "parking_zone",
+          "value": "三类地区",
+          "unit": "",
+          "basis": "《公共建筑机动车停车配建指标（DB11/T 1813-2020）》",
+          "role": "input"
+        },
+        "quote": "本项目所在区域属于《标准》中规定的三类地区"
+      },
+      {
+        "page": 44,
+        "clause": "",
+        "title": "每百教职工停车配建指标",
+        "payload": {
+          "var": "parking_per_100_staff",
+          "value": 10.0,
+          "value_max": 15,
+          "unit": "辆/百人",
+          "basis": "《公共建筑机动车停车配建指标（DB11/T 1813-2020）》三类地区学校指标",
+          "role": "standard"
+        },
+        "quote": "按照三类地区学校机动车停车配建指标，每百教职工应设置10-15车位"
+      },
+      {
+        "page": 44,
+        "clause": "",
+        "title": "停车库面积需求",
+        "payload": {
+          "var": "parking_garage_area_m2",
+          "value": 520.0,
+          "unit": "m²",
+          "basis": "40m²/辆×21辆",
+          "role": "derived"
+        },
+        "quote": "共需停车库面积为40×21=520m2"
+      },
+      {
+        "page": 45,
+        "clause": "",
+        "title": "人防面积配建比例",
+        "payload": {
+          "var": "civil_defense_ratio",
+          "value": 9.0,
+          "unit": "%",
+          "basis": "京人防发〔2020〕106号",
+          "role": "standard"
+        },
+        "quote": "容积率r≤1.5时，人防工程面积指标不小于地上建筑面积9%"
+      },
+      {
+        "page": 45,
+        "clause": "",
+        "title": "单车位汽车库建筑面积指标",
+        "payload": {
+          "var": "area_per_parking_space",
+          "value": 40.0,
+          "unit": "m²/辆",
+          "basis": "党政机关办公用房建设标准",
+          "role": "standard"
+        },
+        "quote": "汽车库40m2/辆的建筑面积指标"
+      },
+      {
+        "page": 45,
+        "clause": "",
+        "title": "人防平时可容纳停车数",
+        "payload": {
+          "var": "parking_count",
+          "value": 43.0,
+          "unit": "辆",
+          "basis": "人防面积/40m²",
+          "role": "derived"
+        },
+        "quote": "人防平时可容纳停车43辆"
+      },
+      {
+        "page": 45,
+        "clause": "",
+        "title": "教职工人数",
+        "payload": {
+          "var": "staff_count",
+          "value": 50.0,
+          "unit": "人",
+          "basis": "停车需求反推",
+          "role": "derived"
+        },
+        "quote": "基本上可满足教职工数量50%的停车需求"
+      },
+      {
+        "page": 48,
+        "clause": "",
+        "title": "新建总建筑面积",
+        "payload": {
+          "var": "new_gfa_m2",
+          "value": 27428.0,
+          "unit": "m²",
+          "basis": "项目建设内容",
+          "role": "input"
+        },
+        "quote": "新建总建筑面积为27428平方米"
+      },
+      {
+        "page": 48,
+        "clause": "",
+        "title": "新建地上建筑面积",
+        "payload": {
+          "var": "new_above_gfa_m2",
+          "value": 19200.0,
+          "unit": "m²",
+          "basis": "项目建设内容",
+          "role": "input"
+        },
+        "quote": "其中地上19200平方米"
+      },
+      {
+        "page": 48,
+        "clause": "",
+        "title": "新增学位数",
+        "payload": {
+          "var": "seat_gap",
+          "value": 1080.0,
+          "unit": "个",
+          "basis": "改扩建后新增学位",
+          "role": "input"
+        },
+        "quote": "增加学位1080个"
+      },
+      {
+        "page": 49,
+        "clause": "",
+        "title": "地下层数",
+        "payload": {
+          "var": "building_floors",
+          "value": 1.0,
+          "unit": "层",
+          "basis": "新建建筑地下层数",
+          "role": "input"
+        },
+        "quote": "新建建筑地上4层地下1层。"
+      }
+    ]
+  },
+  "formula": {
+    "gold_count": 15,
+    "pred_count": 274,
+    "hits": 6,
+    "amb_hits": 0,
+    "recall": 0.4,
+    "precision": 0.0219,
+    "f1": 0.0415,
+    "missed_sample": [
+      "jt-fm-06",
+      "jt-fm-07",
+      "jt-fm-08",
+      "jt-fm-09",
+      "jt-fm-10",
+      "cy-fm-01",
+      "cy-fm-03",
+      "cy-fm-04",
+      "cy-fm-05"
+    ],
+    "unmatched_sample": [
+      {
+        "page": 9,
+        "clause": "",
+        "title": "项目总投资构成",
+        "payload": {
+          "output_var": "investment_wan",
+          "expr": "engineering_cost_wan + other_cost_wan + reserve_cost_wan",
+          "inputs": [
+            {
+              "var": "engineering_cost_wan",
+              "unit": "万元"
+            },
+            {
+              "var": "other_cost_wan",
+              "unit": "万元"
+            },
+            {
+              "var": "reserve_cost_wan",
+              "unit": "万元"
+            }
+          ],
+          "output_unit": "万元",
+          "rounding": "none"
+        },
+        "quote": "本项目总投资23209.03万元，其中工程费用20491.64万元，工程建设其他费1872.78万元，预备费1105.19万元。"
+      },
+      {
+        "page": 16,
+        "clause": "sec.01/s16/para:7",
+        "title": "总工期构成",
+        "payload": {
+          "output_var": "construction_period_months",
+          "expr": "6 + 15 + 2",
+          "inputs": [],
+          "output_unit": "月",
+          "rounding": "none"
+        },
+        "quote": "建议总工期为23个月，分为前期准备、工程建设和竣工验收三个阶段，其中前期报批报建阶段约6个月，主体施工阶段约15个月，设备安装与验收阶段约2个月"
+      },
+      {
+        "page": 36,
+        "clause": "",
+        "title": "完全中学学位需求测算",
+        "payload": {
+          "output_var": "seat_demand",
+          "expr": "service_population * seats_per_1000 / 1000",
+          "inputs": [
+            {
+              "var": "service_population",
+              "unit": "人"
+            },
+            {
+              "var": "seats_per_1000",
+              "unit": "座/千人"
+            }
+          ],
+          "output_unit": "个",
+          "rounding": "ceil"
+        },
+        "quote": "本项目按照服务人口41座/千人设定本项目学位需求"
+      },
+      {
+        "page": 36,
+        "clause": "",
+        "title": "完全中学学位指标折算（4.2%×98%）",
+        "payload": {
+          "output_var": "seats_per_1000",
+          "expr": "school_age_pop_ratio / 100 * enrollment_rate * 1000",
+          "inputs": [
+            {
+              "var": "school_age_pop_ratio",
+              "unit": "%"
+            },
+            {
+              "var": "enrollment_rate",
+              "unit": ""
+            }
+          ],
+          "output_unit": "座/千人",
+          "rounding": "round"
+        },
+        "quote": "完全中学占居住人口4.2%（初中学龄13-18岁），入学率98%，折合41座/千人"
+      },
+      {
+        "page": 36,
+        "clause": "",
+        "title": "初中学段学位指标折算（1.8%×100%×1.2）",
+        "payload": {
+          "output_var": "seats_per_1000",
+          "expr": "school_age_pop_ratio / 100 * enrollment_rate * (1 + migrant_factor) * 1000",
+          "inputs": [
+            {
+              "var": "school_age_pop_ratio",
+              "unit": "%"
+            },
+            {
+              "var": "enrollment_rate",
+              "unit": ""
+            },
+            {
+              "var": "migrant_factor",
+              "unit": ""
+            }
+          ],
+          "output_unit": "座/千人",
+          "rounding": "round"
+        },
+        "quote": "初中学龄13～15岁，占居住区总人口1.8%，入学率100%，并考虑20%的外来人口因素，合22座/千人"
+      },
+      {
+        "page": 39,
+        "clause": "sec.03/s39/para:1",
+        "title": "教职工编制定额（含10%附加）",
+        "payload": {
+          "output_var": "staff_count",
+          "expr": "(teachers_per_class + workers_per_class) * class_count * 1.1",
+          "inputs": [
+            {
+              "var": "teachers_per_class",
+              "unit": "人/班"
+            },
+            {
+              "var": "workers_per_class",
+              "unit": "人/班"
+            },
+            {
+              "var": "class_count",
+              "unit": "班"
+            }
+          ],
+          "output_unit": "人",
+          "rounding": "round"
+        },
+        "quote": "故本项目教职工编制定额按照《通知》标准增加10%考虑附加，即共计教职工148人"
+      },
+      {
+        "page": 40,
+        "clause": "",
+        "title": "完全中学班额上限",
+        "payload": {
+          "output_var": "students_per_class",
+          "expr": "45",
+          "inputs": [],
+          "output_unit": "人/班",
+          "rounding": "none"
+        },
+        "quote": "完全中学每班不超过45名学生。"
+      },
+      {
+        "page": 44,
+        "clause": "",
+        "title": "学校机动车停车位需求",
+        "payload": {
+          "output_var": "parking_spaces",
+          "expr": "ceil(parking_per_100_staff * staff_count / 100)",
+          "inputs": [
+            {
+              "var": "parking_per_100_staff",
+              "unit": "辆/百人"
+            },
+            {
+              "var": "staff_count",
+              "unit": "人"
+            }
+          ],
+          "output_unit": "辆",
+          "rounding": "ceil"
+        },
+        "quote": "按照三类地区学校机动车停车配建指标，每百教职工应设置10-15车位。因此，本项目可设置停车位15×0.84=13辆。"
+      },
+      {
+        "page": 44,
+        "clause": "",
+        "title": "停车库建筑面积需求",
+        "payload": {
+          "output_var": "below_gfa_m2",
+          "expr": "area_per_parking_space * parking_spaces",
+          "inputs": [
+            {
+              "var": "area_per_parking_space",
+              "unit": "m²/辆"
+            },
+            {
+              "var": "parking_spaces",
+              "unit": "辆"
+            }
+          ],
+          "output_unit": "m²",
+          "rounding": "none"
+        },
+        "quote": "汽车库建筑面积指标为40m2/辆，因此共需停车库面积为40×21=520m2。"
+      },
+      {
+        "page": 49,
+        "clause": "",
+        "title": "抗震设防烈度取值",
+        "payload": {
+          "output_var": "seismic_intensity",
+          "expr": "8",
+          "inputs": [],
+          "output_unit": "度",
+          "rounding": "none"
+        },
+        "quote": "抗震设防烈度为8度"
+      },
+      {
+        "page": 49,
+        "clause": "",
+        "title": "结构设计使用年限取值",
+        "payload": {
+          "output_var": "design_service_life_yr",
+          "expr": "50",
+          "inputs": [],
+          "output_unit": "年",
+          "rounding": "none"
+        },
+        "quote": "设计年限为50年"
+      },
+      {
+        "page": 49,
+        "clause": "",
+        "title": "地上建筑层数",
+        "payload": {
+          "output_var": "building_floors",
+          "expr": "4",
+          "inputs": [],
+          "output_unit": "层",
+          "rounding": "none"
+        },
+        "quote": "新建建筑地上4层地下1层"
+      },
+      {
+        "page": 87,
+        "clause": "6排水系统（1）",
+        "title": "最高日排水量计算",
+        "payload": {
+          "output_var": "water_daily_max_m3",
+          "expr": "water_daily_max_m3 * 0.95",
+          "inputs": [
+            {
+              "var": "water_daily_max_m3",
+              "unit": "m³/d"
+            }
+          ],
+          "output_unit": "m³/d",
+          "rounding": "none"
+        },
+        "quote": "本建筑最高日排水量为最高日生活用水量的95％"
+      },
+      {
+        "page": 87,
+        "clause": "9污水处理",
+        "title": "化粪池有效容积",
+        "payload": {
+          "output_var": "septic_tank_volume_m3",
+          "expr": "100",
+          "inputs": [],
+          "output_unit": "m³",
+          "rounding": "none"
+        },
+        "quote": "13#化粪池有效容积为100立方米"
+      },
+      {
+        "page": 87,
+        "clause": "9污水处理",
+        "title": "室外隔油池有效容积",
+        "payload": {
+          "output_var": "grease_trap_volume_m3",
+          "expr": "4.5",
+          "inputs": [],
+          "output_unit": "m³",
+          "rounding": "none"
+        },
+        "quote": "本项目设置1座室外隔油池，有效容积4.5m³，服务于厨房"
+      },
+      {
+        "page": 87,
+        "clause": "给排水设计",
+        "title": "市政中水供水压力下限",
+        "payload": {
+          "output_var": "municipal_reclaimed_water_pressure_mpa",
+          "expr": "0.18",
+          "inputs": [],
+          "output_unit": "MPa",
+          "rounding": "none"
+        },
+        "quote": "市政中水供水压力不小于0.18MPa"
+      },
+      {
+        "page": 87,
+        "clause": "10管材及连接",
+        "title": "室外给水中水管道公称压力",
+        "payload": {
+          "output_var": "pipe_nominal_pressure_mpa",
+          "expr": "0.6",
+          "inputs": [],
+          "output_unit": "MPa",
+          "rounding": "none"
+        },
+        "quote": "公称压力0.6MPa"
+      },
+      {
+        "page": 87,
+        "clause": "10管材及连接",
+        "title": "给水入户管及立管公称压力",
+        "payload": {
+          "output_var": "indoor_water_pipe_nominal_pressure_mpa",
+          "expr": "1.2",
+          "inputs": [],
+          "output_unit": "MPa",
+          "rounding": "none"
+        },
+        "quote": "管材公称压力1.2MPa"
+      },
+      {
+        "page": 87,
+        "clause": "10管材及连接",
+        "title": "钢套管防腐总厚度下限",
+        "payload": {
+          "output_var": "steel_sleeve_anticorrosion_thickness_mm",
+          "expr": "5.5",
+          "inputs": [],
+          "output_unit": "mm",
+          "rounding": "none"
+        },
+        "quote": "总厚度≥5.5mm"
+      },
+      {
+        "page": 87,
+        "clause": "10管材及连接",
+        "title": "埋地排水铸铁管承压等级",
+        "payload": {
+          "output_var": "buried_drain_pipe_pressure_rating_mpa",
+          "expr": "0.6",
+          "inputs": [],
+          "output_unit": "MPa",
+          "rounding": "none"
+        },
+        "quote": "管材承压等级采用PN0.6MPa"
+      },
+      {
+        "page": 87,
+        "clause": "10管材及连接",
+        "title": "压力排水管公称压力",
+        "payload": {
+          "output_var": "pressure_drain_pipe_nominal_pressure_mpa",
+          "expr": "0.6",
+          "inputs": [],
+          "output_unit": "MPa",
+          "rounding": "none"
+        },
+        "quote": "公称压力0.6MPa"
+      },
+      {
+        "page": 87,
+        "clause": "10管材及连接",
+        "title": "室内雨水系统公称压力",
+        "payload": {
+          "output_var": "indoor_rain_pipe_nominal_pressure_mpa",
+          "expr": "0.6",
+          "inputs": [],
+          "output_unit": "MPa",
+          "rounding": "none"
+        },
+        "quote": "公称压力0.6MPa"
+      },
+      {
+        "page": 87,
+        "clause": "10管材及连接",
+        "title": "压力污废水管试验压力",
+        "payload": {
+          "output_var": "pipe_test_pressure_mpa",
+          "expr": "1.0",
+          "inputs": [],
+          "output_unit": "MPa",
+          "rounding": "none"
+        },
+        "quote": "试验压力为1.0MPa"
+      },
+      {
+        "page": 87,
+        "clause": "12人防设计",
+        "title": "人防设备临战转换时限",
+        "payload": {
+          "output_var": "civil_defense_conversion_period_d",
+          "expr": "15",
+          "inputs": [],
+          "output_unit": "d",
+          "rounding": "none"
+        },
+        "quote": "临战前应在15d转换时限内施工完毕"
+      },
+      {
+        "page": 87,
+        "clause": "",
+        "title": "消防水池有效容积",
+        "payload": {
+          "output_var": "fire_water_tank_volume_m3",
+          "expr": "outdoor_fire_water_m3 + indoor_fire_water_m3 + sprinkler_water_m3",
+          "inputs": [
+            {
+              "var": "outdoor_fire_water_m3",
+              "unit": "m³"
+            },
+            {
+              "var": "indoor_fire_water_m3",
+              "unit": "m³"
+            },
+            {
+              "var": "sprinkler_water_m3",
+              "unit": "m³"
+            }
+          ],
+          "output_unit": "m³",
+          "rounding": "none"
+        },
+        "quote": "在地下车库设置消防水池一座，有效容积为612m3（室外消防用水量+室内消防用水量+自动喷淋用水量）"
+      },
+      {
+        "page": 87,
+        "clause": "",
+        "title": "消火栓系统一次灭火用水量",
+        "payload": {
+          "output_var": "single_fire_water_volume_m3",
+          "expr": "(indoor_hydrant_flow_l_s + indoor_hydrant_flow_l_s) * fire_duration_h * 3.6",
+          "inputs": [
+            {
+              "var": "indoor_hydrant_flow_l_s",
+              "unit": "L/s"
+            },
+            {
+              "var": "indoor_hydrant_flow_l_s",
+              "unit": "L/s"
+            },
+            {
+              "var": "fire_duration_h",
+              "unit": "h"
+            }
+          ],
+          "output_unit": "m³",
+          "rounding": "none"
+        },
+        "quote": "本建筑室内消火栓设计流量30L/s，室外消火栓设计流量30L/s，火灾延续小时2h。"
+      },
+      {
+        "page": 87,
+        "clause": "",
+        "title": "自动喷淋一次灭火用水量",
+        "payload": {
+          "output_var": "sprinkler_water_m3",
+          "expr": "sprinkler_flow_ls * fire_duration_h * 3.6",
+          "inputs": [
+            {
+              "var": "sprinkler_flow_ls",
+              "unit": "L/s"
+            },
+            {
+              "var": "fire_duration_h",
+              "unit": "h"
+            }
+          ],
+          "output_unit": "m³",
+          "rounding": "none"
+        },
+        "quote": "设计流量50L/s，火灾延续时间为1小时。一次灭火用水量为180m3。"
+      },
+      {
+        "page": 87,
+        "clause": "",
+        "title": "喷头备用量",
+        "payload": {
+          "output_var": "spare_sprinkler_count",
+          "expr": "max(ceil(total_sprinkler_count * 0.01), 10)",
+          "inputs": [
+            {
+              "var": "total_sprinkler_count",
+              "unit": "个"
+            }
+          ],
+          "output_unit": "个",
+          "rounding": "ceil"
+        },
+        "quote": "喷头的备用量为不应少于建筑物喷头总数的1%。各种类型、各种温级的喷头备用量不得少于10个。"
+      },
+      {
+        "page": 87,
+        "clause": "sec.05.2.5",
+        "title": "厨房设备灭火剂喷射强度",
+        "payload": {
+          "output_var": "agent_flow_rate",
+          "expr": "0.4 * protected_area",
+          "inputs": [
+            {
+              "var": "protected_area",
+              "unit": "m²"
+            }
+          ],
+          "output_unit": "L/s",
+          "rounding": "none"
+        },
+        "quote": "设计喷射强度：烹饪设备0.4L/S.m2"
+      },
+      {
+        "page": 87,
+        "clause": "sec.05.2.5",
+        "title": "排烟罩和排烟管道灭火剂喷射强度",
+        "payload": {
+          "output_var": "agent_flow_rate_hood",
+          "expr": "0.02 * protected_area",
+          "inputs": [
+            {
+              "var": "protected_area",
+              "unit": "m²"
+            }
+          ],
+          "output_unit": "L/s",
+          "rounding": "none"
+        },
+        "quote": "排烟罩和排烟管道0.02L/S.m2"
+      },
+      {
+        "page": 87,
+        "clause": "sec.05.2.5",
+        "title": "灭火剂持续喷射时间",
+        "payload": {
+          "output_var": "agent_discharge_duration",
+          "expr": "10",
+          "inputs": [],
+          "output_unit": "s",
+          "rounding": "none"
+        },
+        "quote": "灭火剂持续喷射时间10S"
+      },
+      {
+        "page": 87,
+        "clause": "sec.05.2.5",
+        "title": "冷却水持续喷洒时间",
+        "payload": {
+          "output_var": "cooling_spray_duration",
+          "expr": "5",
+          "inputs": [],
+          "output_unit": "min",
+          "rounding": "none"
+        },
+        "quote": "冷却水持续喷洒时间5 min"
+      },
+      {
+        "page": 87,
+        "clause": "sec.05.2.5",
+        "title": "七氟丙烷设计灭火浓度下限",
+        "payload": {
+          "output_var": "design_extinguish_concentration",
+          "expr": "1.3 * design_extinguish_concentration",
+          "inputs": [
+            {
+              "var": "design_extinguish_concentration",
+              "unit": "%"
+            }
+          ],
+          "output_unit": "%",
+          "rounding": "none"
+        },
+        "quote": "设计灭火浓度应大于或等于灭火浓度的1.3倍"
+      },
+      {
+        "page": 87,
+        "clause": "sec.05.2.5",
+        "title": "七氟丙烷设计惰化浓度下限",
+        "payload": {
+          "output_var": "design_inert_concentration",
+          "expr": "1.1 * design_inert_concentration",
+          "inputs": [
+            {
+              "var": "design_inert_concentration",
+              "unit": "%"
+            }
+          ],
+          "output_unit": "%",
+          "rounding": "none"
+        },
+        "quote": "设计惰化浓度应大于或等于惰化浓度的1.1倍"
+      },
+      {
+        "page": 87,
+        "clause": "sec.05.2.5",
+        "title": "泄压口位置下限",
+        "payload": {
+          "output_var": "pressure_relief_height",
+          "expr": "2 / 3 * net_height_m",
+          "inputs": [
+            {
+              "var": "net_height_m",
+              "unit": "m"
+            }
+          ],
+          "output_unit": "m",
+          "rounding": "none"
+        },
+        "quote": "七氟丙烷灭火系统的泄压口应位于防护区净高的2/3以上"
+      }
+    ]
+  },
+  "formula_graph_reachable_from_households": [
+    "households",
+    "required_class_count",
+    "seat_demand",
+    "service_population"
+  ],
+  "jt_formulas_extracted": [
+    {
+      "title": "总建筑面积拆分",
+      "payload": {
+        "output_var": "gfa_m2",
+        "expr": "above_gfa_m2 + below_gfa_m2",
+        "inputs": [
+          {
+            "var": "above_gfa_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "below_gfa_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "项目总投资构成",
+      "payload": {
+        "output_var": "investment_wan",
+        "expr": "engineering_cost_wan + other_cost_wan + reserve_cost_wan",
+        "inputs": [
+          {
+            "var": "engineering_cost_wan",
+            "unit": "万元"
+          },
+          {
+            "var": "other_cost_wan",
+            "unit": "万元"
+          },
+          {
+            "var": "reserve_cost_wan",
+            "unit": "万元"
+          }
+        ],
+        "output_unit": "万元",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "招生人数上限（按班额）",
+      "payload": {
+        "output_var": "student_count",
+        "expr": "class_count * 45",
+        "inputs": [
+          {
+            "var": "class_count",
+            "unit": "班"
+          }
+        ],
+        "output_unit": "人",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "容积率",
+      "payload": {
+        "output_var": "far",
+        "expr": "above_gfa_m2 / land_area_m2",
+        "inputs": [
+          {
+            "var": "above_gfa_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "land_area_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "建筑密度",
+      "payload": {
+        "output_var": "building_density",
+        "expr": "footprint_area_m2 / land_area_m2 * 100",
+        "inputs": [
+          {
+            "var": "footprint_area_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "land_area_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "%",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "绿地率",
+      "payload": {
+        "output_var": "green_rate",
+        "expr": "green_area_m2 / land_area_m2 * 100",
+        "inputs": [
+          {
+            "var": "green_area_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "land_area_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "%",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "总工期构成",
+      "payload": {
+        "output_var": "construction_period_months",
+        "expr": "6 + 15 + 2",
+        "inputs": [],
+        "output_unit": "月",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "完全中学学位需求测算",
+      "payload": {
+        "output_var": "seat_demand",
+        "expr": "service_population * seats_per_1000 / 1000",
+        "inputs": [
+          {
+            "var": "service_population",
+            "unit": "人"
+          },
+          {
+            "var": "seats_per_1000",
+            "unit": "座/千人"
+          }
+        ],
+        "output_unit": "个",
+        "rounding": "ceil"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "完全中学学位指标折算（4.2%×98%）",
+      "payload": {
+        "output_var": "seats_per_1000",
+        "expr": "school_age_pop_ratio / 100 * enrollment_rate * 1000",
+        "inputs": [
+          {
+            "var": "school_age_pop_ratio",
+            "unit": "%"
+          },
+          {
+            "var": "enrollment_rate",
+            "unit": ""
+          }
+        ],
+        "output_unit": "座/千人",
+        "rounding": "round"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "初中学段学位指标折算（1.8%×100%×1.2）",
+      "payload": {
+        "output_var": "seats_per_1000",
+        "expr": "school_age_pop_ratio / 100 * enrollment_rate * (1 + migrant_factor) * 1000",
+        "inputs": [
+          {
+            "var": "school_age_pop_ratio",
+            "unit": "%"
+          },
+          {
+            "var": "enrollment_rate",
+            "unit": ""
+          },
+          {
+            "var": "migrant_factor",
+            "unit": ""
+          }
+        ],
+        "output_unit": "座/千人",
+        "rounding": "round"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "居住区居民数量测算（户均人口2.16）",
+      "payload": {
+        "output_var": "service_population",
+        "expr": "households * persons_per_household",
+        "inputs": [
+          {
+            "var": "households",
+            "unit": "户"
+          },
+          {
+            "var": "persons_per_household",
+            "unit": "人/户"
+          }
+        ],
+        "output_unit": "人",
+        "rounding": "round"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "应配置完全中学学位数",
+      "payload": {
+        "output_var": "seat_demand",
+        "expr": "service_population * school_age_pop_ratio / 100",
+        "inputs": [
+          {
+            "var": "service_population",
+            "unit": "人"
+          },
+          {
+            "var": "school_age_pop_ratio",
+            "unit": "%"
+          }
+        ],
+        "output_unit": "个",
+        "rounding": "round"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "应配置教学班数",
+      "payload": {
+        "output_var": "required_class_count",
+        "expr": "seat_demand / students_per_class",
+        "inputs": [
+          {
+            "var": "seat_demand",
+            "unit": "个"
+          },
+          {
+            "var": "students_per_class",
+            "unit": "人/班"
+          }
+        ],
+        "output_unit": "班",
+        "rounding": "ceil"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教职工配置总数",
+      "payload": {
+        "output_var": "staff_count",
+        "expr": "(teachers_per_class + workers_per_class) * class_count",
+        "inputs": [
+          {
+            "var": "teachers_per_class",
+            "unit": "人/班"
+          },
+          {
+            "var": "workers_per_class",
+            "unit": "人/班"
+          },
+          {
+            "var": "class_count",
+            "unit": "班"
+          }
+        ],
+        "output_unit": "人",
+        "rounding": "round"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教职工编制定额（含10%附加）",
+      "payload": {
+        "output_var": "staff_count",
+        "expr": "(teachers_per_class + workers_per_class) * class_count * 1.1",
+        "inputs": [
+          {
+            "var": "teachers_per_class",
+            "unit": "人/班"
+          },
+          {
+            "var": "workers_per_class",
+            "unit": "人/班"
+          },
+          {
+            "var": "class_count",
+            "unit": "班"
+          }
+        ],
+        "output_unit": "人",
+        "rounding": "round"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "完全中学班额上限",
+      "payload": {
+        "output_var": "students_per_class",
+        "expr": "45",
+        "inputs": [],
+        "output_unit": "人/班",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "普通教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "69 * 26",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "中教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "36 * 5",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "小教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "25 * 3",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "语言教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "100 * 3",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "语言中教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "42 * 2",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "语言小教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "28 * 2",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "化学实验室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "90 * 2",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "生物观察实验室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "91 * 2",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "美术教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "109 * 2",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "音乐教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "82 * 2",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "计算机及信息技术教室面积合计",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "100 * 2",
+        "inputs": [
+          {
+            "var": "classroom_area_per_student_m2",
+            "unit": "m²/座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "学生阅览室面积",
+      "payload": {
+        "output_var": "student_reading_room_area_m2",
+        "expr": "seat_count * 1.9",
+        "inputs": [
+          {
+            "var": "seat_count",
+            "unit": "座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "教师阅览室面积",
+      "payload": {
+        "output_var": "teacher_reading_room_area_m2",
+        "expr": "seat_count * 2.3",
+        "inputs": [
+          {
+            "var": "seat_count",
+            "unit": "座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "视听阅览室面积",
+      "payload": {
+        "output_var": "av_reading_room_area_m2",
+        "expr": "seat_count * 2.0",
+        "inputs": [
+          {
+            "var": "seat_count",
+            "unit": "座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "报刊阅览室面积",
+      "payload": {
+        "output_var": "newspaper_reading_room_area_m2",
+        "expr": "seat_count * 2.3",
+        "inputs": [
+          {
+            "var": "seat_count",
+            "unit": "座"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "任课教师办公室面积",
+      "payload": {
+        "output_var": "teacher_office_area_m2",
+        "expr": "teacher_count * 5",
+        "inputs": [
+          {
+            "var": "teacher_count",
+            "unit": "人"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "主要教学用房建筑面积",
+      "payload": {
+        "output_var": "teaching_room_area_m2",
+        "expr": "18373",
+        "inputs": [],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "办公及管理用房建筑面积",
+      "payload": {
+        "output_var": "office_room_area_m2",
+        "expr": "843",
+        "inputs": [],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "生活服务用房建筑面积",
+      "payload": {
+        "output_var": "living_service_area_m2",
+        "expr": "2231",
+        "inputs": [],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "建筑面积合计",
+      "payload": {
+        "output_var": "standard_gfa_m2",
+        "expr": "teaching_room_area_m2 + office_room_area_m2 + living_service_area_m2",
+        "inputs": [
+          {
+            "var": "teaching_room_area_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "office_room_area_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "living_service_area_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "学校机动车停车位需求",
+      "payload": {
+        "output_var": "parking_spaces",
+        "expr": "ceil(parking_per_100_staff * staff_count / 100)",
+        "inputs": [
+          {
+            "var": "parking_per_100_staff",
+            "unit": "辆/百人"
+          },
+          {
+            "var": "staff_count",
+            "unit": "人"
+          }
+        ],
+        "output_unit": "辆",
+        "rounding": "ceil"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "停车库建筑面积需求",
+      "payload": {
+        "output_var": "below_gfa_m2",
+        "expr": "area_per_parking_space * parking_spaces",
+        "inputs": [
+          {
+            "var": "area_per_parking_space",
+            "unit": "m²/辆"
+          },
+          {
+            "var": "parking_spaces",
+            "unit": "辆"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "人防工程面积指标（容积率≤1.5）",
+      "payload": {
+        "output_var": "civil_defense_area_m2",
+        "expr": "above_gfa_m2 * civil_defense_ratio / 100",
+        "inputs": [
+          {
+            "var": "above_gfa_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "civil_defense_ratio",
+            "unit": "%"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "人防平时可容纳停车数量",
+      "payload": {
+        "output_var": "parking_count",
+        "expr": "civil_defense_area_m2 / area_per_parking_space",
+        "inputs": [
+          {
+            "var": "civil_defense_area_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "area_per_parking_space",
+            "unit": "m²/辆"
+          }
+        ],
+        "output_unit": "辆",
+        "rounding": "floor"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "设备用房面积上限",
+      "payload": {
+        "output_var": "equipment_room_area_m2",
+        "expr": "gfa_m2 * 7 / 100",
+        "inputs": [
+          {
+            "var": "gfa_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "抗震设防烈度取值",
+      "payload": {
+        "output_var": "seismic_intensity",
+        "expr": "8",
+        "inputs": [],
+        "output_unit": "度",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "结构设计使用年限取值",
+      "payload": {
+        "output_var": "design_service_life_yr",
+        "expr": "50",
+        "inputs": [],
+        "output_unit": "年",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "地上建筑层数",
+      "payload": {
+        "output_var": "building_floors",
+        "expr": "4",
+        "inputs": [],
+        "output_unit": "层",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教学用房建筑面积与标准对比差值",
+      "payload": {
+        "output_var": "teaching_room_gap_m2",
+        "expr": "21447 - teaching_room_area_m2",
+        "inputs": [
+          {
+            "var": "teaching_room_area_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "总建筑面积与标准对比差值",
+      "payload": {
+        "output_var": "gfa_gap_m2",
+        "expr": "standard_gfa_m2 - gfa_m2",
+        "inputs": [
+          {
+            "var": "standard_gfa_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "gfa_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "新建总建筑面积组成",
+      "payload": {
+        "output_var": "new_gfa_m2",
+        "expr": "new_above_gfa_m2 + below_gfa_m2",
+        "inputs": [
+          {
+            "var": "new_above_gfa_m2",
+            "unit": "m²"
+          },
+          {
+            "var": "below_gfa_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "m²",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "最高日排水量计算",
+      "payload": {
+        "output_var": "water_daily_max_m3",
+        "expr": "water_daily_max_m3 * 0.95",
+        "inputs": [
+          {
+            "var": "water_daily_max_m3",
+            "unit": "m³/d"
+          }
+        ],
+        "output_unit": "m³/d",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "雨水调蓄设施容积计算",
+      "payload": {
+        "output_var": "rain_storage_volume_m3",
+        "expr": "hardened_area_m2 / 1000 * 50",
+        "inputs": [
+          {
+            "var": "hardened_area_m2",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "m³",
+        "rounding": "ceil"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "化粪池有效容积",
+      "payload": {
+        "output_var": "septic_tank_volume_m3",
+        "expr": "100",
+        "inputs": [],
+        "output_unit": "m³",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "室外隔油池有效容积",
+      "payload": {
+        "output_var": "grease_trap_volume_m3",
+        "expr": "4.5",
+        "inputs": [],
+        "output_unit": "m³",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "市政中水供水压力下限",
+      "payload": {
+        "output_var": "municipal_reclaimed_water_pressure_mpa",
+        "expr": "0.18",
+        "inputs": [],
+        "output_unit": "MPa",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "室外给水中水管道公称压力",
+      "payload": {
+        "output_var": "pipe_nominal_pressure_mpa",
+        "expr": "0.6",
+        "inputs": [],
+        "output_unit": "MPa",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "给水入户管及立管公称压力",
+      "payload": {
+        "output_var": "indoor_water_pipe_nominal_pressure_mpa",
+        "expr": "1.2",
+        "inputs": [],
+        "output_unit": "MPa",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "钢套管防腐总厚度下限",
+      "payload": {
+        "output_var": "steel_sleeve_anticorrosion_thickness_mm",
+        "expr": "5.5",
+        "inputs": [],
+        "output_unit": "mm",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "埋地排水铸铁管承压等级",
+      "payload": {
+        "output_var": "buried_drain_pipe_pressure_rating_mpa",
+        "expr": "0.6",
+        "inputs": [],
+        "output_unit": "MPa",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "压力排水管公称压力",
+      "payload": {
+        "output_var": "pressure_drain_pipe_nominal_pressure_mpa",
+        "expr": "0.6",
+        "inputs": [],
+        "output_unit": "MPa",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "室内雨水系统公称压力",
+      "payload": {
+        "output_var": "indoor_rain_pipe_nominal_pressure_mpa",
+        "expr": "0.6",
+        "inputs": [],
+        "output_unit": "MPa",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "压力污废水管试验压力",
+      "payload": {
+        "output_var": "pipe_test_pressure_mpa",
+        "expr": "1.0",
+        "inputs": [],
+        "output_unit": "MPa",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "人防设备临战转换时限",
+      "payload": {
+        "output_var": "civil_defense_conversion_period_d",
+        "expr": "15",
+        "inputs": [],
+        "output_unit": "d",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防水池有效容积",
+      "payload": {
+        "output_var": "fire_water_tank_volume_m3",
+        "expr": "outdoor_fire_water_m3 + indoor_fire_water_m3 + sprinkler_water_m3",
+        "inputs": [
+          {
+            "var": "outdoor_fire_water_m3",
+            "unit": "m³"
+          },
+          {
+            "var": "indoor_fire_water_m3",
+            "unit": "m³"
+          },
+          {
+            "var": "sprinkler_water_m3",
+            "unit": "m³"
+          }
+        ],
+        "output_unit": "m³",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消火栓系统一次灭火用水量",
+      "payload": {
+        "output_var": "single_fire_water_volume_m3",
+        "expr": "(indoor_hydrant_flow_l_s + indoor_hydrant_flow_l_s) * fire_duration_h * 3.6",
+        "inputs": [
+          {
+            "var": "indoor_hydrant_flow_l_s",
+            "unit": "L/s"
+          },
+          {
+            "var": "indoor_hydrant_flow_l_s",
+            "unit": "L/s"
+          },
+          {
+            "var": "fire_duration_h",
+            "unit": "h"
+          }
+        ],
+        "output_unit": "m³",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "自动喷淋一次灭火用水量",
+      "payload": {
+        "output_var": "sprinkler_water_m3",
+        "expr": "sprinkler_flow_ls * fire_duration_h * 3.6",
+        "inputs": [
+          {
+            "var": "sprinkler_flow_ls",
+            "unit": "L/s"
+          },
+          {
+            "var": "fire_duration_h",
+            "unit": "h"
+          }
+        ],
+        "output_unit": "m³",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "喷头备用量",
+      "payload": {
+        "output_var": "spare_sprinkler_count",
+        "expr": "max(ceil(total_sprinkler_count * 0.01), 10)",
+        "inputs": [
+          {
+            "var": "total_sprinkler_count",
+            "unit": "个"
+          }
+        ],
+        "output_unit": "个",
+        "rounding": "ceil"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "厨房设备灭火剂喷射强度",
+      "payload": {
+        "output_var": "agent_flow_rate",
+        "expr": "0.4 * protected_area",
+        "inputs": [
+          {
+            "var": "protected_area",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "L/s",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "排烟罩和排烟管道灭火剂喷射强度",
+      "payload": {
+        "output_var": "agent_flow_rate_hood",
+        "expr": "0.02 * protected_area",
+        "inputs": [
+          {
+            "var": "protected_area",
+            "unit": "m²"
+          }
+        ],
+        "output_unit": "L/s",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "灭火剂持续喷射时间",
+      "payload": {
+        "output_var": "agent_discharge_duration",
+        "expr": "10",
+        "inputs": [],
+        "output_unit": "s",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "冷却水持续喷洒时间",
+      "payload": {
+        "output_var": "cooling_spray_duration",
+        "expr": "5",
+        "inputs": [],
+        "output_unit": "min",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "七氟丙烷设计灭火浓度下限",
+      "payload": {
+        "output_var": "design_extinguish_concentration",
+        "expr": "1.3 * design_extinguish_concentration",
+        "inputs": [
+          {
+            "var": "design_extinguish_concentration",
+            "unit": "%"
+          }
+        ],
+        "output_unit": "%",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "七氟丙烷设计惰化浓度下限",
+      "payload": {
+        "output_var": "design_inert_concentration",
+        "expr": "1.1 * design_inert_concentration",
+        "inputs": [
+          {
+            "var": "design_inert_concentration",
+            "unit": "%"
+          }
+        ],
+        "output_unit": "%",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "组合分配系统灭火剂储存量下限",
+      "payload": {
+        "output_var": "system_agent_storage",
+        "expr": "max(zone_agent_demand)",
+        "inputs": [
+          {
+            "var": "zone_agent_demand",
+            "unit": "kg"
+          }
+        ],
+        "output_unit": "kg",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "泄压口位置下限",
+      "payload": {
+        "output_var": "pressure_relief_height",
+        "expr": "2 / 3 * net_height_m",
+        "inputs": [
+          {
+            "var": "net_height_m",
+            "unit": "m"
+          }
+        ],
+        "output_unit": "m",
+        "rounding": "none"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "分项日用水量计算",
+      "payload": {
+        "output_var": "water_daily_max_m3",
+        "expr": "quantity * quota_l * 1 / 1000",
+        "inputs": [
+          {
+            "var": "quantity",
+            "unit": "人"
+          },
+          {
+            "var": "quota_l",
+            "unit": "L/(人·d)"
+          }
+        ],
+        "output_unit": "m³/d",
+        "rounding": "round"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "最大时用水量计算",
+      "payload": {
+        "output_var": "max_hourly_water_m3",
+        "expr": "daily_water_m3 * variation_coefficient / water_use_hours",
+        "inputs": [
+          {
+            "var": "daily_water_m3",
+            "unit": "m³/d"
+          },
+          {
+            "var": "variation_coefficient",
+            "unit": ""
+          },
+          {
+            "var": "water_use_hours",
+            "unit": "h"
+          }
+        ],
+        "output_unit": "m³/h",
+        "rounding": "round"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "最高日用水量合计",
+      "payload": {
+        "output_var": "water_daily_max_m3",
+        "expr": "sum(daily_water_m3)",
+        "inputs": [
+          {
+            "var": "daily_water_m3",
+            "unit": "m³/d"
+          }
+        ],
+        "output_unit": "m³/d",
+        "rounding": "round"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "室内消火栓一次灭火用水量",
+      "payload": {
+        "output_var": "single_fire_water_volume_m3",
+        "expr": "30 * 2 * 3600 / 1000",
+        "inputs": [
+          {
+            "var": "flow_rate_l_s",
+            "unit": "L/s"
+          },
+          {
+            "var": "fire_duration_h",
+            "unit": "h"
+          }
+        ],
+        "output_unit": "m³",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "室外消火栓一次灭火用水量",
+      "payload": {
+        "output_var": "single_fire_water_volume_m3",
+        "expr": "30 * 2 * 3600 / 1000",
+        "inputs": [
+          {
+            "var": "flow_rate_l_s",
+            "unit": "L/s"
+          },
+          {
+            "var": "fire_duration_h",
+            "unit": "h"
+          }
+        ],
+        "output_unit": "m³",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    },
+    {
+      "title": "消防用水量合计",
+      "payload": {
+        "output_var": "total_fire_water_m3",
+        "expr": "indoor_hydrant_water_m3 + indoor_hydrant_water_m3 + sprinkler_water_m3",
+        "inputs": [
+          {
+            "var": "indoor_hydrant_water_m3",
+            "unit": "m³"
+          },
+          {
+            "var": "indoor_hydrant_water_m3",
+            "unit": "m³"
+          },
+          {
+            "var": "sprinkler_water_m3",
+            "unit": "m³"
+          }
+        ],
+        "output_unit": "m³",
+        "rounding": "none"
+      },
+      "verify_status": "failed"
+    }
+  ],
+  "jt_section_patterns": [
+    {
+      "title": "教育设施可研总平面设计章节写作骨架",
+      "payload": {
+        "canonical_section": "sec.05.2.2",
+        "moves": [
+          "总平面布置原则与功能分区（动静分区）",
+          "教学区集成式布局与连廊联通",
+          "体育运动区与风雨操场立体化布置",
+          "地下空间综合利用（图书馆、风雨操场、设备、人防、停车）",
+          "景观绿化与室外活动空间营造",
+          "交通组织原则与人车分流",
+          "出入口设置与集散广场",
+          "消防车道、防火间距与防火分区",
+          "内部步行系统与全天候连廊",
+          "道路布置与街坊路、停车港湾",
+          "绿化布置与架空层景观",
+          "管线综合（燃气等市政接入）"
+        ],
+        "slots": [
+          {
+            "name": "总用地面积",
+            "var": "land_area_m2"
+          },
+          {
+            "name": "体育运动场地面积",
+            "var": "sports_field_area_m2"
+          },
+          {
+            "name": "室外活动场地面积",
+            "var": "outdoor_activity_area_m2"
+          },
+          {
+            "name": "地上建筑面积",
+            "var": "above_gfa_m2"
+          },
+          {
+            "name": "地下建筑面积",
+            "var": "below_gfa_m2"
+          },
+          {
+            "name": "人防工程建筑面积",
+            "var": "civil_defense_area_m2"
+          },
+          {
+            "name": "设备用房面积",
+            "var": "equipment_room_area_m2"
+          },
+          {
+            "name": "消防车道宽度",
+            "var": "fire_lane_width_m"
+          },
+          {
+            "name": "基地道路宽度",
+            "var": "road_width_m"
+          },
+          {
+            "name": "建筑间距",
+            "var": "building_spacing_m"
+          },
+          {
+            "name": "生均绿地面积",
+            "var": "green_per_student_m2"
+          }
+        ],
+        "tables": [
+          "功能布局图",
+          "平面布置图",
+          "交通流线图",
+          "消防流线图"
+        ],
+        "citations": [],
+        "reusable_sentences": [
+          "校园总平面设计以集约化原则为核心，将用地划分为体育运动区与教学科研区两大功能板块。",
+          "交通组织以人车彻底分流、多入口疏散、立体化步行为基本原则，旨在创造安全便捷的校园环境。",
+          "场地内部道路主要由环形消防车道构成，串联各建筑组团，确保消防救援可达性。"
+        ]
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "给排水设计章节写作骨架",
+      "payload": {
+        "canonical_section": "sec.05.2.5",
+        "moves": [
+          "设计依据（法规标准及基础资料）",
+          "设计范围与工程概况（建筑面积、耐火等级）",
+          "给水系统（水源、供水压力、分区供水、用水量、水质）",
+          "热水系统（分部位热源形式）",
+          "排水系统（排水量、污废分流、特殊废水预处理）",
+          "雨水及冷凝水系统（重现期、暴雨强度、雨水控制与利用、调蓄设施）",
+          "中水系统"
+        ],
+        "slots": [
+          {
+            "name": "总建筑面积",
+            "var": "gfa_m2"
+          },
+          {
+            "name": "地上建筑面积",
+            "var": "above_gfa_m2"
+          },
+          {
+            "name": "地下建筑面积",
+            "var": "below_gfa_m2"
+          },
+          {
+            "name": "最高日用水量",
+            "var": "water_daily_max_m3"
+          }
+        ],
+        "tables": [
+          "最高日用水量表"
+        ],
+        "citations": [
+          "GB50016-2014",
+          "GB50974-2014",
+          "GBJ50015-2003(2009年版)",
+          "GB50013-2006",
+          "GB50014-2006(2014年版)",
+          "GB50084-2001(2005年版)",
+          "GB50370-2005",
+          "GB50067-2014",
+          "GB50140-2005",
+          "GB50555-2010",
+          "CJ/T164-2014",
+          "GB50099-2011",
+          "GB5749",
+          "CJ/T206",
+          "DB11 685-2021"
+        ],
+        "reusable_sentences": [
+          "本工程红线以内室内外给水排水和消防系统设计，包含生活给水、生活热水、生活排水、雨水及冷凝水、消火栓、自动喷淋、气体灭火、消防水炮及灭火器设置。",
+          "校区供水水源为市政自来水环状管网，从市政环状管网接出引入管并在引入管上设置倒流防止器。",
+          "室内给水管网系统采用分区供水，低区由城市自来水水压直接供水，高区由变频调速泵组与水箱联合供水。",
+          "本建筑采用室内污、废水合流制，室外雨、污水分流制，特殊废水应经处理后再排入室外污水管道。",
+          "屋面雨水设计重现期、溢流口排水能力及室外地面重现期按规范取值，并设置雨水调蓄设施控制径流峰值。"
+        ]
+      },
+      "verify_status": "verified"
+    }
+  ],
+  "jt_citation_usages": [
+    {
+      "title": "北京城市总体规划编制依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "编制依据",
+        "standard_code": "北京城市总体规划（2016年-2035年）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "北京市十四五教育改革发展规划编制依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "编制依据",
+        "standard_code": "北京市“十四五”时期教育改革和发展规划（2021-2025年）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "北京市中小学校办学条件标准编制依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "编制依据",
+        "standard_code": "北京市中小学校办学条件标准（2018年版）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "北京地区建设工程规划设计通则编制依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "编制依据",
+        "standard_code": "北京地区建设工程规划设计通则",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "朝阳分区规划编制依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "编制依据",
+        "standard_code": "朝阳分区规划（国土空间规划）（2017年—2035年）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "中小学校功能建设标准意见编制依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "编制依据",
+        "standard_code": "京教建〔2022〕2号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "规划用地测量成果报告书编制依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "编制依据",
+        "standard_code": "2018规（朝）测字0024号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "其他国家相关标准规范编制依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "编制依据",
+        "standard_code": "",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教育改革发展规划依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "项目启动可行性研究的规划政策依据",
+        "standard_code": "北京市“十四五”时期教育改革和发展规划（2021—2025年）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "朝阳区教育专项规划依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "项目启动可行性研究的规划政策依据",
+        "standard_code": "朝阳区“十四五”教育专项规划",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "基础教育年度报告调研",
+      "payload": {
+        "section": "sec.01",
+        "claim": "区域教育发展现状调研的基础资料",
+        "standard_code": "北京市基础教育发展年度报告",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教育设施布局专项规划调研",
+      "payload": {
+        "section": "sec.01",
+        "claim": "区域教育设施布局现状调研的基础资料",
+        "standard_code": "朝阳区学前及义务教育服务设施布局专项规划",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "中小学校建设标准依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "学校建筑面积需求与功能房间分布比例测算依据",
+        "standard_code": "普通中小学校建设标准",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "普通高中建设规范依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "学校建筑面积需求与功能房间分布比例测算依据",
+        "standard_code": "普通高中学校建设规范",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教育设施空间配置导则依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "学校建筑面积需求与功能房间分布比例测算依据",
+        "standard_code": "北京市教育设施空间配置导则（试行）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "造价指导标准依据",
+      "payload": {
+        "section": "sec.01",
+        "claim": "教育类项目投资估算的造价依据",
+        "standard_code": "2024年度北京市造价指导标准",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "中小学服务半径依据",
+      "payload": {
+        "section": "sec.03",
+        "claim": "无寄宿条件的中小学校服务半径，小学不宜超过500m，中学不宜超过1000m",
+        "standard_code": "京教建〔2018〕11号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "户均人口取值依据",
+      "payload": {
+        "section": "sec.03",
+        "claim": "户均人口2.16人取自北京市第七次全国人口普查公报朝阳区平均每户人口数据，2.45为《北京市居住公共服务设施配置指标》标准",
+        "standard_code": "《北京市居住公共服务设施配置指标》",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "完全中学学位配置指标",
+      "payload": {
+        "section": "sec.03",
+        "claim": "完全中学占居住人口4.2%，入学率98%，折合41座/千人",
+        "standard_code": "《北京市居住公共服务设施配置指标》",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "初中学龄人口学位指标",
+      "payload": {
+        "section": "sec.03",
+        "claim": "初中学龄13～15岁，占居住区总人口1.8%，入学率100%，考虑20%外来人口因素，合22座/千人",
+        "standard_code": "《北京地区建设工程规划设计通则》",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "高中学龄人口学位指标",
+      "payload": {
+        "section": "sec.03",
+        "claim": "高中学龄16～18岁，占居住区总人口1.8%，入学率80～85%，合16～17座/千人",
+        "standard_code": "《北京地区建设工程规划设计通则》",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "完全中学学位配置依据",
+      "payload": {
+        "section": "sec.03",
+        "claim": "完全中学学位配置依据",
+        "standard_code": "北京市居住公共服务设施配置指标",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "完全中学学位配置依据（通则）",
+      "payload": {
+        "section": "sec.03",
+        "claim": "完全中学学位配置依据",
+        "standard_code": "北京地区建设工程规划设计通则",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "班额计算标准",
+      "payload": {
+        "section": "sec.03",
+        "claim": "教学班配置计算",
+        "standard_code": "",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "学位缺口判定依据",
+      "payload": {
+        "section": "sec.03",
+        "claim": "学位缺口判定",
+        "standard_code": "北京市居住公共服务设施配置指标",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教职工编制标准依据",
+      "payload": {
+        "section": "sec.03",
+        "claim": "教职工编制定额依据",
+        "standard_code": "国办发〔2001〕74号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教职工编制标准依据（实施意见）",
+      "payload": {
+        "section": "sec.03",
+        "claim": "教职工编制定额依据",
+        "standard_code": "关于贯彻《国务院办公厅转发中央编办、教育部、财政部关于制定中小学教职工编制标准意见的通知》的实施意见",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "高中每班教师配备标准",
+      "payload": {
+        "section": "sec.03",
+        "claim": "高中教师配备标准",
+        "standard_code": "国办发〔2001〕74号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "初中每班教师配备标准",
+      "payload": {
+        "section": "sec.03",
+        "claim": "初中教师及职工配备标准",
+        "standard_code": "国办发〔2001〕74号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "教职工编制附加比例",
+      "payload": {
+        "section": "sec.03",
+        "claim": "教职工编制附加考虑",
+        "standard_code": "国办发〔2001〕74号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "完全中学班额上限",
+      "payload": {
+        "section": "sec.03",
+        "claim": "完全中学每班不超过45名学生",
+        "standard_code": "北京市中小学校办学条件标准（建设部分-试行）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "中心城区范围界定",
+      "payload": {
+        "section": "sec.03",
+        "claim": "中心城区即城六区，本项目朝阳区属中心城区",
+        "standard_code": "北京城市总体规划（2016-2035）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "建设指标适用范围",
+      "payload": {
+        "section": "sec.03",
+        "claim": "建设指标适用于新建中小学校",
+        "standard_code": "北京市中小学校办学条件标准（建设部分-试行）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "学校建设用地构成",
+      "payload": {
+        "section": "sec.03",
+        "claim": "学校建设用地包括建筑用地、体育场地、绿化用地和广场院落道路停车场用地",
+        "standard_code": "北京市中小学校办学条件标准（建设部分-试行）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "建筑用地范围",
+      "payload": {
+        "section": "sec.03",
+        "claim": "建筑用地含教学及教学辅助用房、办公用房和生活服务用房用地，未含宿舍用地",
+        "standard_code": "北京市中小学校办学条件标准（建设部分-试行）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "项目建设参照标准",
+      "payload": {
+        "section": "sec.03",
+        "claim": "参照标准要求进行项目建设",
+        "standard_code": "北京市中小学校办学条件标准（建设部分-试行）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "缓解交通拥堵意见要求建设基本停车位",
+      "payload": {
+        "section": "sec.03",
+        "claim": "政策依据：因地制宜建设基本停车位，利用体育文化设施、绿地等建设地下停车场，增加基本停车位供给",
+        "standard_code": "北京市人民政府关于进一步推进首都交通科学发展加大力度缓解交通拥堵工作的意见",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "机动车停车管理办法鼓励开发地下公共停车场",
+      "payload": {
+        "section": "sec.03",
+        "claim": "政策依据：鼓励单位和个人利用地下空间资源开发建设公共停车场",
+        "standard_code": "北京市机动车停车管理办法",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "朝阳区方案鼓励学校建设地下停车库",
+      "payload": {
+        "section": "sec.03",
+        "claim": "政策依据：鼓励学校建设地下停车库",
+        "standard_code": "朝阳区缓解交通拥堵工作实施方案",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "公共建筑机动车停车配建指标标准发布",
+      "payload": {
+        "section": "sec.03",
+        "claim": "停车配建指标依据：分区制定拥车、用车管理策略，指导公共建筑配建机动车停车位规划建设",
+        "standard_code": "DB11/T 1813-2020",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "项目属三类地区",
+      "payload": {
+        "section": "sec.03",
+        "claim": "项目所在区域属于DB11/T 1813-2020规定的三类地区",
+        "standard_code": "DB11/T 1813-2020",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "三类地区学校停车配建指标",
+      "payload": {
+        "section": "sec.03",
+        "claim": "三类地区学校机动车停车配建指标为每百教职工10-15车位",
+        "standard_code": "DB11/T 1813-2020",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "本项目停车位设置数量",
+      "payload": {
+        "section": "sec.03",
+        "claim": "本项目可设置停车位13辆",
+        "standard_code": "DB11/T 1813-2020",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "党政机关办公用房建设标准汽车库面积指标",
+      "payload": {
+        "section": "sec.03",
+        "claim": "汽车库建筑面积指标为40m2/辆",
+        "standard_code": "党政机关办公用房建设标准",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "停车库面积需求计算",
+      "payload": {
+        "section": "sec.03",
+        "claim": "共需停车库面积520m2",
+        "standard_code": "党政机关办公用房建设标准",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "人防工程面积指标计算依据",
+      "payload": {
+        "section": "sec.03",
+        "claim": "人防工程面积指标计算依据",
+        "standard_code": "京人防发〔2020〕106号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "人防工程面积指标下限",
+      "payload": {
+        "section": "sec.03",
+        "claim": "人防工程面积指标不小于地上建筑面积9%",
+        "standard_code": "京人防发〔2020〕106号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "汽车库建筑面积指标参考",
+      "payload": {
+        "section": "sec.03",
+        "claim": "汽车库按40m2/辆计算停车位数量",
+        "standard_code": "《党政机关办公用房建设标准》",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "设备用房面积占比控制依据",
+      "payload": {
+        "section": "sec.03",
+        "claim": "设备用房面积占比控制依据",
+        "standard_code": "京教建〔2022〕2号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "设备用房面积占比上限",
+      "payload": {
+        "section": "sec.03",
+        "claim": "设备用房原则上不超过总建筑面积的7%",
+        "standard_code": "京教建〔2022〕2号",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "完全中学教学用房建筑面积需求依据",
+      "payload": {
+        "section": "sec.03",
+        "claim": "24班完全中学教学用房需要建筑面积21447m2",
+        "standard_code": "北京市中小学校办学条件标准（建设部分-试行）",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "建筑设计防火规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50016-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防给水及消火栓系统技术规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50974-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "建筑给水排水设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GBJ50015-2003",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "室外给水设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50013-2006",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "室外排水设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50014-2006",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "自动喷水灭火系统设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50084-2001",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "气体灭火系统设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50370-2005",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "汽车库修车库停车场设计防火规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50067-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "建筑灭火器配置设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50140-2005",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "民用建筑节水设计标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50555-2010",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "节水型生活用水器具",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "CJ/T164-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "中小学校设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "给排水设计依据",
+        "standard_code": "GB50099-2011",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "生活饮用水卫生标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "生活给水水质应符合国家现行标准要求",
+        "standard_code": "GB5749",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "城市供水水质标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "生活给水水质应符合国家现行标准要求",
+        "standard_code": "CJ/T206",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "北京暴雨强度公式分区",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "雨水设计采用北京地区II区暴雨强度公式",
+        "standard_code": "DB11 685-2021",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "雨水控制与利用工程设计规范4.2.3条",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "按雨水控制与利用工程设计规范4.2.3条，3~5年重现期下全年径流总量控制率85%、外排雨水峰值流量系数不大于0.4",
+        "standard_code": "DB11/685",
+        "clause_no": "4.2.3"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "中水水质执行城市杂用水标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "中水用作建筑杂用水和城市杂用水时水质应符合GB/T 18920-2020",
+        "standard_code": "GB/T 18920-2020",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "中水景观环境用水水质标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "中水用于建筑小区景观环境用水时水质应符合GB/T 18921-2019",
+        "standard_code": "GB/T 18921-2019",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "化粪池选用标准图集",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "化粪池采用03S702标准图集",
+        "standard_code": "03S702",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "球墨铸铁管材标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "室外给水、中水球墨铸铁管应符合GB/T13295-2019或ISO2531-2009",
+        "standard_code": "GB/T13295-2019",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "橡胶圈卫生指标标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "弹性橡胶圈接口卫生指标应符合GB4806.1-2016",
+        "standard_code": "GB4806.1-2016",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "薄壁不锈钢管化学成分标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "薄壁不锈钢管化学成分应符合GB/T 12771-2019及YB/T 4204-2020",
+        "standard_code": "GB/T 12771-2019",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "环压式连接管件标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "环压式连接管件应符合GB/T 33926-2017",
+        "standard_code": "GB/T 33926-2017",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "室内排水JRPP管材标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "JRPP三层复合静音管材依据CJ/T 273-2012执行",
+        "standard_code": "CJ/T 273-2012",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-建筑设计防火规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "GB50016-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-自动喷水灭火系统设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "GB50084-2017",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-自动喷水灭火系统施工及验收规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "GB50261-2017",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-建筑灭火器配置设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "GB50140-2005",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-消防给水及消火栓系统技术规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "GB50974-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-气体灭火系统设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "GB50370-2005",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-汽车库修车库停车场设计防火规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "GB50067-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-建筑机电工程抗震设计规范",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "GB50981-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "消防设计依据-全国民用建筑工程设计技术措施",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "消防给水和灭火设施设计依据",
+        "standard_code": "",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "喷头低温测试引用标准",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "预作用直立型喷头应按GB5135.1第7.16条进行低温测试并具有检测报告",
+        "standard_code": "GB5135.1",
+        "clause_no": "7.16"
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "厨房设备灭火装置技术规程引用",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "厨房设备灭火装置设计符合《厨房设备灭火装置技术规程》CECS233的规定",
+        "standard_code": "CECS233",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    },
+    {
+      "title": "节水型生活用水器具标准引用",
+      "payload": {
+        "section": "sec.05.2.5",
+        "claim": "选用一级节水型卫生洁具及配水件并符合《节水型生活用水器具》CJ/T164-2014的要求",
+        "standard_code": "CJ/T164-2014",
+        "clause_no": ""
+      },
+      "verify_status": "verified"
+    }
+  ],
+  "var_alignment_rate": 0.3723,
+  "gates": {
+    "project_fact_recall_ge_85": false,
+    "project_fact_precision_ge_90": false,
+    "jiangtai_formula_graph_connected": true,
+    "jb144_cell_acc_ge_90": true,
+    "var_alignment_ge_90": false
+  },
+  "all_passed": false
+}

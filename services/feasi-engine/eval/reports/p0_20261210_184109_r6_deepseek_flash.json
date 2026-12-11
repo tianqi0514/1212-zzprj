@@ -1,0 +1,1049 @@
+{
+  "phase": "P0",
+  "timestamp": "2026-12-10T18:41:09Z",
+  "vision_model": "Qwen3-VL-32B-Instruct-AWQ",
+  "text_model": "deepseek-flash",
+  "dual_pass": true,
+  "total_tokens": {
+    "calls": 198,
+    "prompt_tokens": 259445,
+    "completion_tokens": 54565,
+    "total_tokens": 314010,
+    "budget_limit": 1800000
+  },
+  "aggregate_constraint": {
+    "gold_count": 137,
+    "pred_count": 149,
+    "hits": 133,
+    "amb_hits": 6,
+    "recall": 0.9708,
+    "precision": 0.9329,
+    "f1": 0.9515,
+    "missed_sample": [
+      "gb50099-c-16",
+      "gb50099-c-43",
+      "gb50099-c-56",
+      "gb50099-c-57"
+    ],
+    "unmatched_sample": [
+      {
+        "page": 5,
+        "clause": "第十八条",
+        "title": "骗取核准未开工罚款比例",
+        "payload": {
+          "var": "penalty_ratio_permille",
+          "op": "range",
+          "value": 1.0,
+          "value_max": 5.0,
+          "unit": "‰",
+          "strength": "mandatory"
+        },
+        "quote": "由核准机关撤销核准文件,处项目总投资额1‰以上5‰以下的"
+      },
+      {
+        "page": 46,
+        "clause": "8.5.1",
+        "title": "非完全小学单出入口条件",
+        "payload": {
+          "var": "building_entrance_count",
+          "op": "=",
+          "value": 1.0,
+          "value_max": null,
+          "unit": "个",
+          "strength": "may"
+        },
+        "quote": "非完全小学内,单栋建筑面积不超过 500m²,且耐火等级为一、二级的低层建筑可只设 1 个出入口。"
+      },
+      {
+        "page": 48,
+        "clause": "8.8.1",
+        "title": "袋形走道尽端教室单门条件",
+        "payload": {
+          "var": "evacuation_door_count",
+          "op": "=",
+          "value": 1.0,
+          "value_max": null,
+          "unit": "个",
+          "strength": "may"
+        },
+        "quote": "当教室处于袋形走道尽端时,若教室内任一处距教室门不超过 15.00m,且门的通行净宽度不小于 1.50m 时,可设 1 个门"
+      },
+      {
+        "page": 26,
+        "clause": "5.3.1",
+        "title": "平坡式布置坡度条件",
+        "payload": {
+          "var": "slope_pct",
+          "op": "<",
+          "value": 5.0,
+          "value_max": null,
+          "unit": "%",
+          "strength": "should"
+        },
+        "quote": "当基地自然坡度小于 5% 时,宜采用平坡式布置方式;"
+      },
+      {
+        "page": 26,
+        "clause": "5.3.1",
+        "title": "台阶式布置坡度条件",
+        "payload": {
+          "var": "slope_pct",
+          "op": ">",
+          "value": 8.0,
+          "value_max": null,
+          "unit": "%",
+          "strength": "should"
+        },
+        "quote": "当大于 8% 时,宜采用台阶式布置方式,台地连接处应设挡墙或护坡;"
+      },
+      {
+        "page": 32,
+        "clause": "6.4.7",
+        "title": "半地下室居室须采取防护措施",
+        "payload": {
+          "var": "semi_basement_habitable_room_measures",
+          "op": "require",
+          "value": null,
+          "value_max": null,
+          "unit": "",
+          "strength": "mandatory"
+        },
+        "quote": "当居室布置在半地下室时,必须采取满足采光、通风、日照、防潮、防霉及安全防护等要求的相关措施"
+      },
+      {
+        "page": 34,
+        "clause": "6.6.5",
+        "title": "双侧隔间之间净距内开门",
+        "payload": {
+          "var": "double_toilet_stall_clearance_m",
+          "op": ">=",
+          "value": 1.1,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "双侧厕所隔间之间的净距,当采用内开门时不应小于 1.1m"
+      },
+      {
+        "page": 34,
+        "clause": "6.6.5",
+        "title": "隔间至对面小便器内开门",
+        "payload": {
+          "var": "toilet_stall_to_opposite_urinal_m",
+          "op": ">=",
+          "value": 1.1,
+          "value_max": null,
+          "unit": "m",
+          "strength": "shall"
+        },
+        "quote": "单侧厕所隔间至对面小便器或小便槽的外沿的净距,当采用内开门时不应小于 1.1m"
+      },
+      {
+        "page": 38,
+        "clause": "6.9.1",
+        "title": "分区服务电梯单侧台数上限",
+        "payload": {
+          "var": "elevator_count",
+          "op": "<=",
+          "value": 4.0,
+          "value_max": null,
+          "unit": "台",
+          "strength": "should"
+        },
+        "quote": "每服务区的电梯单侧排列时不宜超过 4 台"
+      },
+      {
+        "page": 47,
+        "clause": "6.15.4",
+        "title": "吊杆过长宜设支撑架",
+        "payload": {
+          "var": "hanger_length_m",
+          "op": ">",
+          "value": 1.5,
+          "value_max": null,
+          "unit": "m",
+          "strength": "should"
+        },
+        "quote": "当吊杆长度大于 1.5m 时,宜设钢结构支撑架或反支撑"
+      }
+    ]
+  },
+  "aggregate_process_rule": {
+    "gold_count": 8,
+    "pred_count": 15,
+    "hits": 8,
+    "amb_hits": 0,
+    "recall": 1.0,
+    "precision": 0.5333,
+    "f1": 0.6957,
+    "missed_sample": [],
+    "unmatched_sample": [
+      {
+        "page": 1,
+        "clause": "国务院令第673号",
+        "title": "条例施行日期",
+        "payload": {
+          "step": "条例施行",
+          "deadline_value": 2017.0,
+          "deadline_unit": "年",
+          "authority": "国务院",
+          "trigger": "2016年11月30日公布"
+        },
+        "quote": "现予公布,自2017年2月1日起施行。"
+      },
+      {
+        "page": 3,
+        "clause": "第八条",
+        "title": "国务院核准项目转送国务院投资主管部门时限",
+        "payload": {
+          "step": "地方人民政府有关部门转送项目申请书至国务院投资主管部门",
+          "deadline_value": 5.0,
+          "deadline_unit": "工作日",
+          "authority": "地方人民政府有关部门",
+          "trigger": "收到项目申请书之日起"
+        },
+        "quote": "地方人民政府有关部门应当在前款规定的期限内将项目申请书转送国务院投资主管部门"
+      },
+      {
+        "page": 3,
+        "clause": "第十条",
+        "title": "核准期限延长上限",
+        "payload": {
+          "step": "核准期限延长",
+          "deadline_value": 40.0,
+          "deadline_unit": "工作日",
+          "authority": "核准机关",
+          "trigger": "经本机关主要负责人批准延长"
+        },
+        "quote": "可以延长核准期限,但延长的期限不得超过40个工作日。"
+      },
+      {
+        "page": 4,
+        "clause": "第十二条",
+        "title": "核准项目开工有效期",
+        "payload": {
+          "step": "开工建设有效期",
+          "deadline_value": 2.0,
+          "deadline_unit": "年",
+          "authority": "核准机关",
+          "trigger": "自核准机关作出予以核准决定或者同意变更决定之日起"
+        },
+        "quote": "项目自核准机关作出予以核准决定或者同意变更决 定之日起2年内未开工建设"
+      },
+      {
+        "page": 4,
+        "clause": "第十二条",
+        "title": "延期开工申请提前期",
+        "payload": {
+          "step": "申请延期开工建设",
+          "deadline_value": 30.0,
+          "deadline_unit": "工作日",
+          "authority": "企业",
+          "trigger": "2年期限届满前"
+        },
+        "quote": "企业应当在2年 期限届满的30个工作日前,向核准机关申请延期开工建设"
+      },
+      {
+        "page": 4,
+        "clause": "第十二条",
+        "title": "延期开工决定时限",
+        "payload": {
+          "step": "作出是否同意延期开工建设的决定",
+          "deadline_value": 20.0,
+          "deadline_unit": "工作日",
+          "authority": "核准机关",
+          "trigger": "自受理申请之日起"
+        },
+        "quote": "核准机 关应当自受理申请之日起20个工作日内,作出是否同意延期开工建 设的决定"
+      },
+      {
+        "page": 4,
+        "clause": "第十二条",
+        "title": "延期开工次数与最长期限",
+        "payload": {
+          "step": "延期开工建设",
+          "deadline_value": 1.0,
+          "deadline_unit": "年",
+          "authority": "核准机关",
+          "trigger": "开工建设延期"
+        },
+        "quote": "开工建设只能延期一次,期限最长不得超过"
+      }
+    ]
+  },
+  "jb109_quota_table": {
+    "gold_tables": 17,
+    "matched_tables": 17,
+    "table_recall": 1.0,
+    "gold_cells": 446,
+    "matched_cells": 446,
+    "cell_accuracy": 1.0,
+    "per_table": [
+      {
+        "table_id": "表1-1",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表1-2",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表1-3",
+        "found": true,
+        "gold_cells": 12,
+        "pred_cells": 12,
+        "matched_cells": 12,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表2-1",
+        "found": true,
+        "gold_cells": 16,
+        "pred_cells": 16,
+        "matched_cells": 16,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表2-2",
+        "found": true,
+        "gold_cells": 12,
+        "pred_cells": 12,
+        "matched_cells": 12,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表3-1",
+        "found": true,
+        "gold_cells": 65,
+        "pred_cells": 65,
+        "matched_cells": 65,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表3-2",
+        "found": true,
+        "gold_cells": 45,
+        "pred_cells": 45,
+        "matched_cells": 45,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表4-1",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 10,
+        "matched_cells": 10,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表4-2",
+        "found": true,
+        "gold_cells": 67,
+        "pred_cells": 67,
+        "matched_cells": 67,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表4-3",
+        "found": true,
+        "gold_cells": 50,
+        "pred_cells": 50,
+        "matched_cells": 50,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表5-1",
+        "found": true,
+        "gold_cells": 60,
+        "pred_cells": 60,
+        "matched_cells": 60,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表5-2",
+        "found": true,
+        "gold_cells": 39,
+        "pred_cells": 39,
+        "matched_cells": 39,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表6",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 10,
+        "matched_cells": 10,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表7",
+        "found": true,
+        "gold_cells": 6,
+        "pred_cells": 6,
+        "matched_cells": 6,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表8-1",
+        "found": true,
+        "gold_cells": 10,
+        "pred_cells": 10,
+        "matched_cells": 10,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表8-2",
+        "found": true,
+        "gold_cells": 3,
+        "pred_cells": 3,
+        "matched_cells": 3,
+        "acc": 1.0
+      },
+      {
+        "table_id": "表9",
+        "found": true,
+        "gold_cells": 9,
+        "pred_cells": 9,
+        "matched_cells": 9,
+        "acc": 1.0
+      }
+    ]
+  },
+  "jb109_duration_s": 12.9,
+  "negatives": [
+    {
+      "doc_id": "cover_gb50002_modulus",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    },
+    {
+      "doc_id": "cover_gb50103_siteplan",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    },
+    {
+      "doc_id": "cover_gb50104_drawing",
+      "no_body": true,
+      "unit_count": 0,
+      "passed": true
+    }
+  ],
+  "ungrounded_verified_count": 0,
+  "gates": {
+    "constraint_recall_ge_85": true,
+    "constraint_precision_ge_90": true,
+    "jb109_cell_acc_ge_95": true,
+    "jb109_table_recall_eq_100": true,
+    "process_rule_recall_ge_90": true,
+    "negatives_all_zero": true,
+    "zero_ungrounded_verified": true,
+    "jb109_duration_le_180s": true
+  },
+  "all_passed": true,
+  "docs": {
+    "jb109_2008": {
+      "duration_s": 12.9,
+      "tokens": {
+        "calls": 39,
+        "prompt_tokens": 55419,
+        "completion_tokens": 11873,
+        "total_tokens": 67292,
+        "budget_limit": 1800000
+      },
+      "stats": {
+        "chunk_count": 37,
+        "total_units": 67,
+        "verified": 57,
+        "partial": 10,
+        "failed": 0,
+        "duration_ms": 11657
+      },
+      "vision_pages": [],
+      "constraint": {
+        "gold_count": 17,
+        "pred_count": 17,
+        "hits": 17,
+        "amb_hits": 0,
+        "recall": 1.0,
+        "precision": 1.0,
+        "f1": 1.0,
+        "missed_sample": [],
+        "unmatched_sample": []
+      },
+      "quota_table": {
+        "gold_tables": 17,
+        "matched_tables": 17,
+        "table_recall": 1.0,
+        "gold_cells": 446,
+        "matched_cells": 446,
+        "cell_accuracy": 1.0,
+        "per_table": [
+          {
+            "table_id": "表1-1",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表1-2",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表1-3",
+            "found": true,
+            "gold_cells": 12,
+            "pred_cells": 12,
+            "matched_cells": 12,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表2-1",
+            "found": true,
+            "gold_cells": 16,
+            "pred_cells": 16,
+            "matched_cells": 16,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表2-2",
+            "found": true,
+            "gold_cells": 12,
+            "pred_cells": 12,
+            "matched_cells": 12,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表3-1",
+            "found": true,
+            "gold_cells": 65,
+            "pred_cells": 65,
+            "matched_cells": 65,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表3-2",
+            "found": true,
+            "gold_cells": 45,
+            "pred_cells": 45,
+            "matched_cells": 45,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表4-1",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 10,
+            "matched_cells": 10,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表4-2",
+            "found": true,
+            "gold_cells": 67,
+            "pred_cells": 67,
+            "matched_cells": 67,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表4-3",
+            "found": true,
+            "gold_cells": 50,
+            "pred_cells": 50,
+            "matched_cells": 50,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表5-1",
+            "found": true,
+            "gold_cells": 60,
+            "pred_cells": 60,
+            "matched_cells": 60,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表5-2",
+            "found": true,
+            "gold_cells": 39,
+            "pred_cells": 39,
+            "matched_cells": 39,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表6",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 10,
+            "matched_cells": 10,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表7",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 6,
+            "matched_cells": 6,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表8-1",
+            "found": true,
+            "gold_cells": 10,
+            "pred_cells": 10,
+            "matched_cells": 10,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表8-2",
+            "found": true,
+            "gold_cells": 3,
+            "pred_cells": 3,
+            "matched_cells": 3,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表9",
+            "found": true,
+            "gold_cells": 9,
+            "pred_cells": 9,
+            "matched_cells": 9,
+            "acc": 1.0
+          }
+        ]
+      },
+      "process_rule": null
+    },
+    "hezhun_2016": {
+      "duration_s": 4.91,
+      "tokens": {
+        "calls": 20,
+        "prompt_tokens": 21200,
+        "completion_tokens": 2589,
+        "total_tokens": 23789,
+        "budget_limit": 1732708
+      },
+      "stats": {
+        "chunk_count": 9,
+        "total_units": 23,
+        "verified": 21,
+        "partial": 0,
+        "failed": 2,
+        "duration_ms": 4790
+      },
+      "vision_pages": [],
+      "constraint": {
+        "gold_count": 5,
+        "pred_count": 6,
+        "hits": 5,
+        "amb_hits": 0,
+        "recall": 1.0,
+        "precision": 0.8333,
+        "f1": 0.9091,
+        "missed_sample": [],
+        "unmatched_sample": [
+          {
+            "page": 5,
+            "clause": "第十八条",
+            "title": "骗取核准未开工罚款比例",
+            "payload": {
+              "var": "penalty_ratio_permille",
+              "op": "range",
+              "value": 1.0,
+              "value_max": 5.0,
+              "unit": "‰",
+              "strength": "mandatory"
+            },
+            "quote": "由核准机关撤销核准文件,处项目总投资额1‰以上5‰以下的"
+          }
+        ]
+      },
+      "quota_table": null,
+      "process_rule": {
+        "gold_count": 8,
+        "pred_count": 15,
+        "hits": 8,
+        "amb_hits": 0,
+        "recall": 1.0,
+        "precision": 0.5333,
+        "f1": 0.6957,
+        "missed_sample": [],
+        "unmatched_sample": [
+          {
+            "page": 1,
+            "clause": "国务院令第673号",
+            "title": "条例施行日期",
+            "payload": {
+              "step": "条例施行",
+              "deadline_value": 2017.0,
+              "deadline_unit": "年",
+              "authority": "国务院",
+              "trigger": "2016年11月30日公布"
+            },
+            "quote": "现予公布,自2017年2月1日起施行。"
+          },
+          {
+            "page": 3,
+            "clause": "第八条",
+            "title": "国务院核准项目转送国务院投资主管部门时限",
+            "payload": {
+              "step": "地方人民政府有关部门转送项目申请书至国务院投资主管部门",
+              "deadline_value": 5.0,
+              "deadline_unit": "工作日",
+              "authority": "地方人民政府有关部门",
+              "trigger": "收到项目申请书之日起"
+            },
+            "quote": "地方人民政府有关部门应当在前款规定的期限内将项目申请书转送国务院投资主管部门"
+          },
+          {
+            "page": 3,
+            "clause": "第十条",
+            "title": "核准期限延长上限",
+            "payload": {
+              "step": "核准期限延长",
+              "deadline_value": 40.0,
+              "deadline_unit": "工作日",
+              "authority": "核准机关",
+              "trigger": "经本机关主要负责人批准延长"
+            },
+            "quote": "可以延长核准期限,但延长的期限不得超过40个工作日。"
+          },
+          {
+            "page": 4,
+            "clause": "第十二条",
+            "title": "核准项目开工有效期",
+            "payload": {
+              "step": "开工建设有效期",
+              "deadline_value": 2.0,
+              "deadline_unit": "年",
+              "authority": "核准机关",
+              "trigger": "自核准机关作出予以核准决定或者同意变更决定之日起"
+            },
+            "quote": "项目自核准机关作出予以核准决定或者同意变更决 定之日起2年内未开工建设"
+          },
+          {
+            "page": 4,
+            "clause": "第十二条",
+            "title": "延期开工申请提前期",
+            "payload": {
+              "step": "申请延期开工建设",
+              "deadline_value": 30.0,
+              "deadline_unit": "工作日",
+              "authority": "企业",
+              "trigger": "2年期限届满前"
+            },
+            "quote": "企业应当在2年 期限届满的30个工作日前,向核准机关申请延期开工建设"
+          },
+          {
+            "page": 4,
+            "clause": "第十二条",
+            "title": "延期开工决定时限",
+            "payload": {
+              "step": "作出是否同意延期开工建设的决定",
+              "deadline_value": 20.0,
+              "deadline_unit": "工作日",
+              "authority": "核准机关",
+              "trigger": "自受理申请之日起"
+            },
+            "quote": "核准机 关应当自受理申请之日起20个工作日内,作出是否同意延期开工建 设的决定"
+          },
+          {
+            "page": 4,
+            "clause": "第十二条",
+            "title": "延期开工次数与最长期限",
+            "payload": {
+              "step": "延期开工建设",
+              "deadline_value": 1.0,
+              "deadline_unit": "年",
+              "authority": "核准机关",
+              "trigger": "开工建设延期"
+            },
+            "quote": "开工建设只能延期一次,期限最长不得超过"
+          }
+        ]
+      }
+    },
+    "gb50099_2011": {
+      "duration_s": 153.29,
+      "tokens": {
+        "calls": 70,
+        "prompt_tokens": 92175,
+        "completion_tokens": 22073,
+        "total_tokens": 114248,
+        "budget_limit": 1708919
+      },
+      "stats": {
+        "chunk_count": 26,
+        "total_units": 106,
+        "verified": 83,
+        "partial": 23,
+        "failed": 0,
+        "duration_ms": 17619
+      },
+      "vision_pages": [
+        15,
+        16,
+        17,
+        18,
+        39,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        74,
+        95
+      ],
+      "constraint": {
+        "gold_count": 54,
+        "pred_count": 55,
+        "hits": 50,
+        "amb_hits": 3,
+        "recall": 0.9259,
+        "precision": 0.9636,
+        "f1": 0.9444,
+        "missed_sample": [
+          "gb50099-c-16",
+          "gb50099-c-43",
+          "gb50099-c-56",
+          "gb50099-c-57"
+        ],
+        "unmatched_sample": [
+          {
+            "page": 46,
+            "clause": "8.5.1",
+            "title": "非完全小学单出入口条件",
+            "payload": {
+              "var": "building_entrance_count",
+              "op": "=",
+              "value": 1.0,
+              "value_max": null,
+              "unit": "个",
+              "strength": "may"
+            },
+            "quote": "非完全小学内,单栋建筑面积不超过 500m²,且耐火等级为一、二级的低层建筑可只设 1 个出入口。"
+          },
+          {
+            "page": 48,
+            "clause": "8.8.1",
+            "title": "袋形走道尽端教室单门条件",
+            "payload": {
+              "var": "evacuation_door_count",
+              "op": "=",
+              "value": 1.0,
+              "value_max": null,
+              "unit": "个",
+              "strength": "may"
+            },
+            "quote": "当教室处于袋形走道尽端时,若教室内任一处距教室门不超过 15.00m,且门的通行净宽度不小于 1.50m 时,可设 1 个门"
+          }
+        ]
+      },
+      "quota_table": {
+        "gold_tables": 4,
+        "matched_tables": 4,
+        "table_recall": 1.0,
+        "gold_cells": 49,
+        "matched_cells": 47,
+        "cell_accuracy": 0.9592,
+        "per_table": [
+          {
+            "table_id": "表7.1.1",
+            "found": true,
+            "gold_cells": 29,
+            "pred_cells": 29,
+            "matched_cells": 29,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表7.2.1",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 5,
+            "matched_cells": 5,
+            "acc": 0.8333
+          },
+          {
+            "table_id": "表7.2.2",
+            "found": true,
+            "gold_cells": 6,
+            "pred_cells": 6,
+            "matched_cells": 6,
+            "acc": 1.0
+          },
+          {
+            "table_id": "表8.2.3",
+            "found": true,
+            "gold_cells": 8,
+            "pred_cells": 8,
+            "matched_cells": 7,
+            "acc": 0.875
+          }
+        ]
+      },
+      "process_rule": null
+    },
+    "gb50352_2019": {
+      "duration_s": 171.04,
+      "tokens": {
+        "calls": 69,
+        "prompt_tokens": 90651,
+        "completion_tokens": 18030,
+        "total_tokens": 108681,
+        "budget_limit": 1594671
+      },
+      "stats": {
+        "chunk_count": 20,
+        "total_units": 74,
+        "verified": 61,
+        "partial": 12,
+        "failed": 1,
+        "duration_ms": 12896
+      },
+      "vision_pages": [
+        20,
+        21,
+        22,
+        24,
+        26,
+        28,
+        30,
+        31,
+        32,
+        34,
+        36,
+        38,
+        42,
+        44,
+        47
+      ],
+      "constraint": {
+        "gold_count": 61,
+        "pred_count": 71,
+        "hits": 61,
+        "amb_hits": 3,
+        "recall": 1.0,
+        "precision": 0.9014,
+        "f1": 0.9481,
+        "missed_sample": [],
+        "unmatched_sample": [
+          {
+            "page": 26,
+            "clause": "5.3.1",
+            "title": "平坡式布置坡度条件",
+            "payload": {
+              "var": "slope_pct",
+              "op": "<",
+              "value": 5.0,
+              "value_max": null,
+              "unit": "%",
+              "strength": "should"
+            },
+            "quote": "当基地自然坡度小于 5% 时,宜采用平坡式布置方式;"
+          },
+          {
+            "page": 26,
+            "clause": "5.3.1",
+            "title": "台阶式布置坡度条件",
+            "payload": {
+              "var": "slope_pct",
+              "op": ">",
+              "value": 8.0,
+              "value_max": null,
+              "unit": "%",
+              "strength": "should"
+            },
+            "quote": "当大于 8% 时,宜采用台阶式布置方式,台地连接处应设挡墙或护坡;"
+          },
+          {
+            "page": 32,
+            "clause": "6.4.7",
+            "title": "半地下室居室须采取防护措施",
+            "payload": {
+              "var": "semi_basement_habitable_room_measures",
+              "op": "require",
+              "value": null,
+              "value_max": null,
+              "unit": "",
+              "strength": "mandatory"
+            },
+            "quote": "当居室布置在半地下室时,必须采取满足采光、通风、日照、防潮、防霉及安全防护等要求的相关措施"
+          },
+          {
+            "page": 34,
+            "clause": "6.6.5",
+            "title": "双侧隔间之间净距内开门",
+            "payload": {
+              "var": "double_toilet_stall_clearance_m",
+              "op": ">=",
+              "value": 1.1,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "双侧厕所隔间之间的净距,当采用内开门时不应小于 1.1m"
+          },
+          {
+            "page": 34,
+            "clause": "6.6.5",
+            "title": "隔间至对面小便器内开门",
+            "payload": {
+              "var": "toilet_stall_to_opposite_urinal_m",
+              "op": ">=",
+              "value": 1.1,
+              "value_max": null,
+              "unit": "m",
+              "strength": "shall"
+            },
+            "quote": "单侧厕所隔间至对面小便器或小便槽的外沿的净距,当采用内开门时不应小于 1.1m"
+          },
+          {
+            "page": 38,
+            "clause": "6.9.1",
+            "title": "分区服务电梯单侧台数上限",
+            "payload": {
+              "var": "elevator_count",
+              "op": "<=",
+              "value": 4.0,
+              "value_max": null,
+              "unit": "台",
+              "strength": "should"
+            },
+            "quote": "每服务区的电梯单侧排列时不宜超过 4 台"
+          },
+          {
+            "page": 47,
+            "clause": "6.15.4",
+            "title": "吊杆过长宜设支撑架",
+            "payload": {
+              "var": "hanger_length_m",
+              "op": ">",
+              "value": 1.5,
+              "value_max": null,
+              "unit": "m",
+              "strength": "should"
+            },
+            "quote": "当吊杆长度大于 1.5m 时,宜设钢结构支撑架或反支撑"
+          }
+        ]
+      },
+      "quota_table": null,
+      "process_rule": null
+    }
+  }
+}

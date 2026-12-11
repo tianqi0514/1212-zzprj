@@ -1,0 +1,109 @@
+{
+  "frozen_at": "2026-12-10T15:36:23Z",
+  "annotation_protocol": "Direct manual annotation from original PDF text/rendered PNGs and original DOCXs; mathematically verified table sums; zero pipeline output copied.",
+  "gb50352_sampled_pages_seed": 20261210,
+  "gb50352_sampled_pdf_pages": [
+    20,
+    21,
+    22,
+    24,
+    26,
+    28,
+    30,
+    31,
+    32,
+    34,
+    36,
+    38,
+    42,
+    44,
+    47
+  ],
+  "files": {
+    "jb109_2008.jsonl": {
+      "sha256": "58f5bb9019c326966aca9e4880209c1a607784ed482f66b615789c106ca16d3c",
+      "count": 36,
+      "by_type": {
+        "supersession": 1,
+        "constraint": 18,
+        "quota_table": 17
+      },
+      "quota_cells": 446,
+      "lines": 36
+    },
+    "gb50099_2011.jsonl": {
+      "sha256": "4ea987ddb722140115835929e01a14e2c791fb39063355933cc07c235ab634f1",
+      "count": 67,
+      "by_type": {
+        "supersession": 1,
+        "constraint": 57,
+        "quota_table": 4,
+        "rationale": 5
+      },
+      "quota_cells": 49,
+      "lines": 67
+    },
+    "gb50352_2019.jsonl": {
+      "sha256": "c35368f01a20bc0b9479f1d03be5ada25e6cefb98ec8bdb8b82a285fd42ec2c9",
+      "count": 64,
+      "by_type": {
+        "constraint": 64
+      },
+      "quota_cells": 0,
+      "lines": 64
+    },
+    "hezhun_2016.jsonl": {
+      "sha256": "36ca709a5c0ff889d53f0eb6e860115af27a1b334981e5525fb222a52c754b8f",
+      "count": 13,
+      "by_type": {
+        "process_rule": 8,
+        "constraint": 5
+      },
+      "quota_cells": 0,
+      "lines": 13
+    },
+    "jb144_2010.jsonl": {
+      "sha256": "82d6c07d2cd1faeba50887aeb2c07efd742ead13d96b96cf3ba6db5dbe1f9741",
+      "count": 15,
+      "by_type": {
+        "quota_table": 9,
+        "constraint": 6
+      },
+      "quota_cells": 313,
+      "lines": 15
+    },
+    "cover_only_negatives.jsonl": {
+      "sha256": "cfa03c012dc8a5bc80bb6ae2fe44218d32d947853c3d0b34ca5816efbb211fa0",
+      "count": 3,
+      "by_type": {
+        "negative_case": 3
+      },
+      "quota_cells": 0,
+      "lines": 3
+    },
+    "jiangtai_2025.jsonl": {
+      "sha256": "269ef844f5ee93a85d057ff8c7b862e29a31c1115c80202cd4efd30d20e058f3",
+      "count": 78,
+      "by_type": {
+        "project_fact": 50,
+        "formula": 10,
+        "section_pattern": 2,
+        "citation_usage": 16
+      },
+      "quota_cells": 0,
+      "lines": 89
+    },
+    "cysyxx_2023.jsonl": {
+      "sha256": "121669de553c0ad5f834a5ac4edbfba80a898612efc773d09f3f3d3428cbd114",
+      "count": 42,
+      "by_type": {
+        "project_fact": 37,
+        "formula": 5
+      },
+      "quota_cells": 0,
+      "lines": 56
+    }
+  },
+  "updated_at": "2026-12-10T18:34:57Z",
+  "version": "1.2"
+}

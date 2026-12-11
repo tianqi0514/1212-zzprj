@@ -1,0 +1,3 @@
+{"gold_id": "neg-01", "doc_id": "cover_gb50002_modulus", "doc_kind": "standard", "expect_no_body": true, "expect_unit_count": 0, "file": "cover_gb50002_modulus.pdf"}
+{"gold_id": "neg-02", "doc_id": "cover_gb50103_siteplan", "doc_kind": "standard", "expect_no_body": true, "expect_unit_count": 0, "file": "cover_gb50103_siteplan.pdf"}
+{"gold_id": "neg-03", "doc_id": "cover_gb50104_drawing", "doc_kind": "standard", "expect_no_body": true, "expect_unit_count": 0, "file": "cover_gb50104_drawing.pdf"}
