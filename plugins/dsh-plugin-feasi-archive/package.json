@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-feasi-archive",
-  "version": "0.4.3",
-  "description": "可研标准规范与历史报告归档提纯台（模块一 · 官方 Full-Stack Bundle）",
+  "version": "0.5.0",
+  "description": "可研全流程推演写作工作台（资产归档 + 立项推演 + 方案C报告写作 · 官方 Full-Stack Bundle）",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

@@ -1,0 +1,112 @@
+/* ---- P3 Unified Workbench (Module 2 Deduction + Module 3 Plan-C Co-Editor + Admin P0) ---- */
+.pw-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; background: var(--fa-bg-base); }
+.pw-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; border-bottom: 0.5px solid var(--fa-border-l2); background: var(--fa-bg-base); flex-wrap: wrap; flex-shrink: 0; }
+.pw-topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.pw-topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pw-proj-sel { min-width: 240px; max-width: 340px; height: 32px; padding: 0 10px; border: 0.5px solid var(--fa-border-l3); border-radius: 8px; background: var(--fa-bg-base); color: var(--fa-text-primary); font-size: 13px; font-weight: 500; }
+.pw-tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--fa-bg-module); }
+.pw-tab { border: none; background: transparent; padding: 5px 12px; border-radius: 6px; font-size: 12.5px; color: var(--fa-text-secondary); cursor: pointer; font-weight: 500; white-space: nowrap; }
+.pw-tab.active { background: var(--fa-bg-base); color: var(--fa-text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+.pw-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 18px 40px; }
+.pw-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pw-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pw-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pw-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pw-card { border: 0.5px solid var(--fa-border-l2); border-radius: 10px; background: var(--fa-bg-base); padding: 12px 14px; min-width: 0; }
+.pw-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.pw-card-title { font-size: 13.5px; font-weight: 600; color: var(--fa-text-primary); }
+.pw-usage-card { border: 0.5px solid var(--fa-border-l2); border-radius: 10px; background: var(--fa-bg-sidebar); padding: 12px 14px; margin-bottom: 12px; }
+.pw-usage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pw-kpi { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pw-kpi-lbl { font-size: 11.5px; color: var(--fa-text-tertiary); }
+.pw-kpi-val { font-size: 13.5px; font-weight: 600; color: var(--fa-text-primary); font-variant-numeric: tabular-nums; }
+.pw-kpi-sub { font-size: 12px; color: var(--fa-text-secondary); line-height: 1.45; word-break: break-word; }
+
+/* Source color dots & tags */
+.pw-src-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.pw-src-yellow { background: #eab308; }
+.pw-src-green { background: #16a34a; }
+.pw-src-blue { background: #2563eb; }
+.pw-src-gray { background: #9ca3af; }
+
+/* Deduction split layout (nodes + trace drawer) */
+.pw-deduct-split { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+.pw-node-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-bottom: 0.5px solid var(--fa-border-l1); cursor: pointer; border-radius: 6px; }
+.pw-node-row:hover { background: var(--fa-bg-hover); }
+.pw-node-row.active { background: var(--fa-ds-blue-50); }
+.pw-check-card { border: 0.5px solid var(--fa-border-l2); border-left-width: 3px; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--fa-bg-base); }
+.pw-check-card.causal { border-left-color: #dc2626; }
+.pw-check-card.dup_value { border-left-color: #d97706; }
+.pw-check-card.caliber { border-left-color: #7c3aed; }
+.pw-check-card.resolved { opacity: 0.65; border-left-color: #16a34a; }
+
+/* Tabular Review matrix scroll container */
+.pw-matrix-wrap { width: 100%; overflow-x: auto; border: 0.5px solid var(--fa-border-l2); border-radius: 10px; }
+.pw-matrix-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pw-matrix-table th, .pw-matrix-table td { padding: 8px 10px; border-bottom: 0.5px solid var(--fa-border-l1); border-right: 0.5px solid var(--fa-border-l1); text-align: left; vertical-align: top; }
+.pw-matrix-table th { background: var(--fa-bg-sidebar); font-weight: 600; white-space: nowrap; }
+
+/* Module 3 Writing 3-Column Co-Editor */
+.pw-w-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr) 340px; flex: 1; min-height: 0; overflow: hidden; }
+.pw-w-left { border-right: 0.5px solid var(--fa-border-l2); background: var(--fa-bg-sidebar); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.pw-w-left-head { padding: 10px 10px 8px; border-bottom: 0.5px solid var(--fa-border-l1); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pw-w-sec-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.pw-w-sec-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 7px; border: none; background: transparent; cursor: pointer; text-align: left; width: 100%; font-size: 12.5px; color: var(--fa-text-primary); }
+.pw-w-sec-item:hover { background: var(--fa-bg-hover); }
+.pw-w-sec-item.active { background: var(--fa-ds-blue-50); color: var(--fa-ds-blue); font-weight: 600; }
+.pw-w-sec-item.sub { padding-left: 20px; font-size: 12px; }
+.pw-mat-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.pw-mat-dot.SKELETON { background: #9ca3af; }
+.pw-mat-dot.CORE { background: #f59e0b; }
+.pw-mat-dot.FULL { background: #16a34a; }
+.pw-mat-dot.escalated { background: #dc2626; }
+
+.pw-w-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--fa-bg-base); }
+.pw-w-canvas-head { padding: 10px 16px; border-bottom: 0.5px solid var(--fa-border-l1); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+.pw-w-canvas { flex: 1; overflow-y: auto; padding: 16px 20px 60px; display: flex; flex-direction: column; gap: 12px; }
+
+.pw-w-right { border-left: 0.5px solid var(--fa-border-l2); background: var(--fa-bg-sidebar); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.pw-w-right-tabs { display: flex; border-bottom: 0.5px solid var(--fa-border-l2); padding: 6px 8px 0; gap: 4px; background: var(--fa-bg-base); }
+.pw-w-rtab { border: none; background: transparent; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--fa-text-secondary); cursor: pointer; border-bottom: 2px solid transparent; }
+.pw-w-rtab.active { color: var(--fa-text-primary); border-bottom-color: var(--fa-brand-ink); font-weight: 600; }
+.pw-w-right-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Block Cards & 4 Interactive Primitives */
+.pw-blk { border: 0.5px solid var(--fa-border-l2); border-radius: 10px; padding: 12px 14px; background: var(--fa-bg-base); transition: border-color 0.15s; min-width: 0; overflow: hidden; }
+.pw-blk.locked { border-color: #93c5fd; background: #fbfdff; }
+.pw-blk.stale { border-color: #f59e0b; }
+.pw-blk-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 11.5px; color: var(--fa-text-tertiary); flex-wrap: wrap; min-width: 0; }
+.pw-blk-meta .fa-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-blk-prose { font-size: 13.5px; line-height: 1.75; color: var(--fa-text-primary); word-break: break-word; }
+
+/* Primitive 1: SlotChip */
+.pw-slot-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; margin: 0 2px; border-radius: 5px; background: #e8f0fe; color: #1d4ed8; font-weight: 600; font-size: 12.5px; border: 0.5px solid #bfdbfe; cursor: pointer; vertical-align: baseline; }
+.pw-slot-chip:hover { background: #dbeafe; }
+.pw-slot-chip.missing { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+
+/* Primitive 2: BlankBlock */
+.pw-blank-card { border: 1.5px dashed #f59e0b; border-radius: 10px; padding: 12px 14px; background: #fffbeb; display: flex; flex-direction: column; gap: 8px; }
+.pw-blank-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: #92400e; }
+
+/* Primitive 3: CitationPill */
+.pw-cite-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; margin: 0 2px; border-radius: 5px; background: #f3f4f6; color: #374151; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; border: 0.5px solid #d1d5db; cursor: pointer; vertical-align: baseline; }
+.pw-cite-pill:hover { background: #e5e7eb; color: #111827; }
+
+/* Primitive 4: PatchSuggestion */
+.pw-patch-card { margin-top: 10px; border: 1px solid #f59e0b; border-radius: 8px; background: #fffdf5; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.pw-patch-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: #92400e; flex-wrap: wrap; }
+.pw-diff-del { background: #fee2e2; color: #991b1b; padding: 6px 8px; border-radius: 6px; font-size: 12px; line-height: 1.55; text-decoration: line-through; }
+.pw-diff-add { background: #dcfce7; color: #166534; padding: 6px 8px; border-radius: 6px; font-size: 12px; line-height: 1.55; }
+
+/* V1-V7 gate rows & PDF embed */
+.pw-gate-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 6px; font-size: 12px; background: var(--fa-bg-base); border: 0.5px solid var(--fa-border-l1); }
+.pw-wave-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pw-pdf-frame { width: 100%; height: 340px; border: 0.5px solid var(--fa-border-l2); border-radius: 8px; background: #fff; }
+
+/* Responsive tightening for 1280x800 (ZERO horizontal overflow!) */
+@media (max-width: 1366px) {
+  .pw-w-shell { grid-template-columns: 186px minmax(0, 1fr) 290px; }
+  .pw-deduct-split { grid-template-columns: minmax(0, 1fr) 280px; }
+  .pw-usage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pw-proj-sel { min-width: 180px; max-width: 240px; }
+}
