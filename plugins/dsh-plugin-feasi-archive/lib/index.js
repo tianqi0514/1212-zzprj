@@ -64,6 +64,7 @@ const ROUTE_MAP = {
   "models.setDefault": "/v1/models/set-default",
   "models.test": "/v1/models/test",
   "models.delete": "/v1/models/delete",
+  "models.usage": "/v1/models/usage",
 
   // R2: Extractor configuration, YAML validation, trial run, publish & rollback (Admin only)
   "extractors.list": "/v1/extractors/list",
@@ -104,7 +105,16 @@ const ROUTE_MAP = {
   "knowledge.unitsGet": "/v1/knowledge/units/get",
   "knowledge.unitsReview": "/v1/knowledge/units/review",
   "knowledge.unitsBatchReview": "/v1/knowledge/units/batch-review",
-  "knowledge.unitsUpdate": "/v1/knowledge/units/update"
+  "knowledge.unitsUpdate": "/v1/knowledge/units/update",
+  // P0: Dual-layer standard FTS5 retrieval & official mandatory overlay
+  "knowledge.stdQuery": "/v1/knowledge/std-query",
+  "knowledge.clauseBundle": "/v1/knowledge/clause-bundle",
+  "knowledge.hotClauses": "/v1/knowledge/hot-clauses",
+  "knowledge.mandatoryList": "/v1/knowledge/mandatory-official/list",
+  "knowledge.mandatorySave": "/v1/knowledge/mandatory-official/save",
+  "knowledge.mandatoryDelete": "/v1/knowledge/mandatory-official/delete",
+  "knowledge.ftsRebuild": "/v1/knowledge/fts/rebuild",
+  "knowledge.importJsonlPack": "/v1/knowledge/import-jsonl-pack"
 }
 
 const STANDARD_EXEMPT_KEYWORDS = [
@@ -229,7 +239,15 @@ const REPORT_ACTION_BY_METHOD = {
 }
 
 function isAdminOnlyMethod(method) {
-  return method.startsWith("models.") || method.startsWith("extractors.") || method.startsWith("variables.")
+  return (
+    method.startsWith("models.") ||
+    method.startsWith("extractors.") ||
+    method.startsWith("variables.") ||
+    method === "knowledge.mandatorySave" ||
+    method === "knowledge.mandatoryDelete" ||
+    method === "knowledge.ftsRebuild" ||
+    method === "knowledge.importJsonlPack"
+  )
 }
 
 async function checkRpcAuthorization(auth, user, method, payload, engineUrl, signal) {
@@ -966,6 +984,7 @@ export function apply(ctx, config = {}) {
           type: "object",
           properties: {
             q: { type: "string", description: "检索关键词（标准名称、文号、指标名称、条款关键词或变量名）" },
+            specialty: { type: "string", description: "可选：按专业剪枝（建筑/总图/结构/给排水/暖通/电气/消防/节能绿建/人防/无障碍/经济造价/程序审批）" },
             variables: { type: "array", items: { type: "string" }, description: "可选：按全局变量 ID 过滤适用约束（如 ['green_rate', 'far']）" },
             unit_type: { type: "string", enum: ["all", "constraint", "quota_table", "process_rule", "supersession", "formula"], description: "可选知识单元类型过滤，默认 all" },
             status: { type: "string", enum: ["all", "active", "partial", "repealed"], description: "按标准效力状态过滤，默认 all" },
@@ -978,7 +997,7 @@ export function apply(ctx, config = {}) {
           render: (_args, val) => [{ type: "text", text: JSON.stringify(val, null, 2) }]
         },
         async execute(args, exec) {
-          const [stdData, kuData, consData] = await Promise.all([
+          const [stdData, kuData, ftsData, consData] = await Promise.all([
             callEngine(engineUrl, "/v1/archive/standards/params/search", {
               q: args?.q || "",
               status: args?.status || "all",
@@ -991,6 +1010,13 @@ export function apply(ctx, config = {}) {
               verify_status: "verified",
               limit: 30
             }, exec?.signal).catch(() => ({ total: 0, items: [] })),
+            callEngine(engineUrl, "/v1/knowledge/std-query", {
+              query: args?.q || "",
+              specialty: args?.specialty || "",
+              region: args?.context?.region || "",
+              top_k: 5,
+              include_repealed: args?.status === "all" || args?.status === "repealed"
+            }, exec?.signal).catch(() => ({ total: 0, items: [] })),
             Array.isArray(args?.variables) && args.variables.length > 0
               ? callEngine(engineUrl, "/v1/knowledge/constraints", {
                   variables: args.variables,
@@ -1001,6 +1027,8 @@ export function apply(ctx, config = {}) {
           return {
             total_standards: stdData.total || stdData.items?.length || 0,
             total_knowledge_units: kuData.total || 0,
+            total_clauses: ftsData.total || 0,
+            clauses: (ftsData.items || []).slice(0, 5),
             standards: (stdData.items || []).slice(0, 8).map((s) => ({
               id: s.id,
               name: s.name,

@@ -76,6 +76,17 @@ from knowledge_api import (
     review_knowledge_unit,
     update_knowledge_unit,
 )
+from std_search import (
+    compile_hot_clauses,
+    delete_mandatory_official,
+    get_clause_bundle,
+    get_llm_usage_summary,
+    import_standard_jsonl_package,
+    list_mandatory_official,
+    rebuild_standard_clauses,
+    save_mandatory_official,
+    std_query,
+)
 from linter_engine import detect_block_risks, lint_parsed_report, reconcile_report_citations
 from model_registry import (
     delete_model,
@@ -2991,6 +3002,45 @@ def handle_api(path: str, body: Dict[str, Any]) -> Dict[str, Any]:
         if path == "/v1/knowledge/units/update":
             return update_knowledge_unit(conn, body)
 
+        # ---- P0: Standard FTS5 Dual-Layer Retrieval, Official Mandatory Overlay & Usage ----
+        if path == "/v1/knowledge/std-query":
+            return std_query(conn, body)
+
+        if path == "/v1/knowledge/clause-bundle":
+            return get_clause_bundle(conn, body)
+
+        if path == "/v1/knowledge/hot-clauses":
+            return compile_hot_clauses(
+                conn,
+                project_ctx=body.get("project_ctx") or body.get("context") or {},
+                canonical_section=str(body.get("canonical_section") or "sec.05"),
+                active_standard_ids=body.get("active_standard_ids"),
+                token_budget=int(body.get("token_budget") or 4000),
+            )
+
+        if path == "/v1/knowledge/mandatory-official/list":
+            return list_mandatory_official(conn, body)
+
+        if path == "/v1/knowledge/mandatory-official/save":
+            admin_name = _require_admin(actor)
+            return save_mandatory_official(conn, body, actor=admin_name)
+
+        if path == "/v1/knowledge/mandatory-official/delete":
+            _require_admin(actor)
+            return delete_mandatory_official(conn, str(body.get("id") or ""))
+
+        if path == "/v1/knowledge/fts/rebuild":
+            _require_admin(actor)
+            return rebuild_standard_clauses(conn, doc_id=str(body.get("doc_id") or "") or None)
+
+        if path == "/v1/knowledge/import-jsonl-pack":
+            admin_name = _require_admin(actor)
+            return import_standard_jsonl_package(conn, str(body.get("pkg_dir") or ""), actor=admin_name)
+
+        if path == "/v1/models/usage":
+            _require_admin(actor)
+            return get_llm_usage_summary(conn, project_id=str(body.get("project_id") or ""))
+
         if path == "/v1/archive/jobs/status":
             jid = body.get("job_id", "")
             return _get_job_status(jid, DEFAULT_DB_PATH)
@@ -2998,6 +3048,10 @@ def handle_api(path: str, body: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError(f"未知接口: {path}")
     finally:
         conn.close()
+
+
+class ConflictError(Exception):
+    pass
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -3017,6 +3071,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, handle_api(self.path, {}))
         except PermissionError as e:
             self._send(403, {"ok": False, "error": str(e), "detail": str(e)})
+        except ConflictError as e:
+            self._send(409, {"ok": False, "error": str(e), "detail": str(e)})
         except Exception as e:
             self._send(400, {"ok": False, "error": str(e)})
 
@@ -3029,6 +3085,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, res)
         except PermissionError as e:
             self._send(403, {"ok": False, "error": str(e), "detail": str(e)})
+        except ConflictError as e:
+            self._send(409, {"ok": False, "error": str(e), "detail": str(e)})
         except SchemaValidationError as e:
             self._send(400, {"ok": False, "error": str(e), "detail": str(e), "line": e.line, "field": e.field})
         except PreviewConversionError as e:

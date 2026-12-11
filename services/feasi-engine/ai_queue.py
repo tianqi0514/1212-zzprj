@@ -339,6 +339,11 @@ def _execute_standard_job(conn: sqlite3.Connection, doc_id: str, extractor_id: s
                     {"no_body": bool(ku_res.get("no_body")), "units": ku_res.get("units") or [], "stats": ku_res.get("stats") or {}},
                     tok_counter.get("total_tokens", 0),
                 )
+            try:
+                from std_search import rebuild_standard_clauses
+                rebuild_standard_clauses(conn, doc_id=doc_id)
+            except Exception:
+                pass
             return ", ".join(models_used) or "rule_only", total_tokens
 
         ck = compute_cache_key(

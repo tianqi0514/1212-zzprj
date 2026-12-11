@@ -994,6 +994,75 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
                 updated_at TEXT NOT NULL,
                 PRIMARY KEY (doc_kind, doc_id)
             );
+
+            CREATE TABLE IF NOT EXISTS std_clauses (
+                id TEXT PRIMARY KEY,
+                doc_id TEXT NOT NULL,
+                standard_code TEXT NOT NULL,
+                standard_code_norm TEXT NOT NULL,
+                standard_name TEXT NOT NULL DEFAULT '',
+                clause_no TEXT NOT NULL DEFAULT '',
+                heading_path TEXT NOT NULL DEFAULT '',
+                body_text TEXT NOT NULL,
+                commentary_text TEXT NOT NULL DEFAULT '',
+                table_json TEXT NOT NULL DEFAULT '[]',
+                page_start INTEGER DEFAULT 0,
+                page_end INTEGER DEFAULT 0,
+                modality TEXT NOT NULL DEFAULT '',
+                is_mandatory_official INTEGER NOT NULL DEFAULT 0,
+                mandatory_source TEXT NOT NULL DEFAULT '',
+                formal_citation_status TEXT NOT NULL DEFAULT 'CANDIDATE_REQUIRES_HUMAN_VERIFICATION',
+                specialty_tags_json TEXT NOT NULL DEFAULT '[]',
+                precedence_rank INTEGER NOT NULL DEFAULT 50,
+                status TEXT NOT NULL DEFAULT 'active',
+                superseded_by TEXT NOT NULL DEFAULT '',
+                source_hash TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_std_clauses_doc ON std_clauses(doc_id);
+            CREATE INDEX IF NOT EXISTS idx_std_clauses_code ON std_clauses(standard_code_norm, clause_no);
+
+            CREATE VIRTUAL TABLE IF NOT EXISTS std_clauses_fts USING fts5(
+                clause_id UNINDEXED,
+                standard_code,
+                clause_no,
+                heading_path,
+                body_text,
+                commentary_text,
+                tokenize = 'trigram'
+            );
+
+            CREATE TABLE IF NOT EXISTS mandatory_official (
+                id TEXT PRIMARY KEY,
+                standard_code TEXT NOT NULL,
+                standard_code_norm TEXT NOT NULL,
+                clause_no TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'mandatory',
+                superseded_by TEXT NOT NULL DEFAULT '',
+                specialty TEXT NOT NULL DEFAULT '',
+                industry TEXT NOT NULL DEFAULT '',
+                note TEXT NOT NULL DEFAULT '',
+                updated_by TEXT NOT NULL DEFAULT 'system',
+                updated_at TEXT NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_mandatory_official_key ON mandatory_official(standard_code_norm, clause_no);
+
+            CREATE TABLE IF NOT EXISTS llm_usage_logs (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL DEFAULT '',
+                module TEXT NOT NULL DEFAULT '',
+                stage TEXT NOT NULL DEFAULT '',
+                model_ref TEXT NOT NULL DEFAULT '',
+                model_id TEXT NOT NULL DEFAULT '',
+                prompt_tokens INTEGER NOT NULL DEFAULT 0,
+                completion_tokens INTEGER NOT NULL DEFAULT 0,
+                total_tokens INTEGER NOT NULL DEFAULT 0,
+                latency_ms INTEGER NOT NULL DEFAULT 0,
+                ok INTEGER NOT NULL DEFAULT 1,
+                error_msg TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_llm_usage_proj ON llm_usage_logs(project_id, created_at);
             """
         )
 
@@ -1303,6 +1372,21 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
                 1,
             ),
             (
+                "deepseek_v4_pro",
+                "DeepSeek-V4-Pro",
+                "deepseek-v4-pro",
+                "deepseek",
+                "https://api.deepseek.com/v1",
+                "",
+                "DEEPSEEK_API_KEY",
+                0,
+                0,
+                131072,
+                1,
+                0,
+                1,
+            ),
+            (
                 "local_qwen38",
                 "内网 Qwen3.8-27B（预留）",
                 "Qwen3.8-27B-FP8",
@@ -1389,10 +1473,15 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
                         """,
                         (f"{eid}-v{new_ver}", eid, new_ver, new_json, seed_now),
                     )
-        # Idempotent seeding of global variable dictionary
+        # Idempotent seeding of global variable dictionary & official mandatory clauses
         try:
             from variables import seed_variables
             seed_variables(conn)
+        except Exception:
+            pass
+        try:
+            from std_search import seed_mandatory_official
+            seed_mandatory_official(conn)
         except Exception:
             pass
     conn.close()
