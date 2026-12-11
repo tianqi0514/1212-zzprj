@@ -76,3 +76,467 @@ subsection_dimensions:
     structure: ["室外场地与运动场", "室外综合管网", "围墙大门与构筑物"]
     dimensions: ["道路广场铺装", "室外给排水/热力/燃气/电力管线", "室外照明与景观小品"]
     tables: ["室外工程量汇总表"]
+
+# ---- Module 2 Declarative Deduction Pack (Education) ----
+fact_schema:
+  - key: households
+    label: 服务范围内居住区总户数
+    category: must_input
+    value_kind: number
+    unit: 户
+    source_type: field_survey
+    chapters: ["sec.03", "sec.01"]
+    customer_purpose: 测算规划服务半径内的适龄人口与学位总需求
+    suggested_doc: 街道/居住区摸排台账或规划人口说明
+    mandatory_clauses: ["建标109-2008#第十条"]
+  - key: persons_per_household
+    label: 户均人口
+    category: optional_input
+    value_kind: number
+    unit: 人/户
+    default: 2.45
+    source_type: standard_rule
+    chapters: ["sec.03"]
+    customer_purpose: 由服务范围总户数换算规划常住服务人口
+    suggested_doc: 统计年鉴或区域人口普查口径
+  - key: seats_per_1000
+    label: 千人学位指标
+    category: optional_input
+    value_kind: number
+    unit: 座/千人
+    default: 42
+    source_type: standard_rule
+    chapters: ["sec.03"]
+    customer_purpose: 按北京市居住公共服务设施配置指标推算总学位需求
+    suggested_doc: 北京市居住公共服务设施配置指标（初中42座/千人）
+  - key: students_per_class
+    label: 班额（每班人数）
+    category: optional_input
+    value_kind: number
+    unit: 人/班
+    default: 45
+    source_type: standard_rule
+    chapters: ["sec.03", "sec.05"]
+    customer_purpose: 由学位需求折算应配教学班数及在校生规模
+    suggested_doc: 北京市中小学校办学条件标准
+  - key: existing_classes
+    label: 现有供给班数
+    category: must_input
+    value_kind: number
+    unit: 班
+    source_type: field_survey
+    chapters: ["sec.03"]
+    customer_purpose: 核算现状教育供给与区域学位缺口
+    suggested_doc: 教委现状布点与招生台账
+  - key: class_count
+    label: 本次承担办学规模（班数）
+    category: must_input
+    value_kind: number
+    unit: 班
+    source_type: client_input
+    chapters: ["sec.01", "sec.03", "sec.05", "sec.06", "sec.07", "sec.10"]
+    customer_purpose: 确定本项目建设规模及对应标准用房与用地定额档位
+    suggested_doc: 项目建议书/任务书/规划条件书
+    mandatory_clauses: ["建标109-2008#第十条", "建标109-2008#第十三条"]
+  - key: land_area_m2
+    label: 建设用地面积
+    category: must_input
+    value_kind: number
+    unit: m²
+    source_type: client_input
+    chapters: ["sec.01", "sec.03", "sec.04", "sec.05", "sec.10"]
+    customer_purpose: 核验用地红线是否满足建设标准及规划地上建面上限
+    suggested_doc: 规划条件书 / 钉桩成果图 PDF
+    mandatory_clauses: ["建标109-2008#第十三条", "GB 50099-2011#4.2.3"]
+  - key: far
+    label: 规划容积率上限
+    category: must_input
+    value_kind: number
+    unit: ""
+    source_type: client_input
+    chapters: ["sec.01", "sec.03", "sec.04", "sec.05"]
+    customer_purpose: 计算地上计容建筑面积控制上限
+    suggested_doc: 规划条件书 PDF
+    mandatory_clauses: ["GB 50099-2011#4.2.3"]
+  - key: building_height_limit_m
+    label: 规划建筑控高
+    category: optional_input
+    value_kind: number
+    unit: m
+    source_type: client_input
+    chapters: ["sec.04", "sec.05"]
+    customer_purpose: 校核单体建筑总高度与层数控制边界
+    suggested_doc: 规划条件书 PDF
+  - key: teaching_building_floors
+    label: 教学楼建筑层数
+    category: optional_input
+    value_kind: number
+    unit: 层
+    source_type: client_input
+    chapters: ["sec.05", "sec.05.2.3", "sec.09"]
+    customer_purpose: 判断主要教学用房楼层是否满足中小学设计规范上限（中学≤5层、小学≤4层）
+    suggested_doc: 方案平面图 / 建筑设计说明 PDF
+    mandatory_clauses: ["GB 50099-2011#4.3.2"]
+  - key: above_ground_area_m2
+    label: 方案地上建筑面积
+    category: optional_input
+    value_kind: number
+    unit: m²
+    source_type: client_input
+    chapters: ["sec.01", "sec.03", "sec.05", "sec.07", "sec.10"]
+    customer_purpose: 核验是否突破规划容积率上限及测算生均面积、可比容积率与建安投资
+    suggested_doc: 建筑方案经济技术指标表
+  - key: total_gfa_m2
+    label: 方案总建筑面积（含地下）
+    category: optional_input
+    value_kind: number
+    unit: m²
+    source_type: client_input
+    chapters: ["sec.01", "sec.05", "sec.07", "sec.08", "sec.10"]
+    customer_purpose: 测算暖通冷热负荷、总投资及能耗基数
+    suggested_doc: 建筑方案经济技术指标表
+  - key: running_track_area_m2
+    label: 环形跑道占地面积
+    category: optional_input
+    value_kind: number
+    unit: m²
+    source_type: client_input
+    chapters: ["sec.05", "sec.05.2.2"]
+    customer_purpose: 计算学校可比容积率（扣除运动场环形跑道用地）
+    suggested_doc: 总平面方案图
+  - key: green_rate
+    label: 规划绿地率
+    category: optional_input
+    value_kind: number
+    unit: "%"
+    source_type: client_input
+    chapters: ["sec.04", "sec.05", "sec.05.2.2", "sec.08"]
+    customer_purpose: 校核绿地率是否满足规划及绿色建筑控制下限（≥30%）
+    suggested_doc: 规划条件书 / 总平面指标表
+  - key: unit_construction_cost
+    label: 建安单方造价参考
+    category: optional_input
+    value_kind: number
+    unit: 元/m²
+    source_type: engineering_judgment
+    chapters: ["sec.07", "sec.01", "sec.10"]
+    customer_purpose: 确定性测算建安工程费估算（若缺估算表则留空不硬猜）
+    suggested_doc: 投资估算表 / 造价咨询口径说明
+  - key: civil_defense_ratio
+    label: 人防配建比例
+    category: optional_input
+    value_kind: number
+    unit: ""
+    default: 0.09
+    source_type: standard_rule
+    chapters: ["sec.05", "sec.05.2.4"]
+    customer_purpose: 按地方人防规定按地上建筑面积比例测算防空地下室面积
+    suggested_doc: 规划条件书人防意见
+  - key: student_teacher_ratio
+    label: 生师比
+    category: optional_input
+    value_kind: number
+    unit: ""
+    default: 11.74
+    source_type: standard_rule
+    chapters: ["sec.06", "sec.05"]
+    customer_purpose: 按中小学教职工编制标准核算教职工定编人数
+    suggested_doc: 教职工编制标准意见
+  - key: parking_per_staff
+    label: 教职工机动车位配建系数
+    category: optional_input
+    value_kind: number
+    unit: 辆/人
+    default: 0.22
+    source_type: standard_rule
+    chapters: ["sec.05", "sec.05.2.2"]
+    customer_purpose: 核算地面与地下机动车停车位配置
+    suggested_doc: 地方公共建筑机动车停车配建标准
+  - key: cooling_load_w_m2
+    label: 单位建筑面积冷负荷指标
+    category: optional_input
+    value_kind: number
+    unit: W/m²
+    default: 91.15
+    source_type: engineering_judgment
+    chapters: ["sec.05", "sec.05.2.6", "sec.05.2.7"]
+    customer_purpose: 估算暖通空调总设计冷负荷
+    suggested_doc: 暖通设计说明
+  - key: heating_load_w_m2
+    label: 单位建筑面积热负荷指标
+    category: optional_input
+    value_kind: number
+    unit: W/m²
+    default: 60.16
+    source_type: engineering_judgment
+    chapters: ["sec.05", "sec.05.2.6", "sec.05.2.7"]
+    customer_purpose: 估算冬季供暖总设计热负荷
+    suggested_doc: 暖通设计说明
+  - key: tech.structure_system
+    label: 主体结构体系
+    category: tech_decision
+    value_kind: enum
+    allowed_values: ["钢筋混凝土框架结构", "框架-剪力墙结构", "钢框架结构", "装配式框架结构"]
+    default: "钢筋混凝土框架结构"
+    source_type: engineering_judgment
+    chapters: ["sec.05", "sec.05.2.4", "sec.07", "sec.09"]
+  - key: tech.hvac_scheme
+    label: 空调与冷热源方案
+    category: tech_decision
+    value_kind: enum
+    allowed_values: ["空气源热泵+分体多联机", "地源热泵复合系统", "市政热力+冷水机组", "全空气+多联机复合系统"]
+    default: "空气源热泵+分体多联机"
+    source_type: engineering_judgment
+    chapters: ["sec.05", "sec.05.2.6", "sec.05.2.7", "sec.07", "sec.08", "sec.09"]
+  - key: tech.green_building_star
+    label: 绿色建筑目标星级
+    category: tech_decision
+    value_kind: enum
+    allowed_values: ["基本级", "一星级", "二星级", "三星级"]
+    default: "二星级"
+    source_type: standard_rule
+    chapters: ["sec.05", "sec.05.2.3", "sec.08", "sec.07"]
+  - key: tech.power_supply
+    label: 供配电接入方案
+    category: tech_decision
+    value_kind: enum
+    allowed_values: ["两路10kV市政电源独立供电", "一路10kV+柴油发电机备用", "单路10kV+EPS应急电源"]
+    default: "两路10kV市政电源独立供电"
+    source_type: client_input
+    chapters: ["sec.04", "sec.05", "sec.05.2.8"]
+  - key: tech.funding_source
+    label: 资金筹措渠道
+    category: tech_decision
+    value_kind: enum
+    allowed_values: ["市/区级财政全额拨款", "财政资金+专项债券", "中央预算内投资+地方财政"]
+    default: "市/区级财政全额拨款"
+    source_type: client_input
+    chapters: ["sec.01", "sec.07", "sec.10"]
+
+quota_tables_fallback:
+  standard_gfa_m2:
+    basis: "京教建〔2018〕11号 / 建标109-2008（中小学建设规模与建筑面积定额）"
+    points:
+      - { class_count: 12, value: 11200 }
+      - { class_count: 18, value: 16200 }
+      - { class_count: 24, value: 21447 }
+      - { class_count: 30, value: 24600 }
+      - { class_count: 36, value: 27500 }
+      - { class_count: 48, value: 35600 }
+  standard_land_ha:
+    basis: "京教建〔2018〕11号 / 建标109-2008（中小学建设用地定额）"
+    points:
+      - { class_count: 12, value: 1.85 }
+      - { class_count: 18, value: 2.55 }
+      - { class_count: 24, value: 3.31 }
+      - { class_count: 30, value: 3.78 }
+      - { class_count: 36, value: 4.20 }
+      - { class_count: 48, value: 5.28 }
+
+deduction_chain:
+  - key: service_population
+    label: 规划服务人口
+    chapter: sec.03
+    unit: 人
+    rule_code: R02
+    formula: "round(households * persons_per_household)"
+    deps: ["households", "persons_per_household"]
+    referenced_chapters: ["sec.03", "sec.02"]
+  - key: seat_demand
+    label: 区域学位总需求
+    chapter: sec.03
+    unit: 座
+    rule_code: R03
+    formula: "round(service_population * seats_per_1000 / 1000)"
+    deps: ["service_population", "seats_per_1000"]
+    referenced_chapters: ["sec.03", "sec.02"]
+  - key: required_classes
+    label: 应配教学班数
+    chapter: sec.03
+    unit: 班
+    rule_code: R04
+    formula: "ceil(seat_demand / students_per_class)"
+    deps: ["seat_demand", "students_per_class"]
+    referenced_chapters: ["sec.03"]
+  - key: class_gap
+    label: 区域学位班数缺口
+    chapter: sec.03
+    unit: 班
+    rule_code: R05
+    formula: "max(0, required_classes - existing_classes)"
+    deps: ["required_classes", "existing_classes"]
+    referenced_chapters: ["sec.03", "sec.02"]
+  - key: total_students
+    label: 本次承担在校生/学位规模
+    chapter: sec.03
+    unit: 人
+    rule_code: R06
+    formula: "round(class_count * students_per_class)"
+    deps: ["class_count", "students_per_class"]
+    referenced_chapters: ["sec.01", "sec.03", "sec.05", "sec.06", "sec.10"]
+  - key: standard_gfa_m2
+    label: 标准核定校舍建筑面积
+    chapter: sec.03
+    unit: m²
+    rule_code: R07
+    kind: quota_lookup
+    quota_var: standard_gfa_m2
+    dim_key: class_count
+    deps: ["class_count"]
+    referenced_chapters: ["sec.03", "sec.05"]
+  - key: standard_land_ha
+    label: 标准核定建设用地面积
+    chapter: sec.03
+    unit: ha
+    rule_code: R08
+    kind: quota_lookup
+    quota_var: standard_land_ha
+    dim_key: class_count
+    deps: ["class_count"]
+    referenced_chapters: ["sec.03", "sec.04"]
+  - key: actual_land_ha
+    label: 规划实有建设用地
+    chapter: sec.03
+    unit: ha
+    rule_code: F-land-ha
+    formula: "round(land_area_m2 / 10000, 2)"
+    deps: ["land_area_m2"]
+    referenced_chapters: ["sec.01", "sec.03", "sec.04", "sec.05"]
+  - key: above_gfa_limit_m2
+    label: 规划地上建筑面积控制上限
+    chapter: sec.05
+    unit: m²
+    rule_code: R09
+    formula: "round(land_area_m2 * far, 1)"
+    deps: ["land_area_m2", "far"]
+    referenced_chapters: ["sec.03", "sec.05", "sec.05.2.2"]
+  - key: civil_defense_area_m2
+    label: 应配建人防工程面积
+    chapter: sec.05
+    unit: m²
+    rule_code: R10
+    formula: "round(above_gfa_limit_m2 * civil_defense_ratio, 1)"
+    deps: ["above_gfa_limit_m2", "civil_defense_ratio"]
+    referenced_chapters: ["sec.05", "sec.05.2.4"]
+  - key: area_per_student_m2
+    label: 生均地上建筑面积
+    chapter: sec.03
+    unit: m²/人
+    rule_code: F-gfa-per-student
+    formula: "round(above_ground_area_m2 / total_students, 2)"
+    deps: ["above_ground_area_m2", "total_students"]
+    referenced_chapters: ["sec.03", "sec.05", "sec.05.2.2"]
+  - key: comparable_far
+    label: 学校可比容积率
+    chapter: sec.05
+    unit: ""
+    rule_code: F-comparable-far
+    formula: "round(above_ground_area_m2 / max(1, land_area_m2 - running_track_area_m2), 2)"
+    deps: ["above_ground_area_m2", "land_area_m2", "running_track_area_m2"]
+    referenced_chapters: ["sec.05", "sec.05.2.2"]
+  - key: staff_count_est
+    label: 教职工编制复算人数
+    chapter: sec.05
+    unit: 人
+    rule_code: R11
+    formula: "round(total_students / student_teacher_ratio)"
+    deps: ["total_students", "student_teacher_ratio"]
+    referenced_chapters: ["sec.06", "sec.05"]
+  - key: parking_spaces_est
+    label: 机动车停车位复算配置
+    chapter: sec.05
+    unit: 辆
+    rule_code: R12
+    formula: "ceil(staff_count_est * parking_per_staff)"
+    deps: ["staff_count_est", "parking_per_staff"]
+    referenced_chapters: ["sec.05", "sec.05.2.2"]
+  - key: cooling_load_kw
+    label: 暖通空调总设计冷负荷估算
+    chapter: sec.05
+    unit: kW
+    rule_code: R13
+    formula: "round(total_gfa_m2 * cooling_load_w_m2 / 1000, 1)"
+    deps: ["total_gfa_m2", "cooling_load_w_m2"]
+    referenced_chapters: ["sec.05", "sec.05.2.6", "sec.05.2.7"]
+  - key: heating_load_kw
+    label: 暖通供暖总设计热负荷估算
+    chapter: sec.05
+    unit: kW
+    rule_code: R14
+    formula: "round(total_gfa_m2 * heating_load_w_m2 / 1000, 1)"
+    deps: ["total_gfa_m2", "heating_load_w_m2"]
+    referenced_chapters: ["sec.05", "sec.05.2.6", "sec.05.2.7"]
+  - key: construction_cost_wan
+    label: 建安工程费估算（待完整估算表细化）
+    chapter: sec.07
+    unit: 万元
+    rule_code: F-const-cost
+    formula: "round(above_ground_area_m2 * unit_construction_cost / 10000, 1)"
+    deps: ["above_ground_area_m2", "unit_construction_cost"]
+    referenced_chapters: ["sec.07", "sec.01", "sec.10"]
+
+constraints:
+  - id: C-LAND-SHORTAGE
+    title: 标准核定建设用地超出规划实有用地
+    chapter: sec.03
+    check_type: causal
+    severity: high
+    left_key: standard_land_ha
+    op: "<="
+    right_key: actual_land_ha
+    basis_clause: "建标109-2008#第十三条 / 京教建〔2018〕11号"
+    suggestion: "实有用地小于标准定额，须在正文第3章与第5.2.2总平面说明集约化立体布局及地下空间复合利用理由。"
+  - id: C-GFA-FAR-LIMIT
+    title: 方案地上建筑面积突破规划容积率控制上限
+    chapter: sec.05
+    check_type: causal
+    severity: high
+    left_key: above_ground_area_m2
+    op: "<="
+    right_key: above_gfa_limit_m2
+    basis_clause: "规划条件书 / GB 50099-2011#4.2.3"
+    suggestion: "方案地上建面超过规划容积率上限，须核减地上面积、转入地下或申请规划指标调整。"
+  - id: C-FLOORS-MIDDLE
+    title: 中学主要教学用房建筑层数超过五层上限
+    chapter: sec.05.2.3
+    check_type: causal
+    severity: high
+    left_key: teaching_building_floors
+    op: "<="
+    right_const: 5
+    stage_match: "中学"
+    basis_clause: "GB 50099-2011#4.3.2"
+    suggestion: "各类中学主要教学用房不应设在五层以上，建议压减至5层以内或将第6层明确设为非教学行政辅助用房。"
+  - id: C-FLOORS-PRIMARY
+    title: 小学主要教学用房建筑层数超过四层上限
+    chapter: sec.05.2.3
+    check_type: causal
+    severity: high
+    left_key: teaching_building_floors
+    op: "<="
+    right_const: 4
+    stage_match: "小学"
+    basis_clause: "GB 50099-2011#4.3.2"
+    suggestion: "各类小学主要教学用房不应设在四层以上，请核减主要教学用房层数。"
+  - id: C-GREEN-RATE
+    title: 规划绿地率低于 30% 控制下限
+    chapter: sec.05.2.2
+    check_type: causal
+    severity: medium
+    left_key: green_rate
+    op: ">="
+    right_const: 30
+    basis_clause: "北京地区建设工程规划设计通则 / 绿地率控制要求"
+    suggestion: "请核验集中绿地与屋顶/立体绿化折算口径并在总平面章节说明。"
+
+repealed_cost_codes:
+  - code_pattern: "1283"
+    old_name: "计价格〔2002〕1283号（招标代理/咨询服务收费）"
+    replacement: "发改价格〔2015〕299号（实行市场调节价，参照行业市场取费标准）"
+  - code_pattern: "670"
+    old_name: "发改价格〔2007〕670号（建设工程监理与相关服务收费）"
+    replacement: "发改价格〔2015〕299号（市场调节价）及《财建〔2016〕504号》"
+  - code_pattern: "1980"
+    old_name: "计价格〔2002〕1980号（招标代理服务收费管理暂行办法）"
+    replacement: "发改价格〔2015〕299号（放开实行市场调节价，仅作历史测算参照说明）"
+

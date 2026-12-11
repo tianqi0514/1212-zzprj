@@ -114,7 +114,36 @@ const ROUTE_MAP = {
   "knowledge.mandatorySave": "/v1/knowledge/mandatory-official/save",
   "knowledge.mandatoryDelete": "/v1/knowledge/mandatory-official/delete",
   "knowledge.ftsRebuild": "/v1/knowledge/fts/rebuild",
-  "knowledge.importJsonlPack": "/v1/knowledge/import-jsonl-pack"
+  "knowledge.importJsonlPack": "/v1/knowledge/import-jsonl-pack",
+
+  // P1: Module 2 Deduction Workbench & Ledger Freeze
+  "projects.list": "/v1/projects/list",
+  "projects.create": "/v1/projects/create",
+  "projects.get": "/v1/projects/get",
+  "projects.update": "/v1/projects/update",
+  "projects.delete": "/v1/projects/delete",
+  "projects.factsList": "/v1/projects/facts/list",
+  "projects.factsMatrix": "/v1/projects/facts/matrix",
+  "projects.factsUpsert": "/v1/projects/facts/upsert",
+  "projects.factsBatchConfirm": "/v1/projects/facts/batch-confirm",
+  "projects.factsToggleLock": "/v1/projects/facts/toggle-lock",
+  "projects.factsFreezeAll": "/v1/projects/facts/freeze-all",
+  "projects.factsIntakeFile": "/v1/projects/facts/intake-file",
+  "projects.basisRecommend": "/v1/projects/basis/recommend",
+  "projects.basisConfirm": "/v1/projects/basis/confirm",
+  "projects.deduceRun": "/v1/projects/deduce/run",
+  "projects.deduceSensitivity": "/v1/projects/deduce/sensitivity",
+  "projects.deduceTrace": "/v1/projects/deduce/trace",
+  "projects.checksList": "/v1/projects/checks/list",
+  "projects.checksResolve": "/v1/projects/checks/resolve",
+  "projects.decisionsList": "/v1/projects/decisions/list",
+  "projects.decisionsReplay": "/v1/projects/decisions/replay",
+  "projects.decisionsExportJsonl": "/v1/projects/decisions/export-jsonl",
+  "projects.dataRequestGet": "/v1/projects/data-request/get",
+  "projects.ledgersPublish": "/v1/projects/ledgers/publish",
+  "projects.ledgersList": "/v1/projects/ledgers/list",
+  "projects.ledgersGet": "/v1/projects/ledgers/get",
+  "projects.ledgersDiff": "/v1/projects/ledgers/diff"
 }
 
 const STANDARD_EXEMPT_KEYWORDS = [
@@ -324,6 +353,12 @@ async function checkRpcAuthorization(auth, user, method, payload, engineUrl, sig
   if (simplePerm) {
     if (!auth.hasPermission(user, simplePerm)) {
       return "当前账号无此操作权限，请联系管理员分配"
+    }
+    return null
+  }
+  if (method.startsWith("projects.")) {
+    if (!auth.hasPermission(user, "module.deduct")) {
+      return "当前账号无立项推演（module.deduct）权限"
     }
     return null
   }
@@ -1131,7 +1166,55 @@ export function apply(ctx, config = {}) {
           }
         }
       })
-      console.log("[feasi-archive] registered 3 read-only DSH tools (feasi_search_standards, feasi_search_reference, feasi_query_benchmarks)")
+      toolCtx.tools.register({
+        name: "feasi_get_ledger",
+        description: "读取立项推演台（模块二）已发布的不可变底账快照（含核心事实、派生指标、技术选型契约、未闭环核对项与 Top-5 敏感性核查榜）。",
+        parameters: {
+          type: "object",
+          properties: {
+            project_id: { type: "string", description: "项目 ID；留空则返回最近更新的项目列表" },
+            version: { type: "number", description: "可选底账版本号，留空取最新版本" }
+          }
+        },
+        output: {
+          schema: { type: "object", additionalProperties: true },
+          render: (_args, val) => [{ type: "text", text: JSON.stringify(val, null, 2) }]
+        },
+        async execute(args, exec) {
+          if (!args?.project_id) {
+            return await callEngine(engineUrl, "/v1/projects/list", {}, exec?.signal)
+          }
+          return await callEngine(engineUrl, "/v1/projects/ledgers/get", {
+            project_id: args.project_id,
+            ...(args.version ? { version: args.version } : {})
+          }, exec?.signal)
+        }
+      })
+
+      toolCtx.tools.register({
+        name: "feasi_get_node_trace",
+        description: "追踪立项推演任一派生指标节点的完整计算公式、上游输入出处、依据标准条款、原稿对照值与下游引用章节。",
+        parameters: {
+          type: "object",
+          properties: {
+            project_id: { type: "string", description: "项目 ID" },
+            node_key: { type: "string", description: "节点键名，如 service_population、standard_gfa_m2、above_gfa_limit_m2" }
+          },
+          required: ["project_id", "node_key"]
+        },
+        output: {
+          schema: { type: "object", additionalProperties: true },
+          render: (_args, val) => [{ type: "text", text: JSON.stringify(val, null, 2) }]
+        },
+        async execute(args, exec) {
+          return await callEngine(engineUrl, "/v1/projects/deduce/trace", {
+            project_id: args.project_id,
+            node_key: args.node_key
+          }, exec?.signal)
+        }
+      })
+
+      console.log("[feasi-archive] registered 5 read-only DSH tools (standards, reference, benchmarks, ledger, node_trace)")
     } catch (err) {
       console.warn("[feasi-archive] optional tool registration skipped:", err)
     }

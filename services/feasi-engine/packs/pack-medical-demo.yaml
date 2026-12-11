@@ -1,0 +1,184 @@
+id: pack-medical-demo
+name: 医疗卫生设施（综合医院 · 跨行业零改核心验证包）
+industry: 医疗卫生
+industry_keywords: ["综合医院", "医院", "床位", "门诊", "急诊", "住院部", "医技", "病房"]
+cross_industry_dirty_terms:
+  - term: "教学班"
+    reason: "教育建筑模板残留词（医院项目不应出现）"
+  - term: "普通教室"
+    reason: "教育建筑模板残留词（医院项目不应出现）"
+
+fact_schema:
+  - key: bed_count
+    label: 规划总床位数
+    category: must_input
+    value_kind: number
+    unit: 床
+    source_type: client_input
+    chapters: ["sec.01", "sec.03", "sec.05", "sec.07", "sec.10"]
+    customer_purpose: 确定综合医院规模档位与床均面积/用地定额
+    suggested_doc: 卫健委规划批复 / 任务书
+    mandatory_clauses: ["建标110-2021#第十五条"]
+  - key: land_area_m2
+    label: 建设用地面积
+    category: must_input
+    value_kind: number
+    unit: m²
+    source_type: client_input
+    chapters: ["sec.01", "sec.03", "sec.04", "sec.05"]
+    customer_purpose: 核验医院实有用地与床均用地标准
+    suggested_doc: 规划条件书 PDF
+  - key: far
+    label: 规划容积率上限
+    category: must_input
+    value_kind: number
+    unit: ""
+    source_type: client_input
+    chapters: ["sec.04", "sec.05"]
+    customer_purpose: 核算地上计容建筑面积控制上限
+    suggested_doc: 规划条件书 PDF
+  - key: outpatient_ratio
+    label: 日门急诊量与床位比
+    category: optional_input
+    value_kind: number
+    unit: 人次/床·日
+    default: 3.0
+    source_type: standard_rule
+    chapters: ["sec.03"]
+    customer_purpose: 按建标110-2021测算日门急诊人次
+    suggested_doc: 建标110-2021
+  - key: gfa_per_bed_m2
+    label: 床均基本建筑面积指标
+    category: optional_input
+    value_kind: number
+    unit: m²/床
+    default: 110
+    source_type: standard_rule
+    chapters: ["sec.03", "sec.05"]
+    customer_purpose: 核算综合医院七项基本用房总建筑面积
+    suggested_doc: 建标110-2021#第十五条
+  - key: land_per_bed_m2
+    label: 床均用地面积指标
+    category: optional_input
+    value_kind: number
+    unit: m²/床
+    default: 112
+    source_type: standard_rule
+    chapters: ["sec.03", "sec.04"]
+    customer_purpose: 核算综合医院标准用地需求
+    suggested_doc: 建标110-2021
+  - key: staff_per_bed
+    label: 卫生技术人员床位配比
+    category: optional_input
+    value_kind: number
+    unit: 人/床
+    default: 1.5
+    source_type: standard_rule
+    chapters: ["sec.06"]
+    customer_purpose: 测算医院运行期人员编制
+    suggested_doc: 综合医院人员编制原则
+  - key: unit_construction_cost
+    label: 建安单方造价参考
+    category: optional_input
+    value_kind: number
+    unit: 元/m²
+    source_type: engineering_judgment
+    chapters: ["sec.07"]
+    customer_purpose: 测算医疗建筑建安费用估算
+    suggested_doc: 医疗建筑造价指标说明
+  - key: tech.structure_system
+    label: 主体结构体系
+    category: tech_decision
+    value_kind: enum
+    allowed_values: ["框架-剪力墙结构", "钢筋混凝土框架结构", "减隔震框架结构"]
+    default: "减隔震框架结构"
+    source_type: engineering_judgment
+    chapters: ["sec.05", "sec.05.2.4", "sec.07"]
+  - key: tech.hvac_scheme
+    label: 医疗净化与空调冷热源方案
+    category: tech_decision
+    value_kind: enum
+    allowed_values: ["磁悬浮冷水机组+燃气锅炉+洁净手术部独立系统", "地源热泵+洁净空调独立机组"]
+    default: "磁悬浮冷水机组+燃气锅炉+洁净手术部独立系统"
+    source_type: engineering_judgment
+    chapters: ["sec.05", "sec.05.2.6", "sec.08"]
+
+deduction_chain:
+  - key: outpatient_daily
+    label: 日门急诊量测算
+    chapter: sec.03
+    unit: 人次/日
+    rule_code: M-01
+    formula: "round(bed_count * outpatient_ratio)"
+    deps: ["bed_count", "outpatient_ratio"]
+    referenced_chapters: ["sec.03", "sec.05"]
+  - key: standard_gfa_m2
+    label: 标准核定医疗基本建筑面积
+    chapter: sec.03
+    unit: m²
+    rule_code: M-02
+    formula: "round(bed_count * gfa_per_bed_m2)"
+    deps: ["bed_count", "gfa_per_bed_m2"]
+    referenced_chapters: ["sec.01", "sec.03", "sec.05", "sec.07"]
+  - key: standard_land_ha
+    label: 标准核定医院建设用地
+    chapter: sec.03
+    unit: ha
+    rule_code: M-03
+    formula: "round(bed_count * land_per_bed_m2 / 10000, 2)"
+    deps: ["bed_count", "land_per_bed_m2"]
+    referenced_chapters: ["sec.03", "sec.04"]
+  - key: actual_land_ha
+    label: 规划实有建设用地
+    chapter: sec.03
+    unit: ha
+    rule_code: M-04
+    formula: "round(land_area_m2 / 10000, 2)"
+    deps: ["land_area_m2"]
+    referenced_chapters: ["sec.01", "sec.03", "sec.04"]
+  - key: above_gfa_limit_m2
+    label: 规划地上建面控制上限
+    chapter: sec.05
+    unit: m²
+    rule_code: M-05
+    formula: "round(land_area_m2 * far, 1)"
+    deps: ["land_area_m2", "far"]
+    referenced_chapters: ["sec.05"]
+  - key: medical_staff_est
+    label: 医院运行期人员规模估算
+    chapter: sec.06
+    unit: 人
+    rule_code: M-06
+    formula: "round(bed_count * staff_per_bed)"
+    deps: ["bed_count", "staff_per_bed"]
+    referenced_chapters: ["sec.06"]
+  - key: construction_cost_wan
+    label: 建安工程费估算
+    chapter: sec.07
+    unit: 万元
+    rule_code: M-07
+    formula: "round(standard_gfa_m2 * unit_construction_cost / 10000, 1)"
+    deps: ["standard_gfa_m2", "unit_construction_cost"]
+    referenced_chapters: ["sec.07", "sec.01"]
+
+constraints:
+  - id: C-MED-LAND
+    title: 综合医院标准用地超出规划实有用地
+    chapter: sec.03
+    check_type: causal
+    severity: high
+    left_key: standard_land_ha
+    op: "<="
+    right_key: actual_land_ha
+    basis_clause: "建标110-2021#第二十四条"
+    suggestion: "实有用地紧张，须说明高层集中医疗综合楼及地下停车库集约化布局。"
+  - id: C-MED-GFA
+    title: 综合医院标准建面突破规划容积率地上上限
+    chapter: sec.05
+    check_type: causal
+    severity: high
+    left_key: standard_gfa_m2
+    op: "<="
+    right_key: above_gfa_limit_m2
+    basis_clause: "规划条件书 / 建标110-2021#第十五条"
+    suggestion: "请核查地下功能配置比例或向规划部门申请容积率优化。"

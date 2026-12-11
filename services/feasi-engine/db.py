@@ -1063,6 +1063,153 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_llm_usage_proj ON llm_usage_logs(project_id, created_at);
+
+            -- P1: Module 2 Deduction Workbench (Single Source of Truth)
+            CREATE TABLE IF NOT EXISTS projects (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                region TEXT NOT NULL DEFAULT '北京',
+                industry TEXT NOT NULL DEFAULT '教育设施',
+                sub_industry TEXT NOT NULL DEFAULT '',
+                build_type TEXT NOT NULL DEFAULT '新建',
+                origin_reason TEXT NOT NULL DEFAULT '',
+                pack_id TEXT NOT NULL DEFAULT 'pack-edu',
+                mode TEXT NOT NULL DEFAULT 'new',
+                replay_report_id TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'draft',
+                space_type TEXT NOT NULL DEFAULT 'project',
+                space_id TEXT NOT NULL DEFAULT '',
+                owner_user TEXT NOT NULL DEFAULT '',
+                current_ledger_version INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS project_facts (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                fact_key TEXT NOT NULL,
+                label TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL DEFAULT 'must_input',
+                value_kind TEXT NOT NULL DEFAULT 'number',
+                value_json TEXT NOT NULL DEFAULT 'null',
+                unit TEXT NOT NULL DEFAULT '',
+                allowed_values_json TEXT NOT NULL DEFAULT '[]',
+                status TEXT NOT NULL DEFAULT 'MISSING',
+                source_type TEXT NOT NULL DEFAULT 'client_input',
+                source_ref_json TEXT NOT NULL DEFAULT '{}',
+                owner TEXT NOT NULL DEFAULT 'system',
+                chapter_scope_json TEXT NOT NULL DEFAULT '[]',
+                updated_by TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL,
+                UNIQUE(project_id, fact_key)
+            );
+            CREATE INDEX IF NOT EXISTS idx_proj_facts_pid ON project_facts(project_id);
+
+            CREATE TABLE IF NOT EXISTS project_sources (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                source_code TEXT NOT NULL,
+                source_tier TEXT NOT NULL DEFAULT 'TIER_1',
+                kind TEXT NOT NULL DEFAULT 'client_file',
+                title TEXT NOT NULL,
+                publisher TEXT NOT NULL DEFAULT '',
+                url TEXT NOT NULL DEFAULT '',
+                publish_date TEXT NOT NULL DEFAULT '',
+                file_path TEXT NOT NULL DEFAULT '',
+                excerpt TEXT NOT NULL DEFAULT '',
+                usage_policy TEXT NOT NULL DEFAULT 'FACT_ALLOWED',
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_proj_sources_pid ON project_sources(project_id);
+
+            CREATE TABLE IF NOT EXISTS project_basis (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                ref_id TEXT NOT NULL DEFAULT '',
+                ref_code TEXT NOT NULL DEFAULT '',
+                ref_name TEXT NOT NULL DEFAULT '',
+                specialty TEXT NOT NULL DEFAULT '',
+                selected INTEGER NOT NULL DEFAULT 1,
+                status TEXT NOT NULL DEFAULT 'active',
+                superseded_by TEXT NOT NULL DEFAULT '',
+                note TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_proj_basis_pid ON project_basis(project_id, kind);
+
+            CREATE TABLE IF NOT EXISTS project_nodes (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                node_key TEXT NOT NULL,
+                chapter TEXT NOT NULL DEFAULT 'sec.03',
+                label TEXT NOT NULL DEFAULT '',
+                value_json TEXT NOT NULL DEFAULT 'null',
+                unit TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'MISSING',
+                formula_expr TEXT NOT NULL DEFAULT '',
+                rule_code TEXT NOT NULL DEFAULT '',
+                basis_ref_json TEXT NOT NULL DEFAULT '{}',
+                source_type TEXT NOT NULL DEFAULT 'derived',
+                deps_json TEXT NOT NULL DEFAULT '[]',
+                missing_deps_json TEXT NOT NULL DEFAULT '[]',
+                referenced_chapters_json TEXT NOT NULL DEFAULT '[]',
+                original_report_value_json TEXT NOT NULL DEFAULT 'null',
+                updated_at TEXT NOT NULL,
+                UNIQUE(project_id, node_key)
+            );
+            CREATE INDEX IF NOT EXISTS idx_proj_nodes_pid ON project_nodes(project_id, chapter);
+
+            CREATE TABLE IF NOT EXISTS project_checks (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                check_type TEXT NOT NULL,
+                severity TEXT NOT NULL DEFAULT 'high',
+                title TEXT NOT NULL,
+                chapter TEXT NOT NULL DEFAULT '',
+                left_ref_json TEXT NOT NULL DEFAULT '{}',
+                right_ref_json TEXT NOT NULL DEFAULT '{}',
+                basis_clause TEXT NOT NULL DEFAULT '',
+                suggestion TEXT NOT NULL DEFAULT '',
+                resolution TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'open',
+                resolved_by TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_proj_checks_pid ON project_checks(project_id, status);
+
+            CREATE TABLE IF NOT EXISTS project_decisions_log (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                decision_code TEXT NOT NULL,
+                actor TEXT NOT NULL DEFAULT '',
+                channel TEXT NOT NULL DEFAULT 'ui',
+                summary TEXT NOT NULL,
+                changes_json TEXT NOT NULL DEFAULT '{}',
+                evidence_ref TEXT NOT NULL DEFAULT '',
+                ledger_version INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_proj_decisions_pid ON project_decisions_log(project_id, created_at);
+
+            CREATE TABLE IF NOT EXISTS project_ledgers (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                version INTEGER NOT NULL,
+                ledger_sha256 TEXT NOT NULL,
+                facts_snapshot_json TEXT NOT NULL,
+                nodes_snapshot_json TEXT NOT NULL,
+                tech_contract_json TEXT NOT NULL,
+                basis_snapshot_json TEXT NOT NULL,
+                open_checks_json TEXT NOT NULL,
+                sensitivity_json TEXT NOT NULL,
+                data_request_json TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                published_by TEXT NOT NULL DEFAULT '',
+                published_at TEXT NOT NULL,
+                UNIQUE(project_id, version)
+            );
             """
         )
 

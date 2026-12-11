@@ -87,6 +87,30 @@ from std_search import (
     save_mandatory_official,
     std_query,
 )
+from project_engine import (
+    confirm_project_basis,
+    create_project,
+    delete_project,
+    diff_ledgers,
+    export_decisions_jsonl,
+    freeze_all_facts,
+    get_facts_matrix,
+    get_ledger,
+    get_project,
+    intake_project_file,
+    list_decisions,
+    list_ledgers,
+    list_projects,
+    publish_ledger,
+    recommend_project_basis,
+    replay_decisions,
+    resolve_project_check,
+    run_project_deduction,
+    toggle_fact_lock,
+    trace_project_node,
+    update_project,
+    upsert_project_facts,
+)
 from linter_engine import detect_block_risks, lint_parsed_report, reconcile_report_citations
 from model_registry import (
     delete_model,
@@ -176,6 +200,19 @@ def _require_admin(actor: Optional[Dict[str, Any]]) -> str:
     if not isinstance(actor, dict) or not actor.get("is_admin"):
         raise PermissionError("仅管理员可执行此操作")
     return str(actor.get("username") or "admin")
+
+
+def _require_perm(actor: Optional[Dict[str, Any]], perm_key: str) -> str:
+    if actor is None:
+        return "system"
+    if not isinstance(actor, dict):
+        raise PermissionError("无效用户上下文")
+    if actor.get("is_admin"):
+        return str(actor.get("username") or "admin")
+    perms = actor.get("permissions") or {}
+    if isinstance(perms, dict) and perms.get(perm_key):
+        return str(actor.get("username") or "user")
+    raise PermissionError(f"当前账号缺少权限: {perm_key}")
 
 
 def _extractor_name_map(conn) -> Dict[str, str]:
@@ -3040,6 +3077,120 @@ def handle_api(path: str, body: Dict[str, Any]) -> Dict[str, Any]:
         if path == "/v1/models/usage":
             _require_admin(actor)
             return get_llm_usage_summary(conn, project_id=str(body.get("project_id") or ""))
+
+        # ---- P1: Module 2 Project Deduction & Ledger Freeze (/v1/projects/*) ----
+        if path == "/v1/projects/list":
+            _require_perm(actor, "module.deduct")
+            return list_projects(conn, body)
+
+        if path == "/v1/projects/create":
+            uname = _require_perm(actor, "module.deduct")
+            return create_project(conn, body, actor=uname)
+
+        if path == "/v1/projects/get":
+            _require_perm(actor, "module.deduct")
+            return get_project(conn, str(body.get("id") or body.get("project_id") or ""))
+
+        if path == "/v1/projects/update":
+            uname = _require_perm(actor, "module.deduct")
+            return update_project(conn, body, actor=uname)
+
+        if path == "/v1/projects/delete":
+            _require_perm(actor, "module.deduct")
+            return delete_project(conn, str(body.get("id") or body.get("project_id") or ""))
+
+        if path == "/v1/projects/facts/list":
+            _require_perm(actor, "module.deduct")
+            p = get_project(conn, str(body.get("project_id") or ""))
+            return {"ok": True, "items": p["facts"]}
+
+        if path == "/v1/projects/facts/matrix":
+            _require_perm(actor, "module.deduct")
+            return get_facts_matrix(conn, str(body.get("project_id") or ""))
+
+        if path == "/v1/projects/facts/upsert":
+            uname = _require_perm(actor, "module.deduct")
+            return upsert_project_facts(conn, body, actor=uname)
+
+        if path == "/v1/projects/facts/batch-confirm":
+            uname = _require_perm(actor, "module.deduct")
+            return upsert_project_facts(conn, {**body, "reason": body.get("reason") or "批量确认候选事实"}, actor=uname)
+
+        if path == "/v1/projects/facts/toggle-lock":
+            uname = _require_perm(actor, "module.deduct")
+            return toggle_fact_lock(conn, str(body.get("project_id") or ""), str(body.get("fact_key") or ""), body.get("locked"), actor=uname)
+
+        if path == "/v1/projects/facts/freeze-all":
+            uname = _require_perm(actor, "module.deduct")
+            return freeze_all_facts(conn, str(body.get("project_id") or ""), actor=uname)
+
+        if path == "/v1/projects/facts/intake-file":
+            uname = _require_perm(actor, "module.deduct")
+            return intake_project_file(conn, str(body.get("project_id") or ""), str(body.get("file_path") or ""), actor=uname)
+
+        if path == "/v1/projects/basis/recommend":
+            _require_perm(actor, "module.deduct")
+            return recommend_project_basis(conn, str(body.get("project_id") or ""), replay_report_id=str(body.get("replay_report_id") or ""))
+
+        if path == "/v1/projects/basis/confirm":
+            uname = _require_perm(actor, "module.deduct")
+            return confirm_project_basis(conn, body, actor=uname)
+
+        if path == "/v1/projects/deduce/run":
+            _require_perm(actor, "module.deduct")
+            return run_project_deduction(conn, str(body.get("project_id") or ""))
+
+        if path == "/v1/projects/deduce/sensitivity":
+            _require_perm(actor, "module.deduct")
+            p = get_project(conn, str(body.get("project_id") or ""))
+            return {"ok": True, "items": p["sensitivity"]}
+
+        if path == "/v1/projects/deduce/trace":
+            _require_perm(actor, "module.deduct")
+            return trace_project_node(conn, str(body.get("project_id") or ""), str(body.get("node_key") or ""))
+
+        if path == "/v1/projects/checks/list":
+            _require_perm(actor, "module.deduct")
+            p = get_project(conn, str(body.get("project_id") or ""))
+            return {"ok": True, "items": p["checks"]}
+
+        if path == "/v1/projects/checks/resolve":
+            uname = _require_perm(actor, "module.deduct")
+            return resolve_project_check(conn, body, actor=uname)
+
+        if path == "/v1/projects/decisions/list":
+            _require_perm(actor, "module.deduct")
+            return list_decisions(conn, str(body.get("project_id") or ""))
+
+        if path == "/v1/projects/decisions/replay":
+            _require_perm(actor, "module.deduct")
+            return replay_decisions(conn, str(body.get("project_id") or ""), str(body.get("to_decision_code") or ""))
+
+        if path == "/v1/projects/decisions/export-jsonl":
+            _require_perm(actor, "module.deduct")
+            return export_decisions_jsonl(conn, str(body.get("project_id") or ""))
+
+        if path == "/v1/projects/data-request/get":
+            _require_perm(actor, "module.deduct")
+            p = get_project(conn, str(body.get("project_id") or ""))
+            return {"ok": True, "items": p["data_request"]}
+
+        if path == "/v1/projects/ledgers/publish":
+            uname = _require_perm(actor, "module.deduct")
+            return publish_ledger(conn, str(body.get("project_id") or ""), note=str(body.get("note") or ""), actor=uname)
+
+        if path == "/v1/projects/ledgers/list":
+            _require_perm(actor, "module.deduct")
+            return list_ledgers(conn, str(body.get("project_id") or ""))
+
+        if path == "/v1/projects/ledgers/get":
+            _require_perm(actor, "module.deduct")
+            v = body.get("version")
+            return get_ledger(conn, str(body.get("project_id") or ""), version=int(v) if v else None)
+
+        if path == "/v1/projects/ledgers/diff":
+            _require_perm(actor, "module.deduct")
+            return diff_ledgers(conn, str(body.get("project_id") or ""), int(body.get("from_version") or 1), int(body.get("to_version") or 2))
 
         if path == "/v1/archive/jobs/status":
             jid = body.get("job_id", "")
