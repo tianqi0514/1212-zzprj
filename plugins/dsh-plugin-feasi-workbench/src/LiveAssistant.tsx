@@ -44,7 +44,9 @@ export function LiveAssistant({
   const [query, change] = useState(''),
     [busy, wait] = useState(false)
   const bottom = useRef<HTMLDivElement>(null)
-  useEffect(() => {bottom.current?.scrollIntoView({ block: 'nearest' })}, [history])
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: 'nearest' })
+  }, [history])
   async function ask(message: string) {
     const q = message.trim()
     if (!q || busy) return

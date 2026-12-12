@@ -6,7 +6,7 @@ import json
 import time
 import secrets
 
-from . import assets, documents
+from . import assets, documents, quota
 from .packs import calculate, impact, load_pack
 from .storage import (
     WRITE,
@@ -87,6 +87,7 @@ def manifest(db, project, pack):
                 k: project[k]
                 for k in ("id", "region", "stage", "build_type", "baseline", "template")
             },
+            **quota.binding(db, project["id"]),
             "industry": pack,
             "sources": evidence,
             "compiler": "workbench/1",
@@ -141,6 +142,7 @@ def freeze(ctx, pack, facts, note):
         "pack": pack,
         "work_revision": ctx.revision,
     }
+    quota.seal(ctx, ledger)
     sha = digest(ledger)
     db.execute(
         "INSERT INTO v2_ledgers VALUES(?,?,?,?,?,?)",
@@ -198,6 +200,7 @@ def _proposal(db, project, pack, changes):
             require(type(entry["value"]) in (float, int), "请输入数字")
         selected[field] = entry
         facts[field] = entry
+    quota.validate(db, project, pack, facts)
     return facts, selected
 
 
@@ -249,6 +252,7 @@ class LedgerService:
         pid = project["id"]
         prior = read_ledger(db, pid)
         facts, selected = _proposal(db, project, pack, changes)
+        quota.verify_original(self.store, actor, pid, pack, facts)
         after = calculate(pack, facts)
         before = prior["calculation"] if prior else calculate(pack, {})
         changed = [

@@ -17,7 +17,7 @@ SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 ET.register_namespace("w", W[1:-1])
 ET.register_namespace("r", REL)
 ET.register_namespace("vt", VT[1:-1])
-TEMPLATE = "a4-cn/1"
+TEMPLATE = "a4-cn/2"
 WATERMARK = "仅供审阅，不得报批"
 INK = "183950"
 ACCENT = "236181"
@@ -234,6 +234,18 @@ def _properties(mapping):
     return custom
 
 
+def _serialize(root):
+    # Some Office import filters require default OPC namespaces. Avoid
+    # ET.register_namespace("", ...) which would race other concurrent exports.
+    if root.tag in (PACKAGE+"Relationships", CT+"Types"):
+        ns=PACKAGE if root.tag.startswith(PACKAGE) else CT
+        out=ET.Element(root.tag[len(ns):],xmlns=ns[1:-1])
+        for item in root:
+            ET.SubElement(out,item.tag[len(ns):],item.attrib)
+        root=out
+    return ET.tostring(root,encoding="utf-8",xml_declaration=True)
+
+
 def package(document, comments, notes, mapping, header, *, media=None, numbering=None):
     content = ET.Element(CT + "Types")
     ET.SubElement(
@@ -338,7 +350,7 @@ def package(document, comments, notes, mapping, header, *, media=None, numbering
                 ZipInfo(path),
                 root
                 if isinstance(root, bytes)
-                else ET.tostring(root, encoding="utf-8", xml_declaration=True),
+                else _serialize(root),
                 compress_type=ZIP_DEFLATED,
             )
     return output.getvalue()

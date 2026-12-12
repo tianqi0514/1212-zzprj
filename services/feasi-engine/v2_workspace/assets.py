@@ -215,7 +215,7 @@ def _record_decisions(ctx: Command, old_source, proposed):
             active = db.execute(
                 """SELECT c.candidate_id,c.value_json,c.unit
                 FROM v2_candidates c JOIN v2_assets a USING(project_id,source_id)
-                WHERE c.project_id=? AND c.fact_key=? AND NOT EXISTS (
+                WHERE c.project_id=? AND c.fact_key=? AND c.extractor_version!='xlsx-exact-v1' AND NOT EXISTS (
                     SELECT 1 FROM v2_assets b WHERE b.project_id=a.project_id AND b.name=a.name
                     AND b.version>a.version)""",
                 (pid, key),

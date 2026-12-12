@@ -88,6 +88,66 @@ async function saveFile(base: string, file: Publication, version: number, signal
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
+function LayoutPreview({ base, file, close }: { base: string; file: Artifact; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [status, report] = useState('正在生成版式预览…'),
+    [pdf, view] = useState('')
+  useEffect(() => {
+    dialog.current?.showModal()
+    const ctrl = new AbortController()
+    let src = ''
+    async function open() {
+      try {
+        const res = await fetch(base + 'exports/' + file.export_id + '/preview', {
+          cache: 'no-store',
+          headers: accountHeader(),
+          signal: ctrl.signal,
+        })
+        if (!res.ok) throw new Error((await res.json()).message)
+        const meta = JSON.parse(decodeURIComponent(res.headers.get('X-Layout') ?? ''))
+        const blob = await res.blob()
+        if (meta.docx_sha256 !== file.sha256 || (await hash(blob)) !== meta.pdf_sha256)
+          throw new Error('文件已变化，请重新出件。')
+        if (ctrl.signal.aborted) return
+        src = URL.createObjectURL(blob)
+        view(src)
+        report(
+          meta.pages +
+            ' 页 · ' +
+            meta.renderer.split(' ').slice(0, 2).join(' ') +
+            ' · ' +
+            meta.fonts.join('、') +
+            ' ' +
+            meta.warnings.join('，'),
+        )
+      } catch (e) {
+        if (!ctrl.signal.aborted) report(e instanceof Error ? e.message : '预览失败，请重试')
+      }
+    }
+    void open()
+    return () => {
+      ctrl.abort()
+      if (src) URL.revokeObjectURL(src)
+    }
+  }, [file.export_id, base])
+  return (
+    <dialog ref={dialog} className="ld-preview" onCancel={close}>
+      <div className="ld-row">
+        <b>{names[file.kind]} · 版式预览</b>
+        {pdf && (
+          <a href={pdf} download={names[file.kind] + '-v' + file.draft_version + '.pdf'}>
+            保存 PDF
+          </a>
+        )}
+        <button aria-label="关闭版式预览" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <p role="status">{status}</p>
+      {pdf && <iframe title="PDF 版式" src={pdf} />}
+    </dialog>
+  )
+}
 function originalLinks(data: Current) {
   const options = new Map<string, { title: string; source_id: string; anchor_id: string; section: string }>()
   for (const section of data.draft.sections) {
@@ -575,6 +635,7 @@ function Delivery({ data, refresh, jump, showIssues, onSource }: Props & { data:
   const official =
     (edit || (!archived && role === 'approver')) && !!audit.approval && audit.final_blockers.length === 0
   const base = '/v2/projects/' + encodeURIComponent(project.id) + '/'
+  const [pdf, preview] = useState<Artifact>()
   const [panel, show] = useState<Panel>()
   const [busy, wait] = useState(false)
   const [notice, notify] = useState(''),
@@ -832,6 +893,9 @@ function Delivery({ data, refresh, jump, showIssues, onSource }: Props & { data:
                     回收此版批注
                   </button>
                 )}
+                <button className="ld-link" disabled={disabled} onClick={() => preview(file)}>
+                  版式预览
+                </button>
                 <button
                   className="ld-link"
                   disabled={disabled}
@@ -911,6 +975,7 @@ function Delivery({ data, refresh, jump, showIssues, onSource }: Props & { data:
           })}
         </div>
       )}
+      {pdf && <LayoutPreview base={base} file={pdf} close={() => preview(undefined)} />}
       {panel && (
         <Confirm
           data={data}

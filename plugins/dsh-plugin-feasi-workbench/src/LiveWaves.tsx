@@ -3,6 +3,7 @@ import { api, ApiError, command, type Workspace, type Issue, type Job } from './
 import { ChevronRight, ArrowUpRight, RefreshCcw } from 'lucide-react'
 import type { JSONContent } from '@tiptap/core'
 import { LiveDelivery } from './LiveDelivery'
+import { LiveOpinion } from './LiveOpinion'
 import './livewaves.css'
 type Props = {
   data: Workspace
@@ -350,6 +351,9 @@ export function LiveWaves(props: Props) {
                   <ChevronRight />
                 </span>
               </button>
+              {i.code === 'MANUAL_VALUE' && ['owner', 'editor'].includes(data.project.role) && (
+                <LiveOpinion data={data} refresh={refresh} issue={i} locate={() => locate(i)} />
+              )}
               {source && (
                 <button className="lw-link" onClick={() => onSource(source.source_id, source.anchor_id)}>
                   查看原件

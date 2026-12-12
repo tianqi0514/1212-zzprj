@@ -53,3 +53,9 @@
 - 旧项目演练已推送到 `1f4e019`。正式界面已接入多媒体、助手只读试算、正文变更、审校、后台队列、专业复核、审批、导出及批注。试算后实际浏览器下载审阅稿并检查 2400 学位、11.67 生均、15400 万元，回传批注二次导入无重复。
 - 运行 `npm run build` 后 `npx --no-install playwright test tests/rich.spec.ts tests/service.spec.ts tests/acceptance.spec.ts` 可复核。初次全跑 28/30，D03/D04 发现滚动回调错误导致白屏，修复后浏览器验收分组已复验。Rich 支持平级列表、交叉引用、表格行列和单元格、脚注、留白和 PNG/JPEG/WebP 归档图。全量脚本待最终复跑。
 - 性能优化采用 SQLite WAL，冻结稿件摘要按实例复用，已验证的文档对象仅在同事务未变更期间复用。1000 块工作区读取两次探索测量从约 330 ms 降至约 95 ms，不等同于正式 p95。含试算、发布和审校的 75 项服务回归通过。
+
+## T04–T09　定额、逐句建议、恢复与 PDF
+
+- 上批在线贯通已推送到 `00b4f21`。本批新增授权 XLSX 定额按地域和档位精确取值，试算与确认核对原件。核定、撤权、换版复算、受保护原句定位与还原为新稿均设独立测试。采纳前逐项核对，同段存在旧绑定时须另行同意更新。恢复旧稿不回退已确认底账。
+- LibreOffice 实测发现只检查 XML 未发现的 OPC 命名空间兼容问题，已修复。生成 PDF 使用当前用户可用的 LibreOffice 和 Poppler，macOS 私有配置指定系统中文字体，缺中文字时阻止展示。实际打开审阅稿、隔离正式稿、提资单和简报，抽查封面、目录、中文、章节、页码、表格和水印。仅实测 LibreOfficeDev 26.8 开发版，Microsoft Word 未实测。
+- 运行 `FEASI_CHECK_PDF=1 npx --no-install playwright test tests/service.spec.ts` 可覆盖预览。浏览器分别跑过 48 班试算和 Word 往返、同段核对及撤销恢复，服务目录 `python3.11 -B -m unittest v2_workspace.test_quota v2_workspace.test_edits` 覆盖定额和意见。

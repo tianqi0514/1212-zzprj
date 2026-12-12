@@ -195,3 +195,31 @@
     margin-left: 0;
   }
 }
+.ld-preview {
+  width: min(960px, 96vw);
+  height: min(920px, 92dvh);
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.ld-preview[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ld-preview .ld-row b {
+  margin-right: auto;
+}
+.ld-preview a {
+  color: var(--blue);
+}
+.ld-preview iframe {
+  border: 0;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  background: #f0f1f3;
+}
+.ld-preview::backdrop {
+  background: #16172060;
+}

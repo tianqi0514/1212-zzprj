@@ -12,8 +12,18 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import { api, ApiError, type Candidate, type Project, type Workspace, type Draft, type Ledger } from './api'
+import {
+  api,
+  command,
+  ApiError,
+  type Candidate,
+  type Project,
+  type Workspace,
+  type Draft,
+  type Ledger,
+} from './api'
 import { Projects } from './Projects'
+import { LiveQuota } from './LiveQuota'
 import { LiveStandards } from './LiveStandards'
 import { LiveSources } from './LiveSources'
 import { LiveAssistant, LiveTrial } from './LiveAssistant'
@@ -440,6 +450,7 @@ function Desk({
           />
         </div>
         <div className="ds-body" hidden={view !== 'standards'}>
+          <LiveQuota data={data} refresh={getProject} onSource={source} />
           <LiveStandards
             data={data}
             refresh={getProject}
@@ -463,7 +474,7 @@ function Desk({
         {view === 'history' && (
           <>
             {top('版本记录')}
-            <Versions data={data} />
+            <Versions data={data} refresh={sync} jump={toBlock} />
           </>
         )}
       </div>
@@ -475,7 +486,48 @@ type Versions = {
   drafts: { version: number; ledger_version: number }[]
   versions: { version: number; note: string }[]
 }
-function Versions({ data }: { data: Workspace }) {
+function Versions({
+  data,
+  refresh,
+  jump,
+}: {
+  data: Workspace
+  refresh: () => Promise<Workspace>
+  jump: (sid: string, block?: string) => void
+}) {
+  const [reason, explain] = useState(''),
+    [busy, wait] = useState(false),
+    [notice, notify] = useState('')
+  const writer = ['owner', 'editor'].includes(data.project.role)
+  async function restore() {
+    if (!old || !data.draft || !reason.trim() || busy) return
+    if (
+      !window.confirm(
+        '按稿件 v' + old.version + ' 恢复全书正文？将保留当前底账和全部历史，生成待复核的新版本。',
+      )
+    )
+      return
+    wait(true)
+    fail('')
+    try {
+      const result = await api<{ version: number }>(base + 'drafts/' + old.version + '/restore', {
+        ...command(data.project),
+        draft_sha256: data.draft.sha256,
+        restore_sha256: old.sha256,
+        confirmed: true,
+        reason,
+      })
+      await refresh()
+      loadAll()
+      snapshot(undefined)
+      explain('')
+      notify('已生成稿件 v' + result.version + '，请重新审校。')
+    } catch (e) {
+      fail(msg(e))
+    } finally {
+      wait(false)
+    }
+  }
   const [rows, load] = useState<Versions>(),
     [error, fail] = useState(''),
     [old, snapshot] = useState<Draft>(),
@@ -509,6 +561,7 @@ function Versions({ data }: { data: Workspace }) {
           <button onClick={loadAll}>重试</button>
         </p>
       )}
+      {notice && <p role="status">{notice}</p>}
       {(old || past) && (
         <div>
           <div className="lw-line">
@@ -523,6 +576,20 @@ function Versions({ data }: { data: Workspace }) {
               <X />
             </button>
           </div>
+          {writer && old && data.draft && old.version < data.draft.version && (
+            <div className="lw-line lw-form">
+              <input
+                placeholder="填写恢复原因"
+                aria-label="恢复原因"
+                value={reason}
+                maxLength={800}
+                onChange={(e) => explain(e.target.value)}
+              />
+              <button className="secondary" disabled={busy || !reason.trim()} onClick={() => void restore()}>
+                恢复为新稿
+              </button>
+            </div>
+          )}
           {old
             ? old.sections.map((s) => {
                 const now = data.draft?.sections.find((t) => s.id === t.id)
@@ -551,6 +618,20 @@ function Versions({ data }: { data: Workspace }) {
       )}
       {rows && (
         <>
+          {data.decisions.length > 0 && (
+            <>
+              <h4>人工意见处理</h4>
+              {data.decisions.map((d) => (
+                <div className="lw-line" key={d.id}>
+                  <button onClick={() => jump(d.section, d.block)}>
+                    {d.actor} ·{' '}
+                    {{ keep: '保留', reject: '拒绝', defer: '稍后处理', bind: '已绑定' }[d.action]}　{d.note}
+                  </button>
+                  <button onClick={() => void compare('drafts', d.before)}>对照处理前稿件 v{d.before}</button>
+                </div>
+              ))}
+            </>
+          )}
           <h4>底账</h4>
           {rows.versions.length === 0 && <p>暂无底账</p>}
           {rows.versions.map((v) => (

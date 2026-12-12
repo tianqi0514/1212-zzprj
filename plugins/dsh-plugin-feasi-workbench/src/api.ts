@@ -202,7 +202,21 @@ export type Job = {
   ledger_version: number
   draft_sha256: string
 }
+export type PatchDecision = {
+  id: string
+  issue_id: string
+  block: string
+  section: string
+  note: string
+  action: 'keep' | 'bind' | 'defer' | 'reject'
+  before: number
+  after: number
+  actor: string
+  issued_at: string
+  ledger_version: number
+}
 export type Workspace = {
+  decisions: PatchDecision[]
   jobs: Job[]
   audit: Audit | null
   files: Artifact[]

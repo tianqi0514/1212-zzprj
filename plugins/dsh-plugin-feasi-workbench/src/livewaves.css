@@ -80,3 +80,27 @@
     flex-wrap: wrap;
   }
 }
+.lw-audit-row .lw-opinion button:first-child {
+  display: inline-flex;
+  color: var(--blue);
+  flex: initial;
+}
+.lw-opinion .lw-trial .lw-end {
+  flex-wrap: wrap;
+}
+.lw-opinion .lw-trial label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-block: 14px;
+}
+.lw-opinion .lw-trial h4 {
+  margin-top: 12px;
+}
+.lw-list .lw-form input {
+  min-width: 100px;
+  flex: 1;
+  border: 1px solid var(--edge);
+  padding: 7px;
+  border-radius: 6px;
+}

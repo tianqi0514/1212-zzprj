@@ -13,7 +13,7 @@ import sqlite3
 import time
 import traceback
 
-from . import assets, documents, library, release, artifacts, jobs
+from . import assets, documents, library, release, artifacts, jobs, edits, quota
 from .intake import MAX_BYTES
 from .ledgers import (
     LedgerService,
@@ -70,6 +70,7 @@ def workspace(store, actor, pid):
             "audit": release.inspect(db, project, ledger=ledger, draft=draft).summary()
             if draft
             else None,
+            "decisions": edits.decisions(db, pid),
             "feedback": release.feedback(db, pid),
             "files": artifacts.list_files(db, pid),
             "jobs": jobs.list_jobs(db, pid),
@@ -115,6 +116,7 @@ class Handler(BaseHTTPRequestHandler):
         kind="application/json; charset=utf-8",
         filename=None,
         session=None,
+        layout=None,
     ):
         data = (
             result
@@ -130,6 +132,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Request-ID", self.request_id)
+        if layout:
+            self.send_header("X-Layout", quote(encode(layout), safe=""))
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
         if filename:
@@ -248,6 +252,11 @@ class Handler(BaseHTTPRequestHandler):
                 after = query.get("after", ["0"])[0]
                 require(re.fullmatch("[0-9]{1,10}", after), "无效任务位置")
                 return self.reply(self.server.jobs.get(actor, pid, m[1], int(after)))
+            if m := re.fullmatch(r"exports/([a-f0-9]{32})/preview", route):
+                from .render import preview
+
+                pdf, meta = preview(store, actor, pid, m[1])
+                return self.reply(pdf, kind="application/pdf", layout=meta)
             if m := re.fullmatch(r"exports/([a-f0-9]{32})/file", route):
                 name, data = artifacts.download(store, actor, pid, m[1])
                 return self.reply(
@@ -255,6 +264,8 @@ class Handler(BaseHTTPRequestHandler):
                     kind="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     filename=name,
                 )
+            if m := re.fullmatch(r"patches/([a-f0-9]{64})", route):
+                return self.reply(edits.preview(store, actor, pid, m[1]))
             if route == "audit":
                 with store.tx() as db:
                     current = access(db, actor, pid)
@@ -348,6 +359,10 @@ class Handler(BaseHTTPRequestHandler):
         elif writing:
             body = self.body()
             if method == "POST":
+                if m := re.fullmatch(r"patches/([a-f0-9]{64})/decisions", route):
+                    return self.reply(edits.decide(store, actor, pid, m[1], body))
+                if m := re.fullmatch(r"drafts/([0-9]{1,10})/restore", route):
+                    return self.reply(edits.restore(store, actor, pid, int(m[1]), body))
                 if route == "audit":
                     return self.reply(release.decide(store, actor, pid, body))
                 if route == "jobs":
@@ -379,6 +394,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(
                         artifacts.decide_feedback(store, actor, pid, body)
                     )
+                if route == "quota":
+                    return self.reply(quota.query(store, actor, pid, body))
                 if route == "library":
                     return self.reply(library.query(store, actor, pid, body))
                 if route == "members":

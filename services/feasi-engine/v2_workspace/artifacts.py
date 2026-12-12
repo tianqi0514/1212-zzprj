@@ -90,6 +90,10 @@ def publish(store, user, pid, body):
         )
         _permitted(audit, kind)
         project["evidence"] = _evidence(db, pid)
+        if quota := audit.ledger.get("quota"):
+            key = quota["source_id"] + "/" + quota["anchor_id"]
+            require(key in project["evidence"], "定额表位置无效", 409)
+            project["evidence"][key] += " · " + quota["cell"] + " · " + quota["edition"]
     export_id = uid()
     if hasattr(documents, "image_sources"):
         project["images"] = {
