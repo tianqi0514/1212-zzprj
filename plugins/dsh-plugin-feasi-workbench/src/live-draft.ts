@@ -1,3 +1,4 @@
+import { draftStorageKey } from './runtime.ts'
 import { useRef, useState, useEffect } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import { api, ApiError, command, type Workspace, type Section } from './api'
@@ -12,7 +13,7 @@ type Pending = {
 }
 type Refresh = () => Promise<Workspace>
 export type Save = ReturnType<typeof useDraft>
-export const pendingKey = (d: Workspace) => 'feasi-unsaved/' + d.user + '/' + d.project.id
+export const pendingKey = (d: Workspace) => draftStorageKey(d.user, d.project.id)
 export function recover(d: Workspace): Pending | undefined {
   try {
     const p = JSON.parse(sessionStorage.getItem(pendingKey(d)) ?? 'null')

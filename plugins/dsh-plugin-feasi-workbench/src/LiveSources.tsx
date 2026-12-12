@@ -1,3 +1,4 @@
+import { randomUUID, workbenchFetch } from './runtime.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Archive,
@@ -64,7 +65,7 @@ function queueItem(file: File, kind: string): Upload {
       : !accepted.some((ext) => file.name.toLowerCase().endsWith(ext))
         ? '不支持此文件格式'
         : ''
-  return { id: crypto.randomUUID(), file, kind, state: reason ? 'invalid' : 'queued', reason }
+  return { id: randomUUID(), file, kind, state: reason ? 'invalid' : 'queued', reason }
 }
 async function upload(
   base: string,
@@ -72,7 +73,7 @@ async function upload(
   revision: number,
   signal: AbortSignal,
 ): Promise<UploadResult> {
-  const response = await fetch(base, {
+  const response = await workbenchFetch(base, {
     method: 'POST',
     signal,
     credentials: 'same-origin',
@@ -548,7 +549,7 @@ function SourceDocument({
     save(true)
     report('')
     try {
-      const response = await fetch(url + '/file', {
+      const response = await workbenchFetch(url + '/file', {
         signal: ctrl.signal,
         credentials: 'same-origin',
         cache: 'no-store',

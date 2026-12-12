@@ -1,4 +1,8 @@
-# 可研工作台 2.0 的 DSH 预览入口
+# 推演写作 2.0 的 DSH 入口
+
+[服务器模式](../../../docs/v2/server.md)使用同源 `/writing-v2/`、宿主身份和独立项目服务。由 `scripts/dsh-v2/package.sh` 生成服务器安装包。可用 `node test/mounted.mjs` 在临时环境验证受控代理、项目与下载。
+
+## 默认开发预览
 
 本目录是独立的 DSH Web 组合包，名称为 `dsh-plugin-feasi-workbench`。父目录负责生成静态工作台。两者分开发版，安装本包不会启动 Vite、Python、旧插件或模型。这里没有真实项目数据通道、登录、审批、业务写入或报批能力。
 
@@ -48,7 +52,7 @@ npm run test:preview
          --public-url http://localhost:46174 --trusted-host localhost
      '
    ```
-3. 确认仅有一个 `feasi-workbench-v2`。使用终端给出的本机启动链接，勿分享该链接或启动日志。阅读预览版提示并继续，关闭可选登录对话框。点击“可研工作台 2.0”，核对地址后点击“打开本地演示”。确认宿主侧栏保留、子页没有第二套宿主导航、试算可增减，正式底账保持不变。
+3. 确认仅有一个 `feasi-workbench-v2`。使用终端给出的本机启动链接，勿分享该链接或启动日志。阅读预览版提示并继续，关闭可选登录对话框。点击“推演写作 2.0”，核对地址后点击“打开本地演示”。确认宿主侧栏保留、子页没有第二套宿主导航、试算可增减，正式底账保持不变。
 4. 停止宿主后执行 `env -i HOME="$work/home" DSH_HOME="$work/dsh-home" PATH="$PATH" dsh plugin --profile web remove dsh-plugin-feasi-workbench`。停止静态预览并清理本次临时环境。请勿在默认用户 profile 上执行卸载。
 
 ## 隔离约束

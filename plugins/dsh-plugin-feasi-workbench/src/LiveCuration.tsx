@@ -1,3 +1,4 @@
+import { randomUUID } from './runtime.ts'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUpRight, BookCheck, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, ApiError, type Project, type Workspace } from './api'
@@ -136,7 +137,7 @@ function Panel({ data, refresh, onSource }: Props) {
     wait(true)
     fail('')
     const key = JSON.stringify(body)
-    if (retry.current?.key !== key) retry.current = { key, id: crypto.randomUUID() }
+    if (retry.current?.key !== key) retry.current = { key, id: randomUUID() }
     let saved = false
     try {
       await api(root + 'curation', {

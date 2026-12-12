@@ -44,7 +44,7 @@ test('Literal IPv4 loopback address, unprivileged port and no other URL parts', 
   assert.deepEqual((await mount({ previewOrigin: origin })('preview', {}, signal, owner)).value, { origin })
 })
 
-function client(host = 'http://localhost:12345', credentialless = true) {
+function client(host = 'http://localhost:12345', credentialless = true, mockReply) {
   let registration, effect, state = [], cursor
   const slots = new Map()
   const window = {
@@ -70,7 +70,7 @@ function client(host = 'http://localhost:12345', credentialless = true) {
       createElement: (type, props, ...children) => ({ type, props, children })
     }
   })
-  const rpc = mount()
+  const rpc = mockReply ?? mount()
   plugin.apply({
     slots: {
       inject: (_, fn) => fn(),
@@ -78,16 +78,22 @@ function client(host = 'http://localhost:12345', credentialless = true) {
     },
     connection: { rpc: { call(channel, method, payload, abort) {
       assert.equal(channel, '/feasi-workbench-v2')
+      assert.equal(method, 'preview')
+      assert.deepEqual(Object.keys(payload), [])
       return rpc(method, payload, abort, owner)
     } } }
   })
   const { spec, view } = slots.get('main')
   assert.equal(slots.get('sidebar.panellist').spec.id, spec.key)
+  assert.equal(spec.key, 'feasi-workbench-v2')
+  assert.equal(slots.get('sidebar.panellist').spec.order, 6)
+  assert.equal(slots.get('sidebar.panellist').spec.label(), '推演写作 2.0')
   assert.equal(slots.size, 2)
   const props = spec.inject()
   const render = () => { cursor = 0; return view(props) }
   render()
-  effect()
+  render.effect = () => effect()
+  render.cleanup = render.effect()
   return render
 }
 
@@ -114,4 +120,61 @@ test('Do not load the iframe on the same origin, a remote host, or unsupported b
     await new Promise(setImmediate)
     assert.equal(render().props.role, 'alert')
   }
+})
+
+const server = { ok: true, value: { mode: 'server', path: '/writing-v2/' } }
+const tick = () => new Promise(setImmediate)
+
+test('Mock server RPC opens only the fixed same-origin app without removing SSO or PDF support', async () => {
+  for (const host of ['https://dsh.invalid/', 'http://dsh.invalid:3080/']) {
+    const render = client(host, false, async () => server)
+    await tick()
+    const view = render()
+    assert.equal(view.type, 'iframe')
+    assert.equal(view.props.title, '推演写作 2.0')
+    assert.equal(view.props.src, '/writing-v2/')
+    assert.equal(view.props.credentialless, undefined)
+    assert.equal(view.props.sandbox, undefined)
+    assert.equal(view.props.ref, undefined)
+    assert.equal(view.props.referrerPolicy, 'no-referrer')
+  }
+})
+
+test('Refuse invalid modes or mixed responses without a fallback to local preview', async () => {
+  const origin = 'http://127.0.0.1:4173'
+  for (const value of [
+    null, {}, { mode: 'other', origin }, { mode: 'preview', origin }, { mode: null, origin },
+    { ...server.value, origin }, { mode: 'server' }, { origin, path: '/writing-v2/' },
+    ...['//other.invalid', 'https://dsh.invalid/writing-v2/', '/writing-v2', '/writing-v2/?user=someone',
+      '/writing-v2/#dsh-embedded', '/writing-v2/../', '/writing-v2/%2e%2e/', '/v2/'].map(path => ({ mode: 'server', path }))
+  ]) {
+    const render = client(undefined, true, async () => ({ ok: true, value }))
+    await tick()
+    assert.equal(render().props.role, 'alert')
+  }
+  const nonWeb = client('file:///tmp/app', true, async () => server)
+  await tick()
+  assert.equal(nonWeb().props.role, 'alert')
+})
+
+test('Retry dropped or denied mock RPC and ignore unmounted responses', async () => {
+  let n = 0
+  const render = client('https://dsh.invalid', false, async () => {
+    if (++n === 1) throw Error('untrusted response details')
+    return server
+  })
+  await tick()
+  const error = render()
+  assert.equal(error.props.role, 'alert')
+  assert.equal(JSON.stringify(error).includes('untrusted response details'), false)
+  error.children.find(el => el.type === 'button').props.onClick()
+  render()
+  render.cleanup()
+  render.effect()
+  await tick()
+  assert.equal(render().props.src, '/writing-v2/')
+  const detached = client('https://dsh.invalid', false, async () => server)
+  detached.cleanup()
+  await tick()
+  assert.notEqual(detached().type, 'iframe')
 })

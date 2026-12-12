@@ -1,3 +1,4 @@
+import { randomUUID } from './runtime.ts'
 import { Extension, type JSONContent } from '@tiptap/core'
 import { Plugin } from '@tiptap/pm/state'
 import { isHistoryTransaction } from '@tiptap/pm/history'
@@ -9,7 +10,7 @@ export function ensureIds(doc: JSONContent): JSONContent {
     ...doc,
     content: doc.content?.map((block) => {
       let id = block.attrs?.blockId
-      if (!id || seen.has(id)) id = crypto.randomUUID()
+      if (!id || seen.has(id)) id = randomUUID()
       seen.add(id)
       return { ...block, attrs: { ...block.attrs, blockId: id, owner: block.attrs?.owner ?? 'system' } }
     }),
@@ -59,7 +60,7 @@ export const Identity = Extension.create({
             const id =
               requested && !seen.has(requested) && (!restoring || priorIds.has(requested))
                 ? requested
-                : crypto.randomUUID()
+                : randomUUID()
             seen.add(id)
             return id
           }

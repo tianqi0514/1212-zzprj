@@ -27,7 +27,8 @@ const entry = await build({
           connection: { rpc: { call: (channel, method, data) => window.rpc(channel, method, data) } }
         })
         const { spec, view } = slots.get('main')
-        if (slots.get('sidebar.panellist').spec.id !== spec.key) throw Error('Slot mismatch')
+        const sidebar = slots.get('sidebar.panellist').spec
+        if (sidebar.id !== spec.key || sidebar.order !== 6 || sidebar.label() !== '推演写作 2.0') throw Error('Slot mismatch')
         createRoot(document.querySelector('main')).render(React.createElement(view, spec.inject()))
       } }
     `,
@@ -68,7 +69,7 @@ try {
   await open.waitFor()
   assert.equal(seen.length, 0)
   await open.click()
-  const frame = page.frameLocator('iframe[title="可研工作台 2.0 本地演示"]')
+  const frame = page.frameLocator('iframe[title="推演写作 2.0 本地演示"]')
   await frame.locator(fixture ? 'body' : '#root > *').first().waitFor()
   assert.equal(seen.length, 1)
   assert.equal(seen[0].cookie, undefined)
@@ -93,8 +94,52 @@ try {
       await current.filter({ hasText: label }).waitFor()
     }
   }
+  // Simulate the server contract separately. No live DSH, user account or network request.
+  const server = await context.newPage()
+  const base = 'https://dsh.invalid/'
+  await context.addCookies([{ name: 'fixtureSso', value: 'synthetic', url: base, httpOnly: true, sameSite: 'Strict' }])
+  const requests = []
+  server.setDefaultTimeout(6000)
+  server.on('pageerror', error => errors.push(error.message))
+  await server.route('**/*', async route => {
+    const req = route.request()
+    if (req.url() === base) return route.fulfill({ contentType: 'text/html', body: '<main></main>' })
+    if (req.url() !== base + 'writing-v2/') return route.abort()
+    const headers = await req.allHeaders()
+    requests.push({ method: req.method(), session: headers.cookie === 'fixtureSso=synthetic' })
+    if (requests.length === 1) {
+      return route.fulfill({ status: 503, contentType: 'text/html', body: 'temporary outage' })
+    }
+    return route.fulfill({ contentType: 'text/html', body:
+      '<!doctype html><meta charset="utf-8"><meta name="feasi-service" content="v2">' +
+      '<form action="/writing-v2/" method="POST"><button>验证表单</button></form>' +
+      '<a download="synthetic.txt" href="data:text/plain,test">下载合成结果</a>' })
+  })
+  await server.exposeFunction('rpc', (channel, method, payload) => {
+    assert.equal(channel, '/feasi-workbench-v2')
+    assert.equal(method, 'preview')
+    assert.deepEqual(payload, {})
+    return { ok: true, value: { mode: 'server', path: '/writing-v2/' } }
+  })
+  await server.goto(base)
+  await server.addScriptTag({ content: entry.outputFiles[0].text })
+  await server.addScriptTag({ content: client })
+  await server.getByRole('alert').getByRole('button', { name: '重试' }).click()
+  const app = server.frameLocator('iframe[title="推演写作 2.0"]')
+  await app.getByRole('button', { name: '验证表单' }).waitFor()
+  const serviceFrame = server.locator('iframe')
+  assert.equal(await serviceFrame.getAttribute('src'), '/writing-v2/')
+  assert.equal(await serviceFrame.getAttribute('sandbox'), null)
+  assert.equal(await serviceFrame.getAttribute('credentialless'), null)
+  const posted = server.waitForResponse(r => r.url() === base + 'writing-v2/' && r.request().method() === 'POST')
+  await app.getByRole('button', { name: '验证表单' }).click()
+  await posted
+  const download = server.waitForEvent('download')
+  await app.getByText('下载合成结果').click()
+  assert.equal((await download).suggestedFilename(), 'synthetic.txt')
+  assert.deepEqual(requests, ['GET', 'GET', 'POST'].map(method => ({ method, session: true })))
   assert.deepEqual(errors, [])
-  console.log('PASS', fixture ? 'fixture' : 'dist/index.html', 'with simulated DSH host, React and Chromium')
+  console.log('PASS', fixture ? 'fixture' : 'dist/index.html', 'with simulated DSH, local preview and same-origin service fixture')
 } finally {
   await browser.close()
 }

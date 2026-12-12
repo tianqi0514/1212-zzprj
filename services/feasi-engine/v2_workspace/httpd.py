@@ -178,6 +178,16 @@ class Handler(BaseHTTPRequestHandler):
         require(isinstance(result, dict), "请求格式错误", 400)
         return result
 
+    def index(self):
+        require(self.server.bundle.is_file(), "请先构建前端", 503)
+        html = self.server.bundle.read_bytes().replace(
+            b"<head>", b'<head><meta name="feasi-service" content="v2">', 1
+        )
+        return self.reply(html, kind="text/html; charset=utf-8")
+
+    def sidecar(self, actor, pid, body):
+        return None if self.server.synthetic else weknora.sidecar(actor, pid, body)
+
     def dispatch(self):
         host = self.headers.get("Host", "")
         require(
@@ -193,11 +203,7 @@ class Handler(BaseHTTPRequestHandler):
         method = self.command
         writing = method in ("POST", "PATCH")
         if not writing and path in ("/", "/index.html"):
-            require(self.server.bundle.is_file(), "请先构建前端", 503)
-            html = self.server.bundle.read_bytes().replace(
-                b"<head>", b'<head><meta name="feasi-service" content="v2">', 1
-            )
-            return self.reply(html, kind="text/html; charset=utf-8")
+            return self.index()
         if writing:
             origin = self.headers.get("Origin")
             require(
@@ -241,6 +247,12 @@ class Handler(BaseHTTPRequestHandler):
         require(actor, "请重新登录", 401)
         expected = self.headers.get("X-Expected-User")
         require(expected is None or actor == unquote(expected), "账号已更换，请重新打开项目", 401)
+        return self.project_route(actor, path)
+
+    def project_route(self, actor, path):
+        store = self.server.store
+        method = self.command
+        writing = method in ("POST", "PATCH")
         if path == "/v2/projects":
             if method == "GET":
                 return self.reply({"projects": store.projects(actor), "industries": installed()})
@@ -419,7 +431,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(
                         library.query(
                             store, actor, pid, body,
-                            sidecar=None if self.server.synthetic else weknora.sidecar(actor, pid, body),
+                            sidecar=self.sidecar(actor, pid, body),
                         )
                     )
                 if route == "members":

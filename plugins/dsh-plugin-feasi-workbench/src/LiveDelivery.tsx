@@ -1,3 +1,4 @@
+import { randomUUID, workbenchFetch, sha256Hex } from './runtime.ts'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import { ArrowUpRight, Download, FileText, Upload, X } from 'lucide-react'
@@ -57,13 +58,8 @@ const feedbackLabel = (v: Feedback) =>
   v.decision ? decisions[v.decision] : v.status === 'manual' ? '待人工定位' : '待处理'
 const uploadLimit = 25 * 1024 * 1024
 
-async function hash(blob: Blob) {
-  const sha = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
-  return Array.from(new Uint8Array(sha), (v) => v.toString(16).padStart(2, '0')).join('')
-}
-
 async function saveFile(base: string, file: Publication, version: number, signal: AbortSignal) {
-  const response = await fetch(base + 'exports/' + encodeURIComponent(file.export_id) + '/file', {
+  const response = await workbenchFetch(base + 'exports/' + encodeURIComponent(file.export_id) + '/file', {
     signal,
     cache: 'no-store',
     credentials: 'same-origin',
@@ -75,7 +71,7 @@ async function saveFile(base: string, file: Publication, version: number, signal
       (await response.json().catch(() => null))?.message || '文件暂不可用。',
     )
   const blob = await response.blob()
-  if (!blob.size || (await hash(blob)) !== file.sha256)
+  if (!blob.size || (await sha256Hex(blob)) !== file.sha256)
     throw new ApiError(409, '文件校验未通过，请重新导出。')
   if (signal.aborted) return
   const url = URL.createObjectURL(blob)
@@ -98,7 +94,7 @@ function LayoutPreview({ base, file, close }: { base: string; file: Artifact; cl
     let src = ''
     async function open() {
       try {
-        const res = await fetch(base + 'exports/' + file.export_id + '/preview', {
+        const res = await workbenchFetch(base + 'exports/' + file.export_id + '/preview', {
           cache: 'no-store',
           headers: accountHeader(),
           signal: ctrl.signal,
@@ -106,7 +102,7 @@ function LayoutPreview({ base, file, close }: { base: string; file: Artifact; cl
         if (!res.ok) throw new Error((await res.json()).message)
         const meta = JSON.parse(decodeURIComponent(res.headers.get('X-Layout') ?? ''))
         const blob = await res.blob()
-        if (meta.docx_sha256 !== file.sha256 || (await hash(blob)) !== meta.pdf_sha256)
+        if (meta.docx_sha256 !== file.sha256 || (await sha256Hex(blob)) !== meta.pdf_sha256)
           throw new Error('文件已变化，请重新出件。')
         if (ctrl.signal.aborted) return
         src = URL.createObjectURL(blob)
@@ -703,15 +699,15 @@ function Delivery({ data, refresh, jump, showIssues, onSource }: Props & { data:
   function send({ route, body, upload, notice }: Request) {
     if (!panel || original.current !== project.revision) return
     void run(async (signal) => {
-      const signature = JSON.stringify([project.revision, route, body, upload ? await hash(upload) : null])
+      const signature = JSON.stringify([project.revision, route, body, upload ? await sha256Hex(upload) : null])
       if (signal.aborted) return
-      if (retry.current?.signature !== signature) retry.current = { signature, id: crypto.randomUUID() }
+      if (retry.current?.signature !== signature) retry.current = { signature, id: randomUUID() }
       const command_id = retry.current.id,
         expected_revision = project.revision
       let result = notice
       let file: Publication | undefined
       if (upload) {
-        const resp = await fetch(base + route, {
+        const resp = await workbenchFetch(base + route, {
           method: 'POST',
           signal,
           body: upload,

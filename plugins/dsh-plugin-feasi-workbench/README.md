@@ -2,6 +2,10 @@
 
 [方案总览](../../docs/v2/README.md) ｜ [交互流程](../../docs/v2/01-product.md) ｜ [DSH 组合包](dsh/README.md) ｜ [试点验收](../../docs/v2/07-acceptance.md)
 
+## 服务器入口
+
+在 DSH 中点击与旧版平级的「推演写作 2.0」。沿用 DSH 登录，部署请使用[服务器专用打包脚本及说明](../../docs/v2/server.md)。
+
 ## 本机服务模式
 
 按[安装和恢复说明](../../docs/v2/runbook.md)在仓库根目录安装。执行 `bash scripts/workbench-v2.sh start` 后打开终端打印的地址。前端由项目服务直接提供。[LiveWorkspace.tsx](src/LiveWorkspace.tsx) 接入项目身份、资料、事实矩阵、共编、审校与交付。[服务端](../../services/feasi-engine/v2_workspace)负责 SQLite、任务队列、证据、试算、审批、编译与批注回收。试用步骤见[咨询师走查](../../docs/v2/consultant-guide.md)。

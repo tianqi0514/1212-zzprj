@@ -1,8 +1,8 @@
 # 推演写作 2.0　可研报告工作台整体设计
 
-2026-12-12　·　本机工作台与离线预览　·　基线 [v0.5.0 / cdfd74c](https://github.com/tianqi0514/1212-zzprj/tree/cdfd74c81c7f7c982eeff5b70c9d07fb01890add)
+2026-12-12　·　DSH 服务器工作台与离线预览　·　基线 [v0.5.0 / cdfd74c](https://github.com/tianqi0514/1212-zzprj/tree/cdfd74c81c7f7c982eeff5b70c9d07fb01890add)
 
-**从[安装指南](runbook.md)启动本机工作台。** 用户打开一份可编辑的可研，直接点数字看依据、比较方案、保留总工的意见。交互沿用 DSH 的视觉和导航习惯，项目服务控制事实、计算、版本和审批，模型负责在限定证据内写作。
+**在 DSH 左侧打开「推演写作 2.0」。** [服务器安装与恢复](server.md) · [本机隔离测试](runbook.md)。 用户打开一份可编辑的可研，直接点数字看依据、比较方案、保留总工的意见。交互沿用 DSH 的视觉和导航习惯，项目服务控制事实、计算、版本和审批，模型负责在限定证据内写作。
 
 [离线预览](../../plugins/dsh-plugin-feasi-workbench/README.md)　·　[产品流程](01-product.md)　·　[技术选型](02-dsh.md)　·　[研发工单](08-delivery.md)　·　[验收用例](07-acceptance.md)
 

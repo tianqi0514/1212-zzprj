@@ -1,3 +1,4 @@
+import { randomUUID } from './runtime.ts'
 import type { JSONContent } from '@tiptap/core'
 import { type Book, type Supplement, type Key, latest, update } from './domain.ts'
 
@@ -164,7 +165,7 @@ export function prepareSupplement(book: Book, i: number, raw: Inputs, action: Ac
     data.highest = data.total = data.object = data.stage = ''
   }
   const node = c.body.content?.[status.index]
-  const blockId = old?.record?.blockId || node?.attrs?.blockId || 'supplement-' + crypto.randomUUID()
+  const blockId = old?.record?.blockId || node?.attrs?.blockId || 'supplement-' + randomUUID()
   const record: SupplementRecord = {
     blockId,
     action,

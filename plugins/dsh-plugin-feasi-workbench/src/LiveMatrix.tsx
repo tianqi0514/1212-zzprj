@@ -1,3 +1,4 @@
+import { randomUUID } from './runtime.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, LockKeyhole, LockKeyholeOpen, RotateCcw, X } from 'lucide-react'
 import {
@@ -326,7 +327,7 @@ function MatrixBody({ data, focus, focusField, onSource, onWrite, refresh }: Pro
         return
       }
       const signature = JSON.stringify([route, body])
-      if (retry.current?.body !== signature) retry.current = { body: signature, id: crypto.randomUUID() }
+      if (retry.current?.body !== signature) retry.current = { body: signature, id: randomUUID() }
       await api(base + '/' + route, { ...body, command_id: retry.current.id }, 'POST', ctrl.signal)
       if (ctrl.signal.aborted) return
       committed = true

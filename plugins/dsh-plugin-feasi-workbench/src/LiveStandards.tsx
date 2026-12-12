@@ -1,3 +1,4 @@
+import { randomUUID } from './runtime.ts'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
@@ -123,7 +124,7 @@ function TagsForm({
       reason: values.reason,
     }
     const signature = JSON.stringify(tags)
-    if (retry.current?.request !== signature) retry.current = { request: signature, id: crypto.randomUUID() }
+    if (retry.current?.request !== signature) retry.current = { request: signature, id: randomUUID() }
     let saved = false
     try {
       await api(base, {

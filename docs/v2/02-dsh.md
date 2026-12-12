@@ -34,7 +34,11 @@
 | [dsh-plugin-mermaid](https://github.com/kolawong/dsh-plugin-mermaid/blob/b6325e672e7e05a1402e04134afa3dfaea8a2d5c/package.json) | 1.0.0 · MIT | 声明 Cordis、Schemastery peer，未锁 DSH | 可实验展示推演依赖图。正式结论由公式和引用记录产生，图表只展示结果。 |
 | [@fylar/dsh-fylar-office-editor](https://github.com/FylarOpen/dsh-fylar-office-editor/blob/263bedfb3103831ab561f437c36b50bd9062f6f2/package.json) | 0.1.6 · 指向自带 SDK 许可条款 | DSH peers 为通配符，未实测 | 暂缓。须单独确认 SDK 嵌入与再分发权限，不能仅凭公开源码认定可商用。 |
 
-## 可选显示适配器的边界
+## 服务器接入
+
+服务器已使用独立侧栏、同源页面、认证桥和私有 Unix 服务，见[服务器说明](server.md)。下文保留旧的静态演示及设计评审记录，便于复现。
+
+## 本机预览适配器的边界
 
 [独立组合包](../../plugins/dsh-plugin-feasi-workbench/dsh/README.md)与旧的 `feasi-archive`、`feasi-auth` 并存。新包不改上游、不覆盖旧插件、不读取旧服务配置。Host 在独立通道 `/feasi-workbench-v2` 只接受 owner 的空参 `preview` 请求。浏览器点击后才加载本机示例。拒绝远程宿主、非法地址和不支持无凭据嵌入的浏览器。
 

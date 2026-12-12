@@ -1,3 +1,4 @@
+import { randomUUID, workbenchFetch } from './runtime.ts'
 export type Project = {
   id: string
   name: string
@@ -11,7 +12,7 @@ export type Project = {
   archived: boolean
   revision: number
 }
-export type Session = { user: string | null; setup: boolean }
+export type Session = { user: string | null; setup: boolean; sso?: boolean }
 export class ApiError extends Error {
   status: number
   details: unknown
@@ -25,7 +26,7 @@ let observedAccount: string | null = null
 export const accountHeader = (): Record<string, string> =>
   observedAccount ? { 'X-Expected-User': encodeURIComponent(observedAccount) } : {}
 export async function api<T>(path: string, body?: object, method?: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(path, {
+  const response = await workbenchFetch(path, {
     method: method ?? (body ? 'POST' : 'GET'),
     cache: 'no-store',
     credentials: 'same-origin',
@@ -41,7 +42,7 @@ export async function api<T>(path: string, body?: object, method?: string, signa
   return result
 }
 export const command = (project: Project) => ({
-  command_id: crypto.randomUUID(),
+  command_id: randomUUID(),
   expected_revision: project.revision,
 })
 export type Asset = {

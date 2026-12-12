@@ -1,8 +1,8 @@
 {
   "name": "dsh-plugin-feasi-workbench",
-  "version": "2.0.0-preview.1",
+  "version": "2.0.0",
   "private": true,
-  "description": "可研工作台 2.0 独立本地预览入口",
+  "description": "推演写作 2.0 · DSH 同源工作台与独立预览",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -11,7 +11,7 @@
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
-  "files": ["index.js", "client.js", "cordis.patch.yml", "README.md"],
+  "files": ["index.js", "server.js", "client.js", "cordis.patch.yml", "README.md"],
   "engines": { "dsh": "0.2.3-alpha.4" },
   "scripts": {
     "test": "node --test test/*.test.mjs",

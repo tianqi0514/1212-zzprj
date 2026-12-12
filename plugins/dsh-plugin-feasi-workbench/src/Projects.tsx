@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { api, ApiError, type Project, type Session } from './api'
+import { isDSHMount, randomUUID } from './runtime'
 import './projects.css'
 
 type Choice = {
@@ -43,7 +44,7 @@ function useCommand() {
   const last = useRef<{ payload: string; id: string } | null>(null)
   return (fields: object) => {
     const payload = JSON.stringify(fields)
-    if (last.current?.payload !== payload) last.current = { payload, id: crypto.randomUUID() }
+    if (last.current?.payload !== payload) last.current = { payload, id: randomUUID() }
     return { ...fields, command_id: last.current.id }
   }
 }
@@ -407,10 +408,10 @@ function MemberPanel({ project, onUpdate }: MemberProps) {
                     <label>
                       成员用户名
                       <input
-                        {...usernameProps}
+                        {...(isDSHMount() ? { required: true, maxLength: 40 } : usernameProps)}
                         value={user}
                         onChange={(e) => selectUser(e.target.value)}
-                        placeholder="已开通的账号"
+                        placeholder={isDSHMount() ? '已进入过 2.0 的 DSH 用户名' : '已开通的账号'}
                         autoComplete="off"
                       />
                     </label>
@@ -660,7 +661,7 @@ export function Projects({ open }: { open: (project: Project, user: string) => v
       <div className="pj-flex pj-top">
         <b>
           <FileText />
-          推演写作
+          {isDSHMount() ? '推演写作 2.0' : '推演写作'}
         </b>
         {user && (
           <>
@@ -668,13 +669,15 @@ export function Projects({ open }: { open: (project: Project, user: string) => v
               <UserRound />
               {user}
             </span>
-            <button
-              disabled={busy}
-              onClick={() => run((signal) => api<Session>('/v2/logout', {}, 'POST', signal), setSession)}
-            >
-              <LogOut />
-              退出登录
-            </button>
+            {!session?.sso && !isDSHMount() && (
+              <button
+                disabled={busy}
+                onClick={() => run((signal) => api<Session>('/v2/logout', {}, 'POST', signal), setSession)}
+              >
+                <LogOut />
+                退出登录
+              </button>
+            )}
           </>
         )}
       </div>
@@ -692,6 +695,8 @@ export function Projects({ open }: { open: (project: Project, user: string) => v
         )
       ) : user ? (
         <ProjectList key={user} user={user} open={(p) => open(p, user)} expired={refresh} />
+      ) : isDSHMount() ? (
+        <p role="alert">请在 DSH 中重新登录，再打开推演写作 2.0。</p>
       ) : (
         <SignIn key={String(session.setup)} setup={session.setup} onSession={setSession} />
       )}

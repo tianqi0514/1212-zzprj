@@ -20,6 +20,7 @@ export npm_config_loglevel=error FEASI_JOBS_ENABLED=0 FEASI_WEKNORA_ENABLED=0
   cd dsh
   npm test
   npm run test:preview
+  node test/mounted.mjs
 )
 (
   cd services/feasi-engine

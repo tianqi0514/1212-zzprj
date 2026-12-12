@@ -1,3 +1,4 @@
+import { randomUUID } from './runtime.ts'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowUp, ArrowRight, X } from 'lucide-react'
 import { api, ApiError, command, type Workspace } from './api'
@@ -220,7 +221,7 @@ export function LiveTrial({
     [busy, wait] = useState(false),
     [err, fail] = useState(''),
     [note, explain] = useState('')
-  const id = useRef(crypto.randomUUID())
+  const id = useRef(randomUUID())
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
@@ -234,7 +235,7 @@ export function LiveTrial({
       const actual = Number(value)
       if (!live) {
         set(await simulate(data, field, actual))
-        id.current = crypto.randomUUID()
+        id.current = randomUUID()
       } else {
         await api(path(data) + '/ledgers', {
           ...command(data.project),

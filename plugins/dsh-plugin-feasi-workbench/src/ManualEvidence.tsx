@@ -1,3 +1,4 @@
+import { workbenchFetch } from './runtime.ts'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { X } from 'lucide-react'
 import {
@@ -63,7 +64,7 @@ function Sheet({
     let href = ''
     warn('')
     show('')
-    void fetch(url, {
+    void workbenchFetch(url, {
       signal: ctrl.signal,
       cache: 'no-store',
       credentials: 'same-origin',

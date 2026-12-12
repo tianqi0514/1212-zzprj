@@ -1,3 +1,4 @@
+import { workbenchFetch } from './runtime.ts'
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Node, type Editor } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
@@ -84,7 +85,7 @@ function Figure({ node, getPos }: NodeViewProps) {
     const ctl = new AbortController()
     let url = ''
     async function load() {
-      const res = await fetch('/v2/projects/' + pid + '/sources/' + encodeURIComponent(sourceId) + '/file', {
+      const res = await workbenchFetch('/v2/projects/' + pid + '/sources/' + encodeURIComponent(sourceId) + '/file', {
         credentials: 'same-origin',
         cache: 'no-store',
         signal: ctl.signal,

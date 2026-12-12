@@ -1,3 +1,4 @@
+import { isDSHMount } from './runtime.ts'
 import { useEffect, useRef, useState } from 'react'
 import {
   Archive,
@@ -244,7 +245,7 @@ function Desk({
           <span>{data.user[0]}</span>
           <div>
             {data.user}
-            <small>本地项目库</small>
+            <small>{isDSHMount() ? '服务器项目库' : '本地项目库'}</small>
           </div>
         </div>
       </div>

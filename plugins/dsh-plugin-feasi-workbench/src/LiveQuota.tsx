@@ -1,3 +1,4 @@
+import { randomUUID } from './runtime.ts'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUpRight, Table2 } from 'lucide-react'
 import { ApiError, api, type Calculation, type Project, type Workspace } from './api'
@@ -262,7 +263,7 @@ function Lookup({ data, refresh, onSource, notify }: Props & { notify: (message:
         if (!ctrl.signal.aborted) read(result)
       } else {
         const signature = JSON.stringify([route, body])
-        if (id.current?.signature !== signature) id.current = { signature, id: crypto.randomUUID() }
+        if (id.current?.signature !== signature) id.current = { signature, id: randomUUID() }
         const result = await api<{ version?: number; approval_id?: string }>(
           base + route,
           { ...body, command_id: id.current.id },
