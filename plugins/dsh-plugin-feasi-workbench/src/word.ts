@@ -99,6 +99,20 @@ export async function reviewDoc(b: Book) {
   children.push(
     title('附录　示例资料与决策记录'),
     ...clauses.map(([t, p, s], i) => body('〔' + (i + 1) + '〕' + t + ' · ' + p + '　' + s)),
+    ...b.chapters.flatMap((c, i) =>
+      (c.decisions ?? []).map((d) =>
+        body(
+          '第 ' +
+            (i + 1) +
+            ' 章 · v' +
+            d.version +
+            '　保留意见　' +
+            d.sentence.replaceAll('\ufffc', '〔绑定值〕') +
+            '　依据　' +
+            d.reason,
+        ),
+      ),
+    ),
     ...b.entries.map((e) =>
       body(
         'v' +

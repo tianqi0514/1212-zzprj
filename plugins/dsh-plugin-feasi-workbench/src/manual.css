@@ -1,0 +1,52 @@
+.manual-hint,
+.manual-card {
+  margin: 10px 0;
+  border: 1px solid #ead8aa;
+  background: #fffbf2;
+  color: #8b5912;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.manual-hint {
+  padding: 7px 11px;
+  width: 100%;
+  justify-content: flex-start;
+}
+.manual-hint svg:last-child {
+  margin-left: auto;
+}
+.manual-card {
+  padding: 11px 14px;
+  scroll-margin: 16px;
+}
+.manual-card p {
+  margin: 7px 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.manual-card strong {
+  color: var(--blue);
+}
+.manual-card mark {
+  background: #ffe7ab;
+}
+.manual-card div {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.manual-card b {
+  margin-right: auto;
+}
+.manual-card input {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 8px;
+  width: 100%;
+  margin-bottom: 10px;
+}

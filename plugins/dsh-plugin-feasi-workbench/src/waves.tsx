@@ -1,19 +1,17 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronRight, LockKeyhole } from 'lucide-react'
+import { reviewIssues, type ReviewIssue } from './review.ts'
 import { contractStatus } from './contract.ts'
 import {
   type Book,
   type Metric,
-  blockers,
   calc,
   chapterNames,
-  clauses,
   differences,
   fmt,
   info,
   latest,
   metricsFor,
-  pending,
   pinned,
 } from './domain.ts'
 import { needs } from './coedit.tsx'
@@ -35,37 +33,21 @@ const sequence = [
   { title: '概述与结论', scope: '第 1、10 章', ids: [0, 9] },
 ]
 
-function inspect(book: Book, index: number, warnings: string[]) {
-  const current = latest(book)
-  const chapter = book.chapters[index]
-  const problems = warnings.filter((w) => w.startsWith('第 ' + (index + 1) + ' 章'))
-  const refs = metricsFor(book, index)
-  const held = pending(book, index)
-  const basis = pinned(book, index)
-  const stale =
-    basis.version !== current.version || (chapter.lockedAt != null && chapter.lockedAt !== basis.version)
-  if (stale && !held.length) problems.push('取值版本异常，请核对底账')
-  const blocks = chapter.body.content ?? []
-  if (
-    !blocks.some(
-      (b) =>
-        b.type === 'paragraph' &&
-        b.content?.some((n) => n.type === 'metric' || (n.type === 'text' && n.text?.trim())),
-    ) &&
-    !problems.some((p) => p.includes('缺正文'))
-  )
-    problems.push('仅有标题或引文，缺正文')
-  const broken = blocks.some((b) =>
-    b.content?.some(
-      (n) => n.type === 'source' && (!Number.isInteger(n.attrs?.ref) || !clauses[n.attrs?.ref - 1]),
-    ),
-  )
-  if (broken) problems.push('资料编号无对应条目')
-  return { index, problems, refs, held, basis, broken, stale, chapter }
+function chapterReview(book: Book, index: number, issues: ReviewIssue[]) {
+  const chapterIssues = issues.filter((issue) => issue.chapterIndex === index)
+  return {
+    index,
+    chapter: book.chapters[index],
+    problems: chapterIssues.filter((issue) => issue.stages.includes('wave')),
+    evidence: chapterIssues.find((issue) => issue.rule === 'evidence-gap'),
+    refs: metricsFor(book, index),
+    held: chapterIssues.find((issue) => issue.rule === 'locked-difference')?.facts ?? [],
+    basis: pinned(book, index),
+  }
 }
 
 // Only a local rehearsal. A blocked wave prevents admission to all later waves.
-function rehearse(rows: ReturnType<typeof inspect>[], frozen: boolean) {
+function rehearse(rows: ReturnType<typeof chapterReview>[], frozen: boolean) {
   const results: ('blocked' | 'waiting' | 'checked')[] = []
   let allowed = frozen
   for (const wave of sequence) {
@@ -99,8 +81,8 @@ export function Waves({
   const before = calc(base.facts)
   const after = calc(current.facts)
   const changed = differences(base.facts, current.facts)
-  const warnings = blockers(book)
-  const rows = book.chapters.map((_, i) => inspect(book, i, warnings))
+  const issues = reviewIssues(book)
+  const rows = book.chapters.map((_, i) => chapterReview(book, i, issues))
   const affected = rows.filter((row) => row.refs.some((k) => changed.includes(k)) || row.held.length)
   const results = rehearse(rows, frozen)
   const stopped = results.indexOf('blocked')
@@ -109,13 +91,13 @@ export function Waves({
     rows[index].held.length && resolveLock ? resolveLock(index) : openChapter(index)
   const blockedByLock = firstIssue !== undefined && !!rows[firstIssue].held.length
   const firstLock = rows.find((r) => r.held.length)
-  const old = rows.filter((r) => r.stale || r.held.length)
-  const literal = warnings.filter((w) => w.includes('手写数值'))
-  const supplemented = needs.filter(({ i }) => book.chapters[i].supplement?.evidence).length
+  const old = issues.filter((issue) => issue.severity === 'integrity')
+  const literal = issues.filter((issue) => issue.rule === 'manual-value')
+  const supplemented = issues.filter((issue) => issue.action === 'review-evidence').length
   const rules = [
-    ['引文原文', rows.some((r) => r.broken) ? '资料编号缺失' : '原文与版次待核'],
+    ['引文原文', issues.some((issue) => issue.rule === 'invalid-source') ? '资料编号缺失' : '原文与版次待核'],
     ['数字来源', literal.length ? literal.length + ' 章含手写值' : '未发现手写量，来源待核'],
-    ['资料缺口', supplemented + '/3 已补录，待专业复核'],
+    ['资料缺口', supplemented + '/' + needs.length + ' 已补录，待专业复核'],
     ['证据分级', '材料等级与范本残留未核'],
     ['跨章一致', old.length ? old.length + ' 章版本待核' : '底账同版，结论未核'],
     ['强条覆盖', '适用清单与覆盖率未核'],
@@ -192,7 +174,8 @@ export function Waves({
           ) : firstIssue !== undefined ? (
             <span>
               检查暂停 · 第 {firstIssue + 1} 章
-              {blockedByLock ? '仍保留旧值' : rows[firstIssue].problems[0].replace(/^第 [0-9]+ 章/, '')}。
+              {blockedByLock ? '仍保留旧值' : rows[firstIssue].problems[0].title.replace(/^第 [0-9]+ 章/, '')}
+              。
             </span>
           ) : (
             '本地检查完成，专业意见仍待复核。'
@@ -260,10 +243,10 @@ export function Waves({
                           </small>
                         )}
                         {r.problems
-                          .filter((p) => !p.includes('锁定数据'))
+                          .filter((p) => p.action !== 'merge')
                           .map((p) => (
-                            <small className="wv-err" key={p}>
-                              {p.replace(/^第 [0-9]+ 章有?/, '')}
+                            <small className="wv-err" key={p.id}>
+                              {p.title.replace(/^第 [0-9]+ 章有?/, '')}
                             </small>
                           ))}
                       </div>
@@ -298,7 +281,7 @@ export function Waves({
                 <button key={i} className="wv-risk" onClick={() => fillChapter(i)}>
                   <span className="wv-index">{String(i + 1).padStart(2, '0')}</span>
                   <span>{name}</span>
-                  <small>{book.chapters[i].supplement?.evidence ? '待核实' : '补资料'}</small>
+                  <small>{rows[i].evidence?.action === 'review-evidence' ? '待核实' : '补资料'}</small>
                   <ChevronRight />
                 </button>
               ))}

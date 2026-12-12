@@ -7,6 +7,8 @@ import {
   type NodeViewProps,
 } from '@tiptap/react'
 import { Node, type JSONContent } from '@tiptap/core'
+import { Identity } from './identity'
+import { ManualCard, type AuditProps } from './manual-card'
 import StarterKit from '@tiptap/starter-kit'
 import { Bold, Italic, Undo2, Redo2, LockKeyhole, LockKeyholeOpen } from 'lucide-react'
 import { calc, fmt, info, metrics, clauses, type Input, type Metric } from './domain.ts'
@@ -66,6 +68,7 @@ const SourceNode = Node.create({
   addNodeView: () => ReactNodeViewRenderer(Cite, { as: 'span' }),
 })
 const extensions = [
+  Identity,
   StarterKit.configure({
     heading: { levels: [2] },
     bulletList: false,
@@ -82,13 +85,14 @@ const extensions = [
   SourceNode,
 ]
 export function Manuscript(
-  props: Tools & {
-    body: JSONContent
-    locked: boolean
-    needsMerge: boolean
-    onLock: () => void
-    onEdit: (body: JSONContent) => void
-  },
+  props: Tools &
+    AuditProps & {
+      body: JSONContent
+      locked: boolean
+      needsMerge: boolean
+      onLock: () => void
+      onEdit: (body: JSONContent) => void
+    },
 ) {
   const ed = useEditor({
     extensions,
@@ -152,6 +156,7 @@ export function Manuscript(
         </button>
       </div>
       <EditorContent editor={ed} />
+      <ManualCard editor={ed} book={props.book} chapterIndex={props.chapterIndex} keep={props.keep} />
     </Context.Provider>
   )
 }

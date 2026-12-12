@@ -1,4 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
+import { reviewIssues } from './review.ts'
+import type { ManualDecision } from './manual.ts'
+import type { SupplementRecord } from './supplement.ts'
 export const project = '青禾实验中学新建工程'
 export const storageKey = 'feasi-synthetic-2.0.1'
 export const chapterNames = [
@@ -159,8 +162,14 @@ function paragraph(s: string): JSONContent {
       ),
   }
 }
-export type Supplement = { text: string; evidence: string; ledger: number }
-export type Chapter = { body: JSONContent; revision: number; lockedAt?: number; supplement?: Supplement }
+export type Supplement = { record?: SupplementRecord; text: string; evidence: string; ledger: number }
+export type Chapter = {
+  decisions?: ManualDecision[]
+  body: JSONContent
+  revision: number
+  lockedAt?: number
+  supplement?: Supplement
+}
 export type Entry = { version: number; facts: Input; note: string }
 export type Book = { entries: Entry[]; chapters: Chapter[]; revision: number }
 export const seed = (): Book => ({
@@ -241,7 +250,9 @@ export function update(
   if (
     action === 'edit' &&
     next.supplement &&
-    !plain(next.body, latest(b).facts).includes(next.supplement.text)
+    (next.supplement.record
+      ? !next.body.content?.some((n) => n.attrs?.blockId === next.supplement?.record?.blockId)
+      : !plain(next.body, latest(b).facts).includes(next.supplement.text))
   ) {
     delete next.supplement
   }
@@ -252,49 +263,11 @@ export function plain(node: JSONContent, x: Input): string {
     const k = node.attrs!.field as Metric
     return fmt(calc(x)[k], k)
   }
-  if (node.type === 'source') return '〔' + node.attrs!.ref + '〕'
+  if (node.type === 'source') return '〔' + (node.attrs?.ref ?? '?') + '〕'
   return node.text ?? (node.content ?? []).map((n) => plain(n, x)).join(node.type === 'doc' ? '\n' : '')
 }
 export function blockers(b: Book) {
-  const warnings = [
-    b.chapters[2].supplement ? '已补录需求材料，尚需核实区域学位缺口' : '尚需核实区域学位缺口',
-    b.chapters[4].supplement ? '已补录主要教学用房最高所在层，待核层位与依据' : '待补主要教学用房最高所在层',
-    b.chapters[6].supplement
-      ? '已补录测算说明，待核正式估算表与资金来源证明'
-      : '缺少正式估算表与资金来源证明',
-    '演示项目未接入专业审核，仅供审阅',
-  ]
-  b.chapters.forEach((c, i) => {
-    // This preview only flags literal quantities for review. It never rewrites manual claims.
-    // Ignore only the one verbatim, sourced floor paragraph already queued for professional review.
-    // Changed text, pasted duplicates and unrelated quantities still need a separate check.
-    const floor =
-      i === 4 && c.supplement?.evidence.trim() && c.supplement.ledger === latest(b).version
-        ? c.supplement.text
-        : ''
-    let matched = false
-    const raw = (c.body.content ?? [])
-      .filter((n) => n.type === 'paragraph' || n.type === 'heading')
-      .map((n) => (n.content ?? []).map((part) => (part.type === 'text' ? part.text : ' ')).join(''))
-      .filter((line) => {
-        if (!matched && floor && line === floor) {
-          matched = true
-          return false
-        }
-        return true
-      })
-      .join('\n')
-    if (
-      /[0-9０-９一二三四五六七八九十百千万零两〇][0-9０-９,.，．一二三四五六七八九十百千万零两〇]*\s*(?:班|人|个|名|学位|㎡|m²|m2|平方米|万?元|层|亩|%|％)/iu.test(
-        raw,
-      )
-    )
-      warnings.unshift('第 ' + (i + 1) + ' 章有未绑定的手写数值，变更后请人工核对')
-    if (pending(b, i).length) warnings.unshift('第 ' + (i + 1) + ' 章有待合并的锁定数据')
-    if (!c.body.content?.some((n) => n.type === 'paragraph' && plain(n, pinned(b, i).facts).trim()))
-      warnings.unshift('第 ' + (i + 1) + ' 章缺正文')
-  })
-  return warnings
+  return reviewIssues(b).map((issue) => issue.title)
 }
 
 export function fieldOrigin(b: Book, version: number, key: Key) {

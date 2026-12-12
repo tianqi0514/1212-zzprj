@@ -55,6 +55,9 @@ import {
   type Key,
   type Metric,
 } from './domain.ts'
+import { keepManual } from './manual'
+import { reviewStamp } from './review'
+import { ensureIds } from './identity'
 import { Manuscript } from './editor.tsx'
 import { reviewDoc, requestDoc } from './word.ts'
 import './style.css'
@@ -73,16 +76,20 @@ const cn = '一二三四五六七八九十'
 const no = (n: number) => String(n).padStart(2, '0')
 const index = (n: number) => '第' + cn[n] + '章'
 const chapter = (n: number) => index(n) + '　' + chapterNames[n]
+const prepare = (b: Book): Book => ({
+  ...b,
+  chapters: b.chapters.map((c) => ({ ...c, body: ensureIds(c.body) })),
+})
 const demo = () => {
   try {
     const raw = localStorage.getItem(storageKey)
     if (raw) {
       const b = JSON.parse(raw)
       calc(latest(b).facts)
-      if (b.chapters?.length === 10) return b as Book
+      if (b.chapters?.length === 10) return prepare(b as Book)
     }
   } catch {}
-  return seed()
+  return prepare(seed())
 }
 type Modal = 'publish' | 'history' | 'merge' | 'export' | 'reset' | null
 function Workbench() {
@@ -153,6 +160,8 @@ function Workbench() {
     [right, openRight] = useState(false)
   const [foreign, concurrent] = useState(false),
     [generation, resetEditor] = useState(0)
+  const activeBook = useRef(b)
+  activeBook.current = b
   const page = useRef<HTMLDivElement>(null),
     pane = useRef<HTMLDivElement>(null),
     dlg = useRef<HTMLDialogElement>(null)
@@ -308,8 +317,14 @@ function Workbench() {
   async function download(kind: 'review' | 'request' = 'review') {
     save(true)
     try {
-      const file = kind === 'review' ? await reviewDoc(b) : await requestDoc(b, needs),
-        url = URL.createObjectURL(file)
+      const snapshot = reviewStamp(b)
+      const file = kind === 'review' ? await reviewDoc(b) : await requestDoc(b, needs)
+      if (reviewStamp(activeBook.current) !== snapshot || foreign) {
+        show(null)
+        msg('稿件已变更，请重新导出')
+        return
+      }
+      const url = URL.createObjectURL(file)
       const a = document.createElement('a')
       a.href = url
       a.download =
@@ -628,6 +643,16 @@ function Workbench() {
               <div hidden={stage === '骨架'}>
                 <Manuscript
                   key={i + '-' + String(c.lockedAt) + '-' + generation}
+                  book={b}
+                  chapterIndex={i}
+                  keep={(item, why) => {
+                    try {
+                      setB(keepManual(b, i, item, why))
+                      msg('已记录保留依据')
+                    } catch (e) {
+                      msg(String(e))
+                    }
+                  }}
                   body={c.body}
                   facts={snap.facts}
                   inspect={trace}
@@ -671,7 +696,7 @@ function Workbench() {
                       setB(supplement(b, i, rev, value))
                       resetEditor((g) => g + 1)
                       setStage('核心版')
-                      msg('已追加到本章末尾，出处待核')
+                      msg('已更新补录，出处待核')
                     } catch (e) {
                       msg(String(e))
                     }
@@ -924,6 +949,12 @@ function Workbench() {
                         onClick={() => {
                           if (!Number.isInteger(dest)) return drill('delivery')
                           navigate(dest)
+                          if (w.includes('手写数值')) {
+                            setStage('核心版')
+                            requestAnimationFrame(() =>
+                              page.current?.querySelector<HTMLButtonElement>('.manual-hint')?.click(),
+                            )
+                          }
                           if (gap && !b.chapters[dest].supplement) setStage('完整扩写')
                         }}
                       >
@@ -1082,7 +1113,7 @@ function Workbench() {
               onClick={() => {
                 clearContracts()
                 switchArea('write')
-                setB(seed())
+                setB(prepare(seed()))
                 resetEditor((g) => g + 1)
                 show(null)
                 navigate(4)

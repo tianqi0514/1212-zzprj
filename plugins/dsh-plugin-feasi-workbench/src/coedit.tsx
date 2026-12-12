@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { FilePlus2, Check, ChevronRight, FileSearch } from 'lucide-react'
-import { type Book, type Supplement, latest, metricsFor, info, calc, pinned, fmt, update } from './domain.ts'
+import { type Book, type Supplement, latest, metricsFor, info, calc, pinned, fmt } from './domain.ts'
+import { emptyInputs, inputsFrom, prepareSupplement, supplementStatus, type Inputs } from './supplement.ts'
+export { supplement } from './supplement.ts'
 import './coedit.css'
 
 export const needs = [
@@ -26,30 +28,6 @@ export const needs = [
     example: '例如，现有估算只覆盖地上工程，其他费用待核。',
   },
 ]
-export function supplement(b: Book, i: number, base: number, change: Supplement) {
-  const chapter = b.chapters[i]
-  if (
-    !chapter ||
-    chapter.lockedAt ||
-    chapter.supplement ||
-    base !== b.revision ||
-    change.ledger !== latest(b).version ||
-    !change.evidence.trim() ||
-    !change.text.trim()
-  )
-    throw Error('建议已过期或章节已锁定，请重新核对')
-  const body = {
-    ...chapter.body,
-    content: [
-      ...(chapter.body.content ?? []),
-      { type: 'paragraph', content: [{ type: 'text', text: change.text }] },
-    ],
-  }
-  const next = update(b, i, base, 'edit', body)
-  next.chapters[i] = { ...next.chapters[i], supplement: change }
-  return next
-}
-
 export function Outline({ book, i, open }: { book: Book; i: number; open: () => void }) {
   const entry = pinned(book, i)
   const values = calc(entry.facts)
@@ -75,15 +53,56 @@ export function Outline({ book, i, open }: { book: Book; i: number; open: () => 
   )
 }
 
-type Inputs = { detail: string; source: string; total: string; highest: string }
-const empty: Inputs = { detail: '', source: '', total: '', highest: '' }
-function readDraft(i: number) {
+function readDraft(i: number, scope: string, fallback: Inputs) {
   try {
-    const draft: Inputs = JSON.parse(sessionStorage.getItem('feasi.gap.' + i) ?? 'null')
-    if (draft && Object.keys(empty).every((k) => typeof draft[k as keyof Inputs] === 'string')) return draft
+    const draft = JSON.parse(sessionStorage.getItem('feasi.gap.' + i) ?? 'null')
+    if (draft && (draft.scope ?? '') === scope) {
+      const values = { ...emptyInputs }
+      for (const key of Object.keys(values) as (keyof Inputs)[])
+        if (typeof draft[key] === 'string') values[key] = draft[key]
+      return values
+    }
   } catch {}
-  return empty
+  return fallback
 }
+function Evidence({ value }: { value: Supplement }) {
+  const record = value.record
+  return (
+    <div className="co-evidence">
+      <strong>{value.evidence || '资料出处缺失'}</strong>
+      <p>
+        {[record?.sourceVersion || '版次待核', record?.anchor || '定位见资料出处', '底账 v' + value.ledger].join(
+          ' · ',
+        )}
+      </p>
+      {record?.total_floors != null && (
+        <p>
+          {record.object} · {record.stage || '学段待核'} · 共 {record.total_floors} 层，主要教学用房最高第{' '}
+          {record.highest_teaching_floor} 层
+        </p>
+      )}
+      {record?.excerpt ? <blockquote>{record.excerpt}</blockquote> : <p>仅登记了资料出处，未附原件。</p>}
+      {!!record?.history.length && (
+        <details>
+          <summary>修改记录 · {record.history.length}</summary>
+          {record.history
+            .slice()
+            .reverse()
+            .map((past, index) => (
+              <div key={index}>
+                <small>
+                  底账 v{past.ledger} · {past.evidence} {past.record?.sourceVersion} {past.record?.anchor}
+                </small>
+                <p>{past.priorText}</p>
+                {past.record?.excerpt && <blockquote>{past.record.excerpt}</blockquote>}
+              </div>
+            ))}
+        </details>
+      )}
+    </div>
+  )
+}
+
 type Suggestion = { base: number; value: Supplement }
 export function Gap({
   book,
@@ -104,65 +123,113 @@ export function Gap({
   unlock: () => void
   needsMerge: boolean
 }) {
-  const [data, setInputs] = useState(() => readDraft(i))
+  const c = book.chapters[i]
+  const has = c.supplement
+  const record = has?.record
+  const scope = record ? record.blockId + '@' + record.history.length : has ? 'old:' + has.ledger : ''
+  const [data, setInputs] = useState(() => readDraft(i, scope, inputsFrom(has)))
   const { detail, source, total, highest } = data
+  const [viewing, view] = useState(false)
+  const [editing, edit] = useState(false)
+  const [error, report] = useState('')
+  const active = has ? editing : expanded
   const section = useRef<HTMLElement>(null)
+  const draftChanged = JSON.stringify(data) !== JSON.stringify(inputsFrom(has))
   useEffect(() => {
     try {
-      if (book.chapters[i].supplement) sessionStorage.removeItem('feasi.gap.' + i)
-      else if (detail || source || total || highest)
-        sessionStorage.setItem('feasi.gap.' + i, JSON.stringify({ detail, source, total, highest }))
+      if (draftChanged) sessionStorage.setItem('feasi.gap.' + i, JSON.stringify({ ...data, scope }))
       else sessionStorage.removeItem('feasi.gap.' + i)
     } catch {}
-  }, [detail, source, total, highest, !!book.chapters[i].supplement, i])
+  }, [data, draftChanged, i, scope])
   const [candidate, propose] = useState<Suggestion | null>(null)
   const need = needs.find((row) => row.i === i)
-  const c = book.chapters[i]
   useEffect(() => {
-    if (!expanded || !section.current) return
+    if (!active || !section.current) return
     const el = section.current
     const id = requestAnimationFrame(() => {
-      el.querySelector<HTMLElement>('input,textarea,.co-proposal .primary')?.focus({ preventScroll: true })
+      el.querySelector<HTMLElement>(
+        '.co-form input:not([type=file]),.co-form textarea,.co-proposal .primary',
+      )?.focus({ preventScroll: true })
       el.scrollIntoView({ block: 'nearest' })
     })
     return () => cancelAnimationFrame(id)
-  }, [expanded, !!candidate, !!c.lockedAt])
+  }, [active, !!candidate, !!c.lockedAt])
   if (!need) return null
-  const has = c.supplement
+  const status = supplementStatus(book, i)
+  const oldParagraph = c.body.content?.[status.index]?.content?.map((n) => n.text ?? '〔引用〕').join('')
+  const canReuse = !!record && status.bound && has?.ledger !== latest(book).version
+  const reuse = candidate?.value.record?.action === 'reuse'
   const floor = i === 4
   const valid = floor
-    ? Number.isInteger(+total) &&
+    ? /^\d+$/.test(total) &&
+      /^\d+$/.test(highest) &&
+      Number.isInteger(+total) &&
       Number.isInteger(+highest) &&
       +highest >= 1 &&
       +highest <= +total &&
       +total <= 100
     : !!detail.trim()
   const stale = candidate && book.revision !== candidate.base
-  function preview() {
-    const text = floor
-      ? '本次补充材料记载，教学楼地上共 ' +
-        total +
-        ' 层，主要教学用房最高布置在第 ' +
-        highest +
-        ' 层。学段及适用条款另行核验。'
-      : detail.trim()
-    propose({
-      base: book.revision,
-      value: {
-        text: text + '〔补充依据　' + source.trim() + '，待核〕',
-        evidence: source.trim(),
-        ledger: latest(book).version,
-      },
+  function preview(reuseSaved = false) {
+    try {
+      const value = prepareSupplement(book, i, data, reuseSaved ? 'reuse' : has ? 'edit' : 'create')
+      propose({ base: book.revision, value })
+      report('')
+      edit(true)
+    } catch (e) {
+      report((e as Error).message)
+    }
+  }
+  function change(k: keyof Inputs, value: string) {
+    report('')
+    setInputs((prev) => {
+      const result = { ...prev, [k]: value }
+      if (record && ['source', 'sourceVersion', 'anchor'].includes(k) && result.excerpt === record.excerpt)
+        result.excerpt = ''
+      if (k === 'source' && record && result.anchor === record.anchor) result.anchor = ''
+      return result
     })
+  }
+  function close() {
+    propose(null)
+    edit(false)
+    report('')
+    if (!has) open(false)
   }
   return (
     <section className="co-gap" ref={section}>
       {has ? (
-        <div className="co-line" title={has.evidence}>
-          <Check />
-          <b>已补录 · 待复核</b>
-          <span>{has.ledger !== latest(book).version ? '底账已更新，请复核补录内容' : need.name}</span>
-        </div>
+        <>
+          <div className="co-line">
+            <Check />
+            <span>{need.name}</span>
+            <b>{status.bound ? '已补录 · 待复核' : '需重新核对'}</b>
+          </div>
+          <p>{status.reason || '底账 v' + has.ledger + ' · ' + has.evidence}</p>
+          <div className="co-links">
+            <button aria-expanded={viewing} onClick={() => view(!viewing)}>
+              {viewing ? '收起原件' : '查看原件'}
+            </button>
+            {!active &&
+              (c.lockedAt ? (
+                <button onClick={unlock}>{needsMerge ? '核对差异' : '解锁本章'}</button>
+              ) : (
+                <>
+                  {canReuse && <button onClick={() => preview(true)}>沿用资料</button>}
+                  <button
+                    onClick={() => {
+                      view(false)
+                      edit(true)
+                    }}
+                  >
+                    修改资料
+                  </button>
+                </>
+              ))}
+            {active && <button onClick={close}>取消</button>}
+          </div>
+          {viewing && <Evidence value={has} />}
+        </>
       ) : (
         <button className="co-line" aria-expanded={expanded} onClick={() => open(!expanded)}>
           <FilePlus2 />
@@ -171,8 +238,8 @@ export function Gap({
           <ChevronRight />
         </button>
       )}
-      {expanded &&
-        !has &&
+      {error && <p role="alert">{error}</p>}
+      {active &&
         (c.lockedAt ? (
           <div className="co-actions">
             本章已锁定
@@ -182,17 +249,19 @@ export function Gap({
           </div>
         ) : candidate ? (
           <div className="co-proposal">
-            <b>追加到本章末尾</b>
-            <ins>＋ {candidate.value.text}</ins>
+            <b>{reuse ? '沿用至底账 v' + latest(book).version : has ? '替换原补录段' : '追加到本章末尾'}</b>
+            {has && !reuse && <del>{oldParagraph}</del>}
+            <ins>{candidate.value.text}</ins>
+            {reuse && <p>保留原文与出处，专业结论仍待复核。</p>}
             {stale && <p role="alert">原稿已更新。</p>}
             <div className="co-actions">
-              <button onClick={() => propose(null)}>返回修改</button>
+              <button onClick={() => propose(null)}>{reuse ? '修改资料' : '返回修改'}</button>
               <button
                 className="primary"
-                onClick={stale ? preview : () => accept(candidate.base, candidate.value)}
+                onClick={stale ? () => preview(reuse) : () => accept(candidate.base, candidate.value)}
               >
                 <Check />
-                {stale ? '重新预览' : '接受补写'}
+                {stale ? '重新预览' : reuse ? '确认沿用' : has ? '确认修改' : '接受补写'}
               </button>
             </div>
           </div>
@@ -241,9 +310,63 @@ export function Gap({
                 placeholder="材料名称、页码或段落"
                 maxLength={120}
                 value={source}
-                onChange={(e) => setInputs({ ...data, source: e.target.value })}
+                onChange={(e) => change('source', e.target.value)}
               />
             </label>
+            <details className="co-metadata" open={!!has || undefined}>
+              <summary>{floor ? '单体、学段与原件信息' : '原件信息'}</summary>
+              {floor && (
+                <div className="co-fields">
+                  <label>
+                    建筑单体
+                    <input
+                      maxLength={80}
+                      value={data.object}
+                      placeholder="教学楼"
+                      onChange={(e) => change('object', e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    适用学段
+                    <input
+                      maxLength={40}
+                      value={data.stage}
+                      placeholder="待核"
+                      onChange={(e) => change('stage', e.target.value)}
+                    />
+                  </label>
+                </div>
+              )}
+              <div className="co-fields">
+                <label>
+                  原件版本
+                  <input
+                    maxLength={60}
+                    value={data.sourceVersion}
+                    placeholder="版次或日期"
+                    onChange={(e) => change('sourceVersion', e.target.value)}
+                  />
+                </label>
+                <label>
+                  原件定位
+                  <input
+                    maxLength={120}
+                    value={data.anchor}
+                    placeholder="页码、表格或行号"
+                    onChange={(e) => change('anchor', e.target.value)}
+                  />
+                </label>
+              </div>
+              <label>
+                原件摘录
+                <textarea
+                  maxLength={3000}
+                  value={data.excerpt}
+                  placeholder="粘贴对应原文，供后续核对"
+                  onChange={(e) => change('excerpt', e.target.value)}
+                />
+              </label>
+            </details>
             {floor &&
               !valid &&
               ((total && (!Number.isInteger(+total) || +total < 1 || +total > 100)) ||
@@ -257,8 +380,8 @@ export function Gap({
                 <FileSearch />
                 查看技术标准
               </button>
-              <button className="primary" disabled={!valid || !source.trim()} onClick={preview}>
-                预览补写
+              <button className="primary" disabled={!valid || !source.trim()} onClick={() => preview()}>
+                {has ? '预览修改' : '预览补写'}
               </button>
             </div>
           </div>
