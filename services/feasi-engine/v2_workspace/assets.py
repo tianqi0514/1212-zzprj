@@ -318,7 +318,7 @@ def ingest(store: Store, user, pid, body: dict, filename: str, data: bytes) -> d
     if not replay and not duplicate:
         try:
             parsed = parse_source(
-                filename, data, pack_id=project["pack_id"] if kind == "client" else ""
+                filename, data, pack_id=project["pack_id"], extract=kind == "client"
             )
         except ValueError as e:
             raise Problem(422, str(e)) from None

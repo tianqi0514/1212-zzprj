@@ -60,7 +60,8 @@ def validate_source(filename: str, data: bytes) -> str:
     return ext
 
 
-def parse_source(filename: str, data: bytes, *, pack_id: str = "edu-school") -> dict:
+def parse_source(filename: str, data: bytes, *, pack_id: str = "edu-school",
+                 extract: bool = True) -> dict:
     """Validate bytes by format. An unreadable page is manual, a bad file raises ValueError."""
     ext = validate_source(filename, data)
     warnings: list[str] = []
@@ -110,7 +111,9 @@ def parse_source(filename: str, data: bytes, *, pack_id: str = "edu-school") -> 
                 text_sha256=hashlib.sha256(b"").hexdigest(),
             )
         )
-    found = candidates(anchors, warnings, pack_id)
+    # Keep table structure identical for client files, standards and quota replay.
+    # Only a client intake may propose project facts.
+    found = candidates(anchors, warnings, pack_id, extract=extract)
     return {
         "anchors": anchors,
         "candidates": found,

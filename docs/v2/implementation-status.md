@@ -89,3 +89,8 @@
 
 - 上批应用已推送到 `2c70e4b`。提取字段、单位、倍率和别名放在 `industry/intake/`。启动时加载，学校与产业园分别校验，原冻结包内容未改。新增临时仓储包，仅验证识别、换算、冲突和隔离。49 项资料与行业组合回归通过。
 - 引用位置明细新增了第二个展开控件，旧性能脚本因定位不唯一而停止。已改用影响范围定位并断言 15 处实际引用，快速冷热各一轮通过。将从本次提交独立导出，重跑全量回归和 80 轮测试。
+
+## T04　修复干净安装中定额原件复核失败
+
+- 在 `fa29cef` 干净源码上执行统一回归，基础 38 项通过，工作台 170 项中 6 项定额复验失败。当时已停止后续验收。原因是标准归档跳过了表头识别，核定重读却识别了表头。同一文件产生了不同定位记录。
+- 已将表头识别与候选产出分开。标准和范本始终保留表头，禁止抽取为项目事实。保留核定时对原件的完整校验，新增相同 XLSX 双路径锚点相等、标准零候选的反例。在服务目录运行 `python3.11 -B -m unittest v2_workspace.test_quota v2_workspace.test_intake v2_workspace.test_intake_fields v2_workspace.test_manual_evidence v2_workspace.test_library v2_workspace.test_curation v2_workspace.test_assets`，48 项通过。下一步重新安装再整体验证。

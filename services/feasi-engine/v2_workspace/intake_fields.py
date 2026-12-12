@@ -214,7 +214,7 @@ def _text_candidates(text, profile, hint=None):
         yield result
 
 
-def _table_candidates(anchor, headers, profile):
+def _table_candidates(anchor, headers, profile, *, extract=True):
     """Keep cell coordinates and evidence of any header supplying the unit or label."""
     cells = [c for c in anchor["cells"] if not c.get("manual") and c["value"].strip()]
     labels, units = {}, {}
@@ -248,6 +248,8 @@ def _table_candidates(anchor, headers, profile):
         return
     if headers:
         anchor["header_anchor"] = next(iter(headers.values()))[1]
+    if not extract:
+        return
     for cell in cells:
         col = cell["column"]
         if col in labels or col in units:
@@ -273,10 +275,11 @@ def _table_candidates(anchor, headers, profile):
             yield item
 
 
-def candidates(anchors, warnings, pack_id="edu-school"):
+def candidates(anchors, warnings, pack_id="edu-school", *, extract=True):
     profile = _PROFILES.get(pack_id)
     if not profile:
-        warnings.append("行业包未配置候选提取，请手工核对原文")
+        if extract:
+            warnings.append("行业包未配置候选提取，请手工核对原文")
         return []
     result, values, tables = [], {}, {}
     for anchor in anchors:
@@ -284,10 +287,10 @@ def candidates(anchors, warnings, pack_id="edu-school"):
             continue
         rows = (
             _table_candidates(
-                anchor, tables.setdefault(anchor["table_id"], {}), profile
+                anchor, tables.setdefault(anchor["table_id"], {}), profile, extract=extract
             )
             if "cells" in anchor
-            else _lines(anchor["text"], profile)
+            else (_lines(anchor["text"], profile) if extract else ())
         )
         date = _DATE.search(anchor["text"])
         for candidate in rows:

@@ -75,6 +75,19 @@ class QuotaTests(unittest.TestCase):
         )
         return sid
 
+    def test_standard_preserves_table_headers_without_introducing_client_values(self):
+        with self.store.tx() as db:
+            stored = assets.anchors(db, self.pid, self.sid)
+            self.assertFalse(any(c["source_id"] == self.sid for c in assets.candidates(db, self.pid)))
+        self.assertEqual(stored[1]["header_anchor"], stored[0]["id"])
+        client = assets.parse_source("合成定额.xlsx", sample(), pack_id=self.pack["id"])
+        reference = assets.parse_source("合成定额.xlsx", sample(), pack_id=self.pack["id"], extract=False)
+        self.assertEqual(client["anchors"], reference["anchors"])
+        self.assertEqual(stored, reference["anchors"])
+        self.assertTrue(client["candidates"])
+        self.assertEqual(reference["warnings"], [])
+        self.assertEqual(reference["candidates"], [])
+
     def grant(self, sid=None, **kwargs):
         body = self.command(
             action="approve",

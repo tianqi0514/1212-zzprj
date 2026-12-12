@@ -484,7 +484,7 @@ def query(store, actor, pid, body):
                     409,
                 )
             name, blob = assets.download(store, actor, pid, sid)
-            parsed = assets.parse_source(name, blob, pack_id=p["pack_id"])["anchors"]
+            parsed = assets.parse_source(name, blob, pack_id=p["pack_id"], extract=False)["anchors"]
         return store.command(
             actor, pid, "quota", body, lambda ctx: _decide(ctx, body, parsed), REVIEW
         )
