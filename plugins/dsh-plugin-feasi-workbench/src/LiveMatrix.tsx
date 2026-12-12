@@ -28,7 +28,13 @@ export type Preview = {
   before: Calculation
   after: Calculation
   changed: string[]
-  effects: { fields: string[]; sections: string[]; direct: string[]; review: string[] }
+  effects: {
+    fields: string[]
+    sections: string[]
+    direct: string[]
+    review: string[]
+    bindings: { section: string; field: string; block: string; position: number; protected: boolean; cell?: string }[]
+  }
   expires: number
   preview: string
 }
@@ -111,6 +117,17 @@ export function Changes({ data, result }: { data: Workspace; result: Preview }) 
           {!!effects.direct.length && <p>直接引用 · {sections(effects.direct)}</p>}
           {!!effects.review.length && <p>关联论证需复核 · {sections(effects.review)}</p>}
           {!!human?.length && <p>保留人工段落 · {human.map((s) => s.title).join('、')}</p>}
+          {!!effects.bindings.length && (
+            <details>
+              <summary>{effects.bindings.length} 处实际引用</summary>
+              {effects.bindings.map((b, i) => (
+                <p key={i}>
+                  {items[b.field].label} · {sections([b.section])} 第 {b.position} 块
+                  {b.cell && '（表格）'} · {b.protected ? '保留原文，需核对' : '按新值更新'}
+                </p>
+              ))}
+            </details>
+          )}
         </details>
       )}
       {Object.keys(after.section_gaps).length > 0 && (
@@ -674,6 +691,12 @@ function MatrixBody({ data, focus, focusField, onSource, onWrite, refresh }: Pro
               </p>
               <details>
                 <summary>查看确认明细</summary>
+                {data.confirmed_digests && (
+                  <div style={{ overflowWrap: 'anywhere' }}>
+                    <p>项目数据摘要　{data.confirmed_digests.facts}</p>
+                    <p>章节分工摘要　{data.confirmed_digests.outline}</p>
+                  </div>
+                )}
                 {keys.map((k) => (
                   <p key={k}>
                     {all[k].label} · {amount(facts[k].value, all[k].unit)} · {states[facts[k].state]}

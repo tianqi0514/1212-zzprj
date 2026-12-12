@@ -6,7 +6,7 @@ import json
 import time
 import secrets
 
-from . import assets, documents, quota
+from . import assets, documents, quota, curation
 from .packs import calculate, impact, load_pack
 from .storage import (
     WRITE,
@@ -88,11 +88,22 @@ def manifest(db, project, pack):
                 for k in ("id", "region", "stage", "build_type", "baseline", "template")
             },
             **quota.binding(db, project["id"]),
+            **curation.binding(db, project["id"]),
             "industry": pack,
             "sources": evidence,
             "compiler": "workbench/1",
         }
     )
+
+
+def _contracts(ledger):
+    """Each snapshot can be rehashed independently against a retained immutable ledger."""
+    identity = {"project_id": ledger["project_id"], "version": ledger["version"]}
+    facts = {**identity, "facts": ledger["facts"], "calculation": ledger["calculation"]}
+    outline = {**identity, "sections": ledger["pack"]["sections"],
+               "manifest": ledger["manifest_sha256"]}
+    return {key: {"snapshot": snap, "sha256": digest(snap)}
+            for key, snap in (("facts", facts), ("outline", outline))}
 
 
 def contract(db, pid):
@@ -102,11 +113,25 @@ def contract(db, pid):
     ).fetchone()
     if not row:
         return None
+    body = json.loads(row["body"])
+    ledger = read_ledger(db, pid, row["ledger_version"])
+    require(
+        ledger and digest(body) == row["sha256"]
+        and body.get("ledger") == ledger["sha256"]
+        and body.get("input") == ledger["input_sha256"]
+        and body.get("sections") == ledger["pack"]["sections"]
+        and (("contracts" not in body and "revision" not in body)
+             or (body.get("revision") == row["work_revision"]
+                 and body.get("state") == row["state"]
+                 and body.get("contracts") == _contracts(ledger))),
+        "项目数据或章节确认记录不完整，请核对原始备份", 409,
+    )
     return {
+        "revision": row["work_revision"],
         "ledger_version": row["ledger_version"],
         "state": row["state"],
         "sha256": row["sha256"],
-        "body": json.loads(row["body"]),
+        "body": body,
     }
 
 
@@ -143,6 +168,7 @@ def freeze(ctx, pack, facts, note):
         "work_revision": ctx.revision,
     }
     quota.seal(ctx, ledger)
+    curation.seal(ctx, ledger)
     sha = digest(ledger)
     db.execute(
         "INSERT INTO v2_ledgers VALUES(?,?,?,?,?,?)",
@@ -261,7 +287,8 @@ class LedgerService:
             if v != before["values"].get(k)
             or before["states"].get(k) != after["states"].get(k)
         ]
-        effects = impact(pack, sorted({*changed, *selected}))
+        affected = sorted({*changed, *selected})
+        effects = documents.change_index(pack, affected, documents.read_draft(db, pid))
         value = {
             "revision": project["revision"],
             "base_ledger": prior["version"] if prior else 0,
@@ -345,6 +372,7 @@ class LedgerService:
                 409,
             )
             revoke = body.get("revoke", False)
+            require(type(revoke) is bool, "确认操作无效")
             if not revoke:
                 require(
                     digest(current_facts(ctx.db, pid, pack)) == ledger["input_sha256"]
@@ -354,6 +382,9 @@ class LedgerService:
                     409,
                 )
             binding = {
+                "revision": ctx.revision,
+                "state": "revoked" if revoke else "confirmed",
+                "contracts": _contracts(ledger),
                 "ledger": ledger["sha256"],
                 "input": ledger["input_sha256"],
                 "sections": pack["sections"],

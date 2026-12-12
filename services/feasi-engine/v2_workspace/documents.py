@@ -243,6 +243,32 @@ def _section(spec, ledger, blocks, review=False):
                    "CORE" if meaningful else "SKELETON", status, tuple(blocks))
 
 
+def change_index(pack, keys, draft):
+    """Join the industry graph with exact current bindings, including off-outline cells."""
+    effects = impact(pack, keys)
+    fields = set(effects["fields"])
+    targets, direct = [], set()
+    if fields and draft:
+        for section in draft.sections:
+            for number, block in enumerate(section.blocks, 1):
+                node = json.loads(block.source)
+                for para, location in paragraphs(node):
+                    for offset, inline in enumerate(para.get("content", ())):
+                        if inline["type"] not in ("metric", "blank"):
+                            continue
+                        field = inline["attrs"].get("field")
+                        if field not in fields:
+                            continue
+                        direct.add(section.section_id)
+                        targets.append(dict(section=section.section_id, block=block.block_id,
+                                            position=number, offset=offset, field=field,
+                                            protected=node["attrs"]["owner"] != "system",
+                                            **location))
+        if direct.difference(effects["direct"]):
+            effects = impact(pack, keys, bound_sections=direct)
+    return {**effects, "bindings": targets}
+
+
 def rebase(ctx: Command, pack: dict, ledger: dict) -> Draft:
     """Refresh only system-owned bindings; never replace an author's prose or old displayed values."""
     from .ledgers import read_ledger
@@ -258,7 +284,7 @@ def rebase(ctx: Command, pack: dict, ledger: dict) -> Draft:
         keys = {k for k in pack["fields"] if before["facts"].get(k) != ledger["facts"].get(k)}
         keys.update(k for k, v in ledger["calculation"]["formulas"].items()
                     if before["calculation"]["formulas"].get(k) != v)
-        affected_index = impact(pack, keys)
+        affected_index = change_index(pack, keys, previous)
         changed, affected = set(affected_index["fields"]), set(affected_index["sections"])
     sections = []
     for spec in pack["sections"]:
@@ -555,11 +581,22 @@ def edit_section(ctx: Command, pack: dict, ledger: dict, sid: str, body: dict) -
             # The posted owner is never trusted. Editing a generated block protects it.
             clean["attrs"]["owner"] = "human"
             blocks.append(_block(clean, pack, ledger, old))
+    allowed = None
+    unchanged = {b.block_id for b in blocks if prior.get(b.block_id) == b}
+    added = {(item["attrs"]["sourceId"], item["attrs"]["anchorId"])
+             for b in blocks if b.block_id not in unchanged
+             for item in inline_nodes(json.loads(b.source)) if item["type"] == "source"}
     for source_id, anchor_id in anchors:
         found = ctx.db.execute(
-            "SELECT 1 FROM v2_anchors WHERE project_id=? AND source_id=? AND anchor_id=?",
+            """SELECT s.origin_kind FROM v2_anchors a JOIN v2_sources s USING(project_id,source_id)
+               WHERE a.project_id=? AND a.source_id=? AND a.anchor_id=?""",
             (ctx.pid, source_id, anchor_id)).fetchone()
         require(found, "本项目中没有对应的资料位置", 422)
+        if found[0] == "standard" and (source_id, anchor_id) in added:
+            if allowed is None:
+                from .library import citable_standards
+                allowed = citable_standards(ctx.db, ctx.pid)
+            require(source_id in allowed, "标准已换版、撤权或不适用，请重新选择原文", 409)
     if tuple(blocks) == section.blocks:
         return previous
     _check_table_ids(ctx, section.blocks, blocks)

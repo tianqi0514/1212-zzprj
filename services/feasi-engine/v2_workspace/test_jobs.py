@@ -135,6 +135,30 @@ class JobTests(unittest.TestCase):
         with self.assertRaises(Problem):
             self.accept("sec.03")
 
+    def test_reconfirm_invalidates_previous_work_and_binds_both_snapshots(self):
+        from .ledgers import contract
+        from .storage import digest
+        self.submit()
+        self.drain()
+        with self.store.tx() as db:
+            before = contract(db, self.pid)
+            ledger = read_ledger(db, self.pid)
+        stamps = before["body"]["contracts"]
+        self.assertEqual(stamps["facts"]["snapshot"]["facts"], ledger["facts"])
+        self.assertEqual(stamps["outline"]["snapshot"]["sections"], self.pack["sections"])
+        for stamp in stamps.values():
+            self.assertEqual(stamp["sha256"], digest(stamp["snapshot"]))
+        for revoked in [True, False]:
+            res = self.ls.confirm("writer", self.pid,
+                                  self.body(ledger_sha256=ledger["sha256"], revoke=revoked))
+            self.revision = res["revision"]
+        with self.store.tx() as db:
+            after = contract(db, self.pid)
+        self.assertNotEqual(before["sha256"], after["sha256"])
+        self.assertEqual(stamps, after["body"]["contracts"])
+        with self.assertRaises(Problem):
+            self.accept("sec.03")
+
     def test_two_repairs_then_escalate_and_block_descendants(self):
         self.fake.action = lambda: "{}"
         self.submit(section_id=None)

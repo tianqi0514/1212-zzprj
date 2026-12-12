@@ -1,0 +1,110 @@
+.lc-root {
+  flex-shrink: 0;
+  min-width: 0;
+  border-bottom: 1px solid var(--edge);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.lc-root summary {
+  cursor: pointer;
+  font-weight: 500;
+  padding: 8px 20px;
+}
+.lc-root summary small {
+  margin-left: 6px;
+}
+.lc-root small,
+.lc-root p {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.lc-root svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+.lc-scroll {
+  padding: 0 20px 16px;
+  max-height: min(52dvh, 530px);
+  overflow: auto;
+}
+.lc-scroll fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.lc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-block: 6px;
+}
+.lc-row > *,
+.lc-scroll label {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12px;
+}
+.lc-scroll :is(input, select, textarea):not([type='checkbox']) {
+  border: 1px solid #dce1e6;
+  background: white;
+  border-radius: 6px;
+  padding: 6px 8px;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+.lc-scroll :is(select, input)[name] {
+  display: block;
+}
+.lc-scroll input[type='checkbox'] {
+  display: inline;
+  vertical-align: middle;
+}
+.lc-scroll textarea {
+  display: block;
+  width: min(100%, 640px);
+  margin-block: 9px;
+  min-height: 53px;
+  resize: vertical;
+}
+.lc-scroll .lc-item {
+  border-bottom: 1px solid var(--edge);
+}
+.lc-root .lc-link {
+  color: var(--blue);
+  text-align: left;
+  padding: 2px 0;
+}
+.lc-scroll .lc-hit {
+  width: 100%;
+  display: grid;
+  text-align: left;
+  gap: 3px;
+  justify-content: stretch;
+}
+.lc-hit span,
+.lc-hit small {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.lc-scroll blockquote {
+  white-space: pre-wrap;
+  max-height: 140px;
+  overflow: auto;
+  margin: 7px 0;
+  padding: 8px 10px;
+  background: #f6f8fc;
+}
+.lc-root .primary {
+  display: block;
+  margin-top: 10px;
+}
+.lc-root [role='alert'] {
+  color: #995311;
+}

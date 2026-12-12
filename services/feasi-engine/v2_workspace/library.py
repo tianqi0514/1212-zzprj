@@ -88,6 +88,13 @@ def _documents(db, project, kind):
     return documents
 
 
+def citable_standards(db, pid):
+    # Only the newest authorized edition can issue *new* citations. Archive
+    # access is intentionally separate for reviewing superseded editions.
+    return {d["source_id"] for d in _documents(db, {"id": pid, "role": "owner"}, "standard")
+            if d["enabled"] and d["applicability"] != "不适用"}
+
+
 def _tag(ctx, body):
     sid = identifier(body.get("source_id"))
     row = ctx.db.execute(

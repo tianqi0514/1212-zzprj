@@ -6,7 +6,7 @@ import json
 
 from v2_publish.gate import Head, preflight
 from . import documents, validation
-from .ledgers import current_facts, read_ledger, manifest
+from .ledgers import contract, current_facts, read_ledger, manifest
 from .packs import load_pack, calculate
 from .storage import (
     WRITE,
@@ -48,26 +48,12 @@ def feedback(db, pid):
 
 
 def _confirmation(db, pid, ledger):
-    record = db.execute(
-        "SELECT * FROM v2_contracts WHERE project_id=? ORDER BY work_revision DESC LIMIT 1",
-        (pid,),
-    ).fetchone()
-    if (
-        not record
-        or record["state"] != "confirmed"
-        or record["ledger_version"] != ledger["version"]
-    ):
+    record = contract(db, pid)
+    if (not record or record["state"] != "confirmed"
+            or record["ledger_version"] != ledger["version"]):
         return None
-    body = json.loads(record["body"])
-    require(
-        record["sha256"] == digest(body)
-        and body["ledger"] == ledger["sha256"]
-        and body["input"] == ledger["input_sha256"]
-        and body["sections"] == ledger["pack"]["sections"],
-        "版本确认记录不完整",
-        409,
-    )
-    return record["work_revision"]
+    require(record["body"]["ledger"] == ledger["sha256"], "版本确认记录不完整", 409)
+    return record["revision"]
 
 
 def _epoch(db, pid):

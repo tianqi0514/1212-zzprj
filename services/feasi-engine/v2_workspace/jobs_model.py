@@ -193,6 +193,12 @@ class Gateway:
 def default_bundle(db, pid, ledger, section):
     """Read approved context for this project and ledger, never free-form search hits."""
     from .library import _documents
+    from .curation import verify
+
+    try:
+        verify(db, pid, ledger, section)
+    except (Problem, OSError):
+        raise Manual("章节依据已换版、撤销或待重核，请核实原件并发布底账。") from None
 
     required = set(ledger["pack"]["standards"]["mandatory"])
     rows = db.execute(
@@ -250,7 +256,7 @@ def default_bundle(db, pid, ledger, section):
             snippet = text
             required.add(row["approval_id"])
             if item.get("subject"):
-                if subject and subject != item["subject"]:
+                if subject and (subject != item["subject"] or expected != item.get("expected", "")):
                     raise Manual("存在多个复核对象，请按对象拆分任务。")
                 subject = item["subject"]
                 expected = item.get("expected", "")

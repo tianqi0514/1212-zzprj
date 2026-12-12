@@ -64,6 +64,25 @@ class DraftTests(unittest.TestCase):
         self.command("edit", apply, **body)
         return self.read()
 
+    def test_extra_metric_in_out_of_scope_cell_is_in_preview_and_protected(self):
+        from .documents import change_index
+        first = self.freeze()
+        sid = "sec.07"
+        doc = content(first, sid)
+        row, cell = uid(), uid()
+        para = {"type": "paragraph", "content": [{"type":"metric", "attrs":{"field":"classes"}}]}
+        data_cell = {"type":"tableCell","attrs":{"cellId":cell},"content":[para]}
+        data_row = {"type":"tableRow","attrs":{"rowId":row},"content":[data_cell]}
+        doc["content"].append({"type":"table","content":[data_row]})
+        saved = self.edit(first, doc, sid)
+        effects = change_index(self.pack, ["classes"], saved)
+        self.assertIn(sid, effects["direct"])
+        ref, = [x for x in effects["bindings"] if x.get("cell") == cell]
+        self.assertTrue(ref["protected"])
+        self.assertEqual(ref["row"], row)
+        self.facts["classes"]["value"] = 48
+        self.assertTrue(block(self.freeze(), ref["block"]).stale)
+
     def test_restart_replay_and_binding_changes(self):
         self.assertIsNone(self.read())
         first = self.freeze()

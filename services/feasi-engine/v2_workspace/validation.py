@@ -85,6 +85,11 @@ def _project(db, pid):
 
 
 def _resolve_sources(db, pid):
+    from .library import citable_standards
+    @lru_cache(maxsize=1)
+    def allowed():
+        return citable_standards(db, pid)
+
     @lru_cache(maxsize=1024)
     def source(sid, aid):
         row = db.execute(
@@ -99,6 +104,8 @@ def _resolve_sources(db, pid):
         content = json.loads(row["content"]) if row["content"] else {}
         text = content.get("text","")
         valid = bool(text and content.get("text_sha256") == digest(text.encode("utf-8")))
+        if row["origin_kind"] == "standard" and not row["superseded"]:
+            valid = valid and sid in allowed()
         return dict(source_id=sid, anchor_id=aid, kind=row["origin_kind"], version=row["version"],
                     source_sha256=row["source_sha256"], superseded=bool(row["superseded"]),
                     text=text, valid=valid, edition=content.get("edition",row["version"]),

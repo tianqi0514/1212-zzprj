@@ -229,6 +229,7 @@ export type Workspace = {
   ledger: Ledger | null
   current: boolean
   confirmed: boolean
+  confirmed_digests?: { facts: string; outline: string } | null
   sources: Asset[]
   candidates: Candidate[]
   draft: Draft | null

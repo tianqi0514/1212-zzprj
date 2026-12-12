@@ -259,13 +259,14 @@ def _reach(graph, roots):
     return [k for k in graph if k in result]
 
 
-def impact(pack: dict, changed_fields) -> dict:
+def impact(pack: dict, changed_fields, *, bound_sections=()) -> dict:
     links = reverse_index(pack)
     changed = {changed_fields} if isinstance(changed_fields, str) else set(changed_fields)
     if changed - links["metrics"].keys():
         raise ValueError("无法反查未知字段")
     fields = _reach(links["metrics"], changed)
     direct = {name for field in fields for name in links["direct"][field]}
+    direct.update(bound_sections)
     sections = _reach(links["dependants"], direct)
     return {"fields": fields, "sections": sections,
             "direct": [name for name in sections if name in direct],

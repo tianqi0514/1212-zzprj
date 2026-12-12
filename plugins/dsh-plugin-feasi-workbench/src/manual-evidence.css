@@ -1,0 +1,146 @@
+.ls-label .lme-trigger {
+  margin-left: auto;
+  color: var(--blue);
+  font-size: 12px;
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+.ls-label .lme-trigger:hover {
+  background: var(--tint);
+}
+dialog.lme-modal {
+  width: min(560px, 95vw);
+  max-height: 92dvh;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  padding: 0;
+  border-radius: 14px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+dialog.lme-wide {
+  width: min(990px, 95vw);
+}
+.lme-modal .lme-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lme-modal .lme-row :first-child:not(button) {
+  margin-right: auto;
+}
+.lme-modal .lme-heading {
+  border-bottom: 1px solid var(--edge);
+  padding: 13px 18px;
+  flex-wrap: nowrap;
+}
+.lme-modal .lme-heading strong {
+  overflow-wrap: anywhere;
+}
+.lme-modal .lme-content {
+  display: grid;
+  gap: 16px;
+  padding: 16px 18px;
+}
+.lme-wide .lme-content {
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 30%);
+}
+.lme-modal .lme-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.lme-modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.lme-modal label :is(input, textarea, select) {
+  border: 1px solid var(--edge);
+  background: #fff;
+  border-radius: 6px;
+  padding: 7px 9px;
+  line-height: 1.5;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+}
+.lme-modal textarea {
+  resize: vertical;
+}
+.lme-modal label textarea[readonly] {
+  background: var(--soft);
+}
+.lme-modal .lme-actions {
+  border-top: 1px solid var(--edge);
+  justify-content: flex-end;
+  padding: 12px 18px;
+}
+.lme-sheet {
+  min-width: 0;
+}
+.lme-sheet .lme-row {
+  font-size: 12px;
+  color: var(--muted);
+}
+.lme-sheet button {
+  color: var(--blue);
+  font-size: 12px;
+}
+.lme-sheet .lme-viewport {
+  margin: 10px 0;
+  overflow: auto;
+  max-height: 52dvh;
+  border: 1px solid var(--edge);
+  background: var(--soft);
+}
+.lme-canvas {
+  position: relative;
+  user-select: none;
+}
+.lme-canvas img {
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  display: block;
+}
+.lme-box {
+  position: absolute;
+  border: 2px solid #235ac6;
+  background: #3388ff30;
+  pointer-events: none;
+}
+.lme-sheet summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+.lme-coords {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 6px;
+}
+.lme-coords input {
+  appearance: textfield;
+}
+@media (max-width: 760px) {
+  .lme-wide .lme-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lme-modal .lme-content {
+    padding: 12px;
+  }
+  .lme-sheet .lme-viewport {
+    max-height: 34dvh;
+  }
+  .lme-coords {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

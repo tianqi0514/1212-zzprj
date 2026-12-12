@@ -23,6 +23,7 @@ import {
   type Ledger,
 } from './api'
 import { Projects } from './Projects'
+import { LiveCuration } from './LiveCuration'
 import { LiveQuota } from './LiveQuota'
 import { LiveStandards } from './LiveStandards'
 import { LiveSources } from './LiveSources'
@@ -440,6 +441,7 @@ function Desk({
         <div className="ds-body" hidden={view !== 'archive'}>
           {top('资料归档')}
           <LiveSources
+            pack={data.pack}
             project={project}
             sources={data.sources}
             candidates={data.candidates}
@@ -450,6 +452,7 @@ function Desk({
           />
         </div>
         <div className="ds-body" hidden={view !== 'standards'}>
+          <LiveCuration data={data} refresh={getProject} onSource={source} />
           <LiveQuota data={data} refresh={getProject} onSource={source} />
           <LiveStandards
             data={data}

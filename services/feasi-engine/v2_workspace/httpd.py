@@ -13,7 +13,7 @@ import sqlite3
 import time
 import traceback
 
-from . import assets, documents, library, release, artifacts, jobs, edits, quota
+from . import assets, documents, library, release, artifacts, jobs, edits, quota, manual_evidence, weknora, curation
 from .intake import MAX_BYTES
 from .ledgers import (
     LedgerService,
@@ -58,6 +58,12 @@ def workspace(store, actor, pid):
             "working": calculate(pack, facts),
             "ledger": ledger,
             "current": current,
+            "confirmed_digests": (
+                {key: snap["sha256"] for key, snap in confirmed["body"]["contracts"].items()}
+                if confirmed and ledger and confirmed["state"] == "confirmed"
+                and confirmed["ledger_version"] == ledger["version"]
+                and "contracts" in confirmed["body"] else None
+            ),
             "confirmed": bool(
                 current
                 and confirmed
@@ -317,6 +323,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(
                         result if m[1] == "ledgers" else documents.as_json(result)
                     )
+            if m := re.fullmatch(r"sources/([a-zA-Z0-9_-]+)/pages/([1-9][0-9]{0,4})", route):
+                return self.reply(
+                    manual_evidence.page(store, actor, pid, m[1], int(m[2])),
+                    kind="image/png",
+                )
             if m := re.fullmatch(r"sources/([a-zA-Z0-9_-]+)(/file)?", route):
                 if m[2]:
                     name, data = assets.download(store, actor, pid, m[1])
@@ -394,10 +405,19 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(
                         artifacts.decide_feedback(store, actor, pid, body)
                     )
+                if route == "manual-evidence":
+                    return self.reply(manual_evidence.record(store, actor, pid, body))
+                if route == "curation":
+                    return self.reply(curation.query(store, actor, pid, body))
                 if route == "quota":
                     return self.reply(quota.query(store, actor, pid, body))
                 if route == "library":
-                    return self.reply(library.query(store, actor, pid, body))
+                    return self.reply(
+                        library.query(
+                            store, actor, pid, body,
+                            sidecar=weknora.sidecar(actor, pid, body),
+                        )
+                    )
                 if route == "members":
                     return self.reply(store.membership(actor, pid, body))
                 if route == "archive":

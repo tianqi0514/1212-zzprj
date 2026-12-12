@@ -12,11 +12,13 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import { accountHeader, api, ApiError, type Asset, type Candidate, type Project } from './api'
+import { accountHeader, api, ApiError, type Asset, type Industry, type Candidate, type Project } from './api'
 import './livesources.css'
+import { ManualEvidenceDialog, type EvidenceAnchor } from './ManualEvidence'
 
 type Props = {
   project: Project
+  pack?: Industry
   sources: Asset[]
   candidates: Candidate[]
   refresh: () => Promise<Project>
@@ -24,12 +26,7 @@ type Props = {
   initial?: { source_id: string; anchor_id?: string }
   onFact: (candidate: Candidate) => void
 }
-type Anchor = {
-  id: string
-  label: string
-  text: string
-  manual?: boolean
-  page?: number
+type Anchor = EvidenceAnchor & {
   sheet?: string
   row?: number
   header_anchor?: string
@@ -118,7 +115,7 @@ export function LiveSources(props: Props) {
     />
   )
 }
-function SourceBrowser({ project, sources, candidates, refresh, initial, uploadType, onFact }: Props) {
+function SourceBrowser({ project, pack, sources, candidates, refresh, initial, uploadType, onFact }: Props) {
   const base = '/v2/projects/' + encodeURIComponent(project.id) + '/sources'
   const editable = writable(project)
   const [selected, select] = useState(initial?.source_id ?? '')
@@ -427,6 +424,9 @@ function SourceBrowser({ project, sources, candidates, refresh, initial, uploadT
               <SourceDocument
                 key={current.source_id}
                 source={current}
+                project={project}
+                pack={pack}
+                refresh={refresh}
                 url={base + '/' + encodeURIComponent(current.source_id)}
                 target={target}
                 onFact={onFact}
@@ -468,7 +468,29 @@ function highlight(text: string, candidates: Candidate[]) {
   return { fragments, matched }
 }
 
+function selectedText(anchor: Anchor, selection: Anchor | undefined, fallback: ReactNode) {
+  if (
+    selection?.parent_id !== anchor.id ||
+    selection.origin_start === undefined ||
+    selection.origin_end === undefined
+  )
+    return fallback
+  const chars = Array.from(anchor.text)
+  const { origin_start: start, origin_end: end } = selection
+  if (chars.slice(start, end).join('') !== selection.text) return fallback
+  return (
+    <>
+      {chars.slice(0, start).join('')}
+      <mark data-manual>{selection.text}</mark>
+      {chars.slice(end).join('')}
+    </>
+  )
+}
+
 function SourceDocument({
+  project,
+  pack,
+  refresh,
   source,
   target,
   url,
@@ -476,6 +498,9 @@ function SourceDocument({
   editable,
   onFact,
 }: {
+  project: Project
+  pack?: Industry
+  refresh: Props['refresh']
   source: Asset
   target?: string
   url: string
@@ -483,6 +508,8 @@ function SourceDocument({
   editable: boolean
   onFact: Props['onFact']
 }) {
+  const [annotating, annotate] = useState<Anchor>()
+  const [selection, selectText] = useState<Anchor>()
   const [anchors, setAnchors] = useState<Anchor[]>([])
   const [error, warn] = useState('')
   const [retry, attempt] = useState(0)
@@ -515,6 +542,7 @@ function SourceDocument({
     }
   }, [url, retry])
   useEffect(() => {
+    selectText(undefined)
     if (!target || !anchors.length) return
     show('all')
     search('')
@@ -535,7 +563,7 @@ function SourceDocument({
         signal: ctrl.signal,
         credentials: 'same-origin',
         cache: 'no-store',
-        headers: { 'X-Workbench': 'v2' },
+        headers: { ...accountHeader(), 'X-Workbench': 'v2' },
       })
       if (!response.ok) throw new ApiError(response.status, '原件下载失败，请检查项目权限后重试。')
       const file = await response.blob()
@@ -567,6 +595,23 @@ function SourceDocument({
   const page = filtered.slice(offset, offset + perPage)
   return (
     <>
+      {annotating && (
+        <ManualEvidenceDialog
+          project={project}
+          pack={pack}
+          url={url}
+          anchor={annotating}
+          source={source}
+          editable={editable && source.kind === 'client'}
+          refresh={refresh}
+          close={() => annotate(undefined)}
+          saved={(anchor, candidate) => {
+            annotate(undefined)
+            setAnchors((prev) => (prev.some((a) => a.id === anchor.id) ? prev : [...prev, anchor]))
+            onFact(candidate)
+          }}
+        />
+      )}
       <div className="ls-flex ls-title">
         <div>
           <h4>{source.name}</h4>
@@ -666,10 +711,43 @@ function SourceDocument({
               const candidatesHere = byAnchor.get(anchor.id) ?? []
               const { fragments, matched: values } = highlight(anchor.text, candidatesHere)
               return (
-                <section className="ls-anchor" key={anchor.id} data-target={anchor.id === target}>
+                <section
+                  className="ls-anchor"
+                  key={anchor.id}
+                  data-target={anchor.id === (selection?.parent_id ?? target)}
+                >
                   <div className="ls-flex ls-label">
                     <b>{anchor.label}</b>
                     {anchor.manual && <span className="ls-warn">请对照原件手工核对</span>}
+                    {anchor.manual_entry && !anchor.page && anchor.parent_id ? (
+                      <button
+                        className="lme-trigger"
+                        onClick={() => {
+                          show('all')
+                          search('')
+                          selectText(anchor)
+                          jump(
+                            Math.max(
+                              0,
+                              anchors.findIndex((a) => a.id === anchor.parent_id),
+                            ),
+                          )
+                        }}
+                      >
+                        定位原文
+                      </button>
+                    ) : anchor.page ||
+                      (editable && source.kind === 'client' && pack && !anchor.manual_entry) ? (
+                      <button className="lme-trigger" onClick={() => annotate(anchor)}>
+                        {anchor.manual_entry
+                          ? '查看圈选'
+                          : !editable || source.kind !== 'client' || !pack
+                            ? '查看页图'
+                            : anchor.page
+                              ? '框选录入'
+                              : '摘录取值'}
+                      </button>
+                    ) : null}
                     {anchor.header_anchor && (
                       <button
                         onClick={() => {
@@ -687,7 +765,7 @@ function SourceDocument({
                       </button>
                     )}
                   </div>
-                  <div className="ls-text">{fragments}</div>
+                  <div className="ls-text">{selectedText(anchor, selection, fragments)}</div>
                   {values.length !== candidatesHere.length && (
                     <p className="ls-warn">部分取值无法定位，请下载原件核对。</p>
                   )}
