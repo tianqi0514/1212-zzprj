@@ -1,10 +1,10 @@
 :root {
-  --green: #086553;
-  --ink: #1d2b30;
-  --soft: #f0f4f4;
-  --edge: #e1e6e8;
-  --muted: #68767e;
-  --tint: #e1f2ec;
+  --blue: #3669ce;
+  --ink: #0f1115;
+  --soft: #f1f3f5;
+  --edge: #e5e7eb;
+  --muted: #61666b;
+  --tint: #edf3fe;
   --gold: #ab6b21;
   font-family:
     Inter,
@@ -16,7 +16,7 @@
     sans-serif;
   font-synthesis: none;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
@@ -47,12 +47,12 @@ button:disabled {
   cursor: default;
 }
 button:hover:not(:disabled) {
-  background: #e8eeee;
+  background: #eff1f4;
 }
 button:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #179480;
+  outline: 2px solid #4176e6;
   outline-offset: 2px;
 }
 svg {
@@ -86,12 +86,11 @@ em {
 .app {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 header,
-.brand,
 .title,
 .ops,
 .navTabs,
@@ -116,26 +115,15 @@ header,
   align-items: center;
 }
 header {
-  min-height: 65px;
+  min-height: 54px;
   border-bottom: 1px solid var(--edge);
   padding: 0 24px;
   gap: 21px;
 }
-.brand {
-  gap: 10px;
-  font-size: 17px;
-  white-space: nowrap;
-  letter-spacing: 0.5px;
-}
-.brand svg {
-  width: 31px;
-  height: 31px;
-}
 .title {
   min-width: 0;
   gap: 10px;
-  border-left: 1px solid var(--edge);
-  padding-left: 20px;
+  font-size: 14px;
   font-weight: 500;
 }
 .title span,
@@ -164,23 +152,23 @@ header {
 .primary,
 .secondary,
 .danger {
-  height: 36px;
-  padding: 0 16px;
+  height: 32px;
+  padding: 0 13px;
   font-weight: 500;
   font-size: 13px;
 }
 .primary {
-  background: var(--green);
+  background: #0f1115;
   color: white;
 }
 .primary:hover:not(:disabled) {
-  background: #05493e;
+  background: #292d34;
 }
 .secondary {
   border: 1px solid var(--edge);
 }
 .version {
-  color: #4f6065;
+  color: #61666b;
   font-size: 13px;
 }
 .version svg:last-child {
@@ -188,7 +176,7 @@ header {
 }
 .layout {
   display: grid;
-  grid-template-columns: clamp(216px, 18vw, 270px) minmax(0, 1fr) clamp(318px, 24vw, 385px);
+  grid-template-columns: clamp(204px, 15.5vw, 238px) minmax(0, 1fr) clamp(290px, 22vw, 345px);
   min-height: 0;
   flex: 1;
 }
@@ -200,16 +188,16 @@ main {
   scrollbar-width: thin;
 }
 nav {
-  background: #f8faf9;
+  background: #f9fafb;
   border-right: 1px solid var(--edge);
-  padding: 19px 13px 12px;
+  padding: 12px 9px;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 .navTabs {
   padding: 3px;
-  background: #edf1f0;
+  background: #f1f3f5;
   border-radius: 8px;
   gap: 3px;
 }
@@ -231,7 +219,7 @@ nav {
 .navCap {
   font-size: 12px;
   color: var(--muted);
-  margin: 24px 10px 11px;
+  margin: 16px 10px 8px;
   display: flex;
   justify-content: space-between;
 }
@@ -246,11 +234,11 @@ footer button,
   justify-content: flex-start;
   width: 100%;
   text-align: left;
-  min-height: 41px;
-  padding: 8px 10px;
+  min-height: 34px;
+  padding: 7px 9px;
   font-size: 13px;
-  gap: 11px;
-  color: #435157;
+  gap: 7px;
+  color: #40434a;
 }
 .item em,
 .affected em {
@@ -267,11 +255,11 @@ footer button,
 .item.selected {
   background: var(--tint);
   font-weight: 600;
-  color: var(--green);
+  color: var(--blue);
 }
 .selected svg,
 .selected em {
-  color: var(--green);
+  color: var(--blue);
 }
 .gold {
   color: var(--gold) !important;
@@ -312,13 +300,13 @@ dialog p {
   padding: 18px 10px;
 }
 main {
-  background: #f2f5f5;
-  padding: 0 clamp(16px, 2.45vw, 44px) 40px;
+  background: #fff;
+  padding: 0 clamp(18px, 2vw, 36px) 24px;
 }
 .trail {
   font-size: 12px;
   color: #5b6a71;
-  min-height: 53px;
+  min-height: 44px;
   gap: 7px;
   max-width: 880px;
   margin: auto;
@@ -335,19 +323,14 @@ main {
   color: #72827f;
 }
 article {
-  padding: clamp(26px, 3vw, 50px) clamp(24px, 3.6vw, 65px) 20px;
-  min-height: calc(100% - 40px);
-  border-radius: 6px;
+  padding: 10px 0;
+  min-height: calc(100% - 44px);
   background: white;
-  box-shadow:
-    0 1px 2px #25463f08,
-    0 3px 12px #26394c05;
-  border: 1px solid #e0e5e6;
   max-width: 880px;
   margin: auto;
 }
 .eyebrow {
-  color: var(--green);
+  color: var(--blue);
   font-weight: 600;
   font-size: 12px;
   gap: 12px;
@@ -361,11 +344,11 @@ article {
   margin-left: auto;
   letter-spacing: 0;
   font-size: 12px;
-  color: #60716e;
+  color: #61666b;
 }
 h1 {
-  font-size: clamp(23px, 2vw, 31px);
-  margin: 12px 0 20px;
+  font-size: 21px;
+  margin: 8px 0 14px;
   letter-spacing: 0.3px;
   font-weight: 650;
 }
@@ -395,20 +378,20 @@ h1 {
   margin-left: auto;
 }
 .picked {
-  color: var(--green);
+  color: var(--blue);
   background: var(--tint);
 }
 .tiptap {
   outline: none;
-  font-size: 16px;
-  line-height: 2.05;
+  font-size: 15px;
+  line-height: 1.9;
   letter-spacing: 0.18px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 .tiptap h2 {
-  margin: 25px 0 14px;
-  font-size: 19px;
+  margin: 20px 0 12px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.5;
 }
@@ -419,17 +402,17 @@ h1 {
   display: inline;
   line-height: 1.55;
   white-space: nowrap;
-  background: #e8f5ef;
+  background: #edf3fe;
   font-weight: 500;
   font-size: 0.94em;
-  color: #086653;
+  color: #315fbe;
   padding: 0 5px;
   border-radius: 4px;
-  border-bottom: 1px solid #addbc8;
+  border-bottom: 1px solid #cfddfc;
   font-variant-numeric: tabular-nums;
 }
 .tiptap .chip:hover {
-  background: #cdeddf;
+  background: #dbe7fc;
 }
 .cite {
   vertical-align: super;
@@ -450,7 +433,7 @@ h1 {
 }
 .fig span {
   font-size: 12px;
-  color: var(--green);
+  color: var(--blue);
   font-weight: 500;
 }
 .tableWrap {
@@ -470,8 +453,8 @@ td {
   white-space: nowrap;
 }
 th {
-  background: #eff4f3;
-  color: #536461;
+  background: #f8f9fa;
+  color: #61666b;
   font-weight: 500;
 }
 td:nth-child(2) {
@@ -484,7 +467,7 @@ th:nth-child(3) {
 td button {
   padding: 0 2px;
   font-weight: 600;
-  color: var(--green);
+  color: var(--blue);
 }
 td:last-child {
   font-size: 12px;
@@ -513,13 +496,13 @@ aside {
 .asideTabs button {
   border-radius: 0;
   position: relative;
-  height: 53px;
+  height: 44px;
   color: #65737a;
   gap: 7px;
   font-size: 13px;
 }
 .asideTabs button.selected {
-  color: var(--green);
+  color: var(--blue);
   font-weight: 600;
 }
 .asideTabs button.selected:after {
@@ -529,13 +512,13 @@ aside {
   right: 5px;
   bottom: -1px;
   height: 2px;
-  background: var(--green);
+  background: var(--blue);
 }
 sup {
   color: #a96a13;
 }
 .inside {
-  padding: 24px clamp(17px, 1.65vw, 26px);
+  padding: 18px 16px;
 }
 .rowTitle,
 .headline,
@@ -543,8 +526,8 @@ sup {
   justify-content: space-between;
 }
 .badge {
-  background: #e9f5ef;
-  color: #217860;
+  background: #edf3fe;
+  color: #3463bd;
 }
 .choose {
   color: var(--muted);
@@ -574,7 +557,7 @@ sup {
 .inputGrid {
   justify-content: space-between;
   gap: 10px;
-  background: #f5f8f7;
+  background: #f9fafb;
   padding: 14px 12px;
   border: 1px solid #e6edeb;
   border-radius: 9px;
@@ -605,22 +588,22 @@ sup {
 .step {
   background: #fff;
   border-radius: 6px;
-  border: 1px solid #a2c6bc;
+  border: 1px solid #dadde4;
   overflow: hidden;
 }
 .step:focus-within {
-  outline: 1px solid #147965;
+  outline: 1px solid #4176e6;
 }
 .step input {
   border: none;
   outline: none;
   padding: 0;
   min-width: 0;
-  width: clamp(68px, 5vw, 94px);
+  width: 75px;
   text-align: center;
   appearance: textfield;
   background: none;
-  color: var(--green);
+  color: var(--blue);
 }
 .step input::-webkit-outer-spin-button,
 .step input::-webkit-inner-spin-button {
@@ -656,7 +639,7 @@ sup {
   color: #93a29f;
 }
 .diff strong {
-  color: var(--green);
+  color: var(--blue);
   text-align: right;
   font-size: 15px;
   white-space: nowrap;
@@ -669,9 +652,9 @@ sup {
 .insight {
   font-size: 12px;
   line-height: 1.85;
-  border-left: 2px solid #87b5a7;
+  border-left: 2px solid #b4c8f8;
   padding-left: 11px;
-  color: #516860;
+  color: #61666b;
   margin-top: 18px;
 }
 .affected {
@@ -692,7 +675,7 @@ sup {
   font-size: 11px;
 }
 .caption {
-  color: var(--green);
+  color: var(--blue);
   font-weight: 500;
   margin-bottom: 13px;
   font-size: 12px;
@@ -705,7 +688,7 @@ blockquote,
   font-size: 14px;
   margin: 19px 0;
   padding: 15px 18px;
-  background: #f3f7f6;
+  background: #f6f7f9;
   line-height: 1.85;
   border-radius: 7px;
   gap: 12px;
@@ -713,18 +696,19 @@ blockquote,
 .sum svg {
   height: 31px;
   width: 28px;
-  color: var(--green);
+  color: var(--blue);
 }
 .big {
   font-size: 26px;
   font-weight: 600;
-  color: var(--green);
+  color: var(--blue);
   margin: 8px 0;
 }
 .evidence h4 {
   margin: 21px 0 8px;
 }
 .line {
+  display: flex;
   width: 100%;
   justify-content: flex-start;
   padding: 10px 3px;
@@ -738,7 +722,7 @@ blockquote,
   width: 13px;
 }
 .link {
-  color: var(--green);
+  color: var(--blue);
   font-size: 12px;
   padding: 4px 0;
 }
@@ -771,7 +755,7 @@ blockquote,
   margin-left: auto;
 }
 .nochange {
-  color: var(--green);
+  color: var(--blue);
   background: var(--tint);
 }
 .audit {
@@ -796,14 +780,14 @@ dialog {
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
-  background: #152a2959;
+  background: #161c2759;
   backdrop-filter: blur(3px);
 }
 .dialoghead {
   margin-bottom: 15px;
 }
 .dialoghead h2 {
-  font-size: 19px;
+  font-size: 17px;
 }
 .textLabel {
   display: block;
@@ -814,7 +798,7 @@ dialog::backdrop {
 textarea {
   display: block;
   width: 100%;
-  border: 1px solid #cbd7d5;
+  border: 1px solid #dfe1e5;
   padding: 10px;
   min-height: 78px;
   resize: vertical;
@@ -848,7 +832,7 @@ button.danger:hover:not(:disabled) {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  background: #152d2a;
+  background: #181b20;
   color: #fff;
   padding: 12px 23px;
   bottom: 30px;
@@ -869,7 +853,7 @@ button.danger:hover:not(:disabled) {
 button.hideSide {
   display: none;
 }
-@media (max-width: 1130px) {
+@media (max-width: 1190px) {
   .layout {
     grid-template-columns: 0 minmax(0, 1fr) 316px;
   }
@@ -901,7 +885,7 @@ button.hideSide {
     display: block;
     position: fixed;
     inset: 0;
-    background: #172b2a44;
+    background: #15192244;
     z-index: 4;
     border-radius: 0;
   }
@@ -912,7 +896,6 @@ button.hideSide {
     padding: 0 15px;
     gap: 10px;
   }
-  .brand b,
   .title small {
     display: none;
   }
@@ -950,7 +933,7 @@ button.hideSide {
     display: block;
     position: fixed;
     inset: 0;
-    background: #172b2a44;
+    background: #15192244;
     z-index: 4;
     border-radius: 0;
   }
@@ -959,10 +942,6 @@ button.hideSide {
   .version svg,
   .trail span {
     display: none;
-  }
-  .brand svg {
-    width: 26px;
-    height: 26px;
   }
   header {
     padding: 0 10px;

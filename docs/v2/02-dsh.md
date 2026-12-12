@@ -49,10 +49,12 @@
 
 ## 测试、升级与回退
 
-本次独立注册测试 4 项全部通过。模拟 DSH 宿主使用真实 React 和 Chrome，分别加载了最小示例和父目录构建的单文件工作台，确认子页面没有收到模拟宿主 Cookie 或 Referer，临时存储可读写。打包预检包含 5 个文件。实际宿主页面、项目权限和上线升级仍待验证。
+本次独立注册测试 4 项全部通过。模拟 DSH 宿主使用真实 React 和 Chrome，分别加载了最小示例和父目录构建的单文件工作台，确认子页面没有收到模拟宿主 Cookie 或 Referer，临时存储可读写。打包预检包含 5 个文件。真实项目权限和线上升级仍待验证。
 
-已在隔离的临时 HOME 和 DSH_HOME 中使用 Node 24.22.3、pnpm 11.4.0 与官方 DSH CLI 0.2.3-alpha.4 验证本地压缩包。Web profile 添加成功，`--dump-config` 显示预期入口及演示地址，卸载后配置逐字节恢复。附加检查 `--dump-config-schema` 在有、无本插件时均报告相同的 Loader tree carrier 错误（221–224），因此未通过完整 schema 检查。真实 DSH Web 服务与模型均未启动。
+已在隔离的临时 HOME 和 DSH_HOME 中使用 Node 24.22.3、pnpm 11.4.0 与官方 DSH CLI 0.2.3-alpha.4 验证本地压缩包。Web profile 添加成功，`--dump-config` 显示预期入口及演示地址，卸载后配置逐字节恢复。附加检查 `--dump-config-schema` 在有、无本插件时均报告相同的 Loader tree carrier 错误（221–224），因此未通过完整 schema 检查。
+
+**后续真实宿主验收已通过。** 临时环境启动 DSH Web 后，从侧栏加载新版工作台，核对四个模块与 48 → 49 → 48 班试算。嵌入地址以 `#dsh-embedded` 标识布局，保留唯一的宿主导航。子页没有收到 Cookie、Authorization 或 Referer。该标记只控制显示，不参与授权。没有登录业务系统或调用模型。空环境曾提示默认工作区创建失败，当前面板不依赖会话工作区。[实测画面](assets/dsh-web.png)与[复跑说明](../../plugins/dsh-plugin-feasi-workbench/dsh/README.md)可供核对。
 
 - 运行[包内测试](../../plugins/dsh-plugin-feasi-workbench/dsh/test/bundle.test.mjs)和[浏览器测试](../../plugins/dsh-plugin-feasi-workbench/dsh/test/preview.mjs)。前者验证注册与拒绝路径，后者用本地 React 和模拟宿主检验点击前零加载、无 Cookie 和 Referer、临时存储可用。静态包构建后再以同一套测试替换示例页。
-- 上线前用临时 DSH_HOME 和匹配的 Node 验证真正的 Web profile。先记录旧插件入口和六个只读工具，再添加新包，核查单一面板、权限拒绝、重启、卸载及旧功能回归。业务接入后补测两用户两项目隔离、切换会话时迟到响应、重复签批、版本冲突、撤销与降级导出。
+- 上线前在临时 DSH_HOME 中联调旧插件与新面板。先记录旧插件入口和六个只读工具，再添加新包，核查单一面板、权限拒绝、重启、卸载及旧功能回归。业务接入后补测两用户两项目隔离、切换会话时迟到响应、重复签批、版本冲突、撤销与降级导出。
 - 每次升级固定 CLI、Web 组合包、Node 和业务插件版本。逐项对比官方升级说明、RPC 信封、Peer、模块加载与插槽，隔离环境通过后才更新版本约束。故障时先停用新包，恢复上一组锁定版本与 profile 配置，确认原面板可用。独立预览不迁移数据库，卸载无需回滚业务数据。

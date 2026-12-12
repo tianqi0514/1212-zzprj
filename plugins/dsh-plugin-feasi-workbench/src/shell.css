@@ -1,0 +1,302 @@
+.ds-host {
+  height: 100dvh;
+  display: flex;
+  overflow: hidden;
+  background: white;
+}
+.ds-rail {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 clamp(175px, 14vw, 215px);
+  min-width: 0;
+  background: #f9fafb;
+  border-right: 1px solid var(--edge);
+  padding: 13px 10px;
+  overflow-y: auto;
+  gap: 3px;
+}
+.ds-frame,
+.ds-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.ds-brand,
+.ds-local,
+.ds-tabs,
+.ds-chat form,
+.ds-prompts {
+  display: flex;
+  align-items: center;
+}
+.ds-brand {
+  gap: 6px;
+  padding: 1px 0 16px 6px;
+}
+.ds-brand span {
+  font-family: Arial, sans-serif;
+  font-size: 17px;
+  letter-spacing: -0.6px;
+  font-weight: 700;
+}
+.ds-brand b {
+  font-size: 9px;
+  color: white;
+  padding: 3px 4px 2px;
+  background: #101216;
+  border-radius: 3px;
+}
+.ds-brand button {
+  margin-left: auto;
+  padding: 4px;
+  color: #858b94;
+}
+.ds-rail > button {
+  justify-content: flex-start;
+  padding: 9px 10px;
+  gap: 9px;
+  font-size: 13px;
+  color: #353940;
+  min-height: 35px;
+  flex-shrink: 0;
+}
+.ds-rail > button span {
+  margin-left: auto;
+  color: #868b93;
+  font-size: 12px;
+}
+.ds-rail > button div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-rail > button svg,
+.ds-utility svg {
+  width: 15px;
+  height: 15px;
+}
+.ds-rail > button.ds-on {
+  background: #eceff2;
+  color: #101216;
+  font-weight: 600;
+}
+.ds-rail > button.ds-start {
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--edge);
+  background: white;
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 1px 2px #00000004;
+}
+.ds-section {
+  color: #7c828b;
+  font-size: 12px;
+  padding: 17px 10px 6px;
+}
+.ds-space {
+  flex: 1;
+  min-height: 8px;
+}
+.ds-local {
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 14px 5px 2px;
+  border-top: 1px solid var(--edge);
+}
+.ds-local span {
+  background: #e6e9ee;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+.ds-local small {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+  font-weight: 400;
+  color: #7c828b;
+}
+.ds-tabs {
+  min-height: 46px;
+  flex-shrink: 0;
+  padding: 0 18px;
+  gap: 8px;
+  border-bottom: 1px solid var(--edge);
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.ds-tab {
+  height: 46px;
+  color: var(--muted);
+  position: relative;
+  font-size: 13.5px;
+  padding: 0 11px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ds-tab.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ds-tab.active:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  left: 7px;
+  right: 7px;
+  background: #101216;
+  border-radius: 3px 3px 0 0;
+}
+.ds-tab span {
+  font-size: 11px;
+  font-weight: 400;
+  color: #81858c;
+}
+.ds-utility {
+  font-size: 12px;
+  color: #61666b;
+  gap: 5px;
+}
+.ds-menu,
+.ds-shade,
+.folded .ds-rail {
+  display: none;
+}
+.folded .ds-menu {
+  display: flex;
+}
+.ds-tasks,
+.ds-chat {
+  width: min(780px, 100%);
+  margin: 0 auto;
+  overflow: auto;
+  padding: 28px 22px;
+}
+.ds-tasks p {
+  margin: 8px 0 22px;
+  color: var(--muted);
+}
+.ds-tasks > button {
+  justify-content: space-between;
+  padding: 15px 6px;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
+  width: 100%;
+  text-align: left;
+}
+.ds-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  line-height: 1.8;
+  font-size: 14px;
+}
+.ds-thread {
+  overflow: auto;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.ds-thread h2 {
+  margin-top: 20vh;
+  text-align: center;
+  font-size: 22px;
+}
+.ds-thread small {
+  color: var(--muted);
+}
+.ds-thread > div {
+  margin: 18px 0;
+}
+.ds-thread p {
+  background: #f1f3f5;
+  padding: 7px 13px;
+  border-radius: 13px;
+  width: fit-content;
+  margin: 10px 0 15px auto;
+}
+.ds-thread button {
+  color: var(--blue);
+  font-size: 13px;
+}
+.ds-prompts {
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+}
+.ds-prompts button {
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  font-size: 12px;
+}
+.ds-chat form {
+  padding: 12px;
+  border: 1px solid #dadde4;
+  border-radius: 13px;
+}
+.ds-chat form input {
+  flex: 1;
+  min-width: 0;
+  outline: 0;
+  border: 0;
+  padding: 4px;
+}
+.ds-chat form button {
+  background: #101216;
+  color: white;
+  border-radius: 50%;
+}
+@media (max-width: 1060px) {
+  .ds-rail {
+    display: none;
+  }
+  .ds-rail.ds-open {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 218px;
+    z-index: 19;
+  }
+  .ds-menu {
+    display: flex;
+  }
+  button.ds-shade,
+  button.ds-shade:hover:not(:disabled) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #17192144;
+    z-index: 18;
+    border-radius: 0;
+  }
+}
+@media (max-width: 740px) {
+  .ds-tabs {
+    gap: 3px;
+    padding: 0 7px;
+    min-height: 43px;
+  }
+  .ds-tab {
+    padding: 0 6px;
+    font-size: 13px;
+    height: 43px;
+  }
+  .ds-utility {
+    display: none;
+  }
+  .ds-tab span {
+    display: none;
+  }
+  .ds-menu {
+    padding: 7px;
+  }
+}

@@ -41,7 +41,7 @@ export function calc(x: Input) {
 export type Metric = keyof ReturnType<typeof calc>
 export const info: Record<Metric, [string, string, string]> = {
   classes: ['办学规模', '班', '项目任务书 · 第 2 节'],
-  size: ['每班人数', '人', '办学方案 · 表 1'],
+  size: ['每班人数', '人', '项目任务书 · 第 2 节'],
   area: ['地上建筑面积', '㎡', '规划条件 · 第 3 节'],
   land: ['总用地面积', '㎡', '规划条件 · 第 2 节'],
   price: ['建安单价假设', '元/㎡', '测算说明 · 示例假设'],

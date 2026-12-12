@@ -50,7 +50,7 @@ window.__ModuleLoader__.load({
       const attach = useCallback((frame) => {
         if (!frame || !origin) return
         frame.credentialless = true
-        frame.src = checkOrigin(origin) + '/'
+        frame.src = checkOrigin(origin) + '/#dsh-embedded'
       }, [origin])
       if (error) return h('p', { role: 'alert' }, error)
       if (!origin) return h('p', { role: 'status' }, '正在读取演示配置…')

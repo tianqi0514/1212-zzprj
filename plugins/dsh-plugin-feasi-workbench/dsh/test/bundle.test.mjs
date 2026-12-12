@@ -104,7 +104,7 @@ test('Real module factory registers both slots and loads only after a click', as
   assert.equal(frame.props.sandbox, 'allow-scripts allow-same-origin allow-downloads')
   const element = {}
   frame.props.ref(element)
-  assert.equal(element.src, 'http://127.0.0.1:4173/')
+  assert.equal(element.src, 'http://127.0.0.1:4173/#dsh-embedded')
   assert.equal(element.credentialless, true)
 })
 

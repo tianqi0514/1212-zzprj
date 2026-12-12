@@ -4,7 +4,6 @@ import {
   PanelLeft,
   PanelRight,
   FileDown,
-  History,
   FileText,
   BookOpenText,
   LibraryBig,
@@ -23,7 +22,6 @@ import {
   Plus,
   Minus,
   CircleAlert,
-  RotateCcw,
   GitCompareArrows,
   PencilLine,
   FolderOpen,
@@ -61,6 +59,10 @@ import {
 import { Manuscript } from './editor.tsx'
 import { reviewDoc } from './word.ts'
 import './style.css'
+import { Shell, type Area } from './shell'
+import { Deduct } from './deduct'
+import { Archive } from './archive'
+import { Delivery } from './delivery'
 
 const cn = '一二三四五六七八九十'
 const no = (n: number) => String(n).padStart(2, '0')
@@ -78,15 +80,33 @@ const demo = () => {
   return seed()
 }
 type Modal = 'publish' | 'history' | 'merge' | 'export' | 'reset' | null
-const logo = (
-  <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
-    <rect width="32" height="32" rx="9" fill="#086256" />
-    <path fill="#fff" d="M7 8l8 3v14l-8-4V8Z" />
-    <path fill="#a2e3cc" d="M17 11l8-4v5l-8 4z" />
-    <path fill="#fff" d="M17 18l8-4v7l-8 4z" />
-  </svg>
-)
 function Workbench() {
+  const [area, setArea] = useState<Area>(() => {
+    try {
+      if (sessionStorage.getItem('feasi-view') === 'write') return 'write'
+    } catch {}
+    return 'deduct'
+  })
+  const [inbound, sendToSource] = useState(0)
+  function switchArea(next: Area) {
+    try {
+      sessionStorage.setItem('feasi-view', next)
+    } catch {}
+    openLeft(false)
+    openRight(false)
+    sendToSource(0)
+    setArea(next)
+  }
+  function goWrite(n = 2) {
+    switchArea('write')
+    navigate(n)
+    sidebar('contents')
+    aside(pending(b, n).length ? 'review' : 'test')
+  }
+  function source(r: number) {
+    switchArea('deduct')
+    sendToSource(r)
+  }
   const [b, setB] = useState<Book>(demo),
     [i, select] = useState(2)
   const [mode, sidebar] = useState<'contents' | 'sources'>('contents'),
@@ -169,7 +189,7 @@ function Workbench() {
     setField(k)
     setAmount(n)
     note('')
-    view('test')
+    if (area === 'write') view('test')
   }
   function edit(action: 'lock' | 'unlock' | 'accept') {
     try {
@@ -308,340 +328,364 @@ function Workbench() {
     </div>
   )
   return (
-    <div className="app">
-      <header>
-        <div className="brand">
-          {logo}
-          <b>推演写作</b>
-        </div>
-        <div className="title">
-          <span>{project}</span>
-          <small>示例</small>
-        </div>
-        <div className="ops">
-          <button className="version" onClick={() => show('history')} title="底账版本记录">
-            <History />
-            底账 v{current.version}
-            <ChevronDown />
-          </button>
-          <button className="primary" onClick={() => show('export')}>
-            <FileDown />
-            导出审阅稿
-          </button>
-        </div>
-      </header>
-      <div className="mobilebar">
-        <button onClick={() => openLeft(true)}>
-          <PanelLeft /> 目录与资料
-        </button>
-        <button onClick={() => openRight(true)}>
-          推演与审校 <PanelRight />
-        </button>
-      </div>
-      <div className="layout">
-        {(left || right) && (
-          <button
-            className="scrim"
-            onClick={() => {
-              openLeft(false)
-              openRight(false)
-            }}
-            aria-label="关闭侧栏"
-          />
-        )}
-        <nav className={left ? 'show' : ''}>
-          <div className="navTabs">
-            <button className={mode === 'contents' ? 'selected' : ''} onClick={() => sidebar('contents')}>
-              <ListTree />
-              目录
+    <Shell
+      area={area}
+      book={b}
+      switchArea={switchArea}
+      history={() => show('history')}
+      reset={() => show('reset')}
+    >
+      {area === 'archive' ? (
+        <Archive onUse={source} />
+      ) : area === 'delivery' ? (
+        <Delivery book={b} openChapter={goWrite} openSource={source} exportReview={() => show('export')} />
+      ) : area === 'deduct' ? (
+        <Deduct
+          book={b}
+          inbound={inbound}
+          field={field}
+          amount={amount}
+          valid={valid}
+          changeAmount={(n) => trial(field, n)}
+          trial={trial}
+          publish={() => show('publish')}
+          history={() => show('history')}
+          archive={() => switchArea('archive')}
+          delivery={() => switchArea('delivery')}
+          write={goWrite}
+        />
+      ) : (
+        <div className="app">
+          <header>
+            <div className="title">
+              <span>{project}</span>
+              <small>底账 v{current.version}</small>
+            </div>
+            <div className="ops">
+              <button className="version" onClick={() => switchArea('deduct')}>
+                <SlidersHorizontal />
+                立项试算
+              </button>
+              <button className="primary" onClick={() => show('export')}>
+                <FileDown />
+                导出审阅稿
+              </button>
+            </div>
+          </header>
+          <div className="mobilebar">
+            <button onClick={() => openLeft(true)}>
+              <PanelLeft /> 目录与资料
             </button>
-            <button className={mode === 'sources' ? 'selected' : ''} onClick={() => sidebar('sources')}>
-              <FolderOpen />
-              资料
+            <button onClick={() => openRight(true)}>
+              推演与审校 <PanelRight />
             </button>
           </div>
-          {mode === 'contents' ? (
-            <>
-              <div className="navCap">
-                报告章节 <span>10</span>
-              </div>
-              <div className="contents">
-                {chapterNames.map((s, j) => (
-                  <button
-                    key={s}
-                    className={'item ' + (i === j ? 'selected' : '')}
-                    onClick={() => navigate(j)}
-                  >
-                    <em>{no(j + 1)}</em>
-                    <span>{s}</span>
-                    {waiting.includes(j) ? (
-                      <CircleAlert className="gold" />
-                    ) : b.chapters[j].lockedAt ? (
-                      <LockKeyhole />
-                    ) : i === j ? (
-                      <PencilLine />
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="navCap">
-                示例资料 <span>04</span>
-              </div>
-              {clauses.map(([t, s], n) => (
-                <button key={t} className="sourceRow" onClick={() => trace(n + 1)}>
-                  <FileText />
-                  <div>
-                    {t}
-                    <small>{s}</small>
-                  </div>
+          <div className="layout">
+            {(left || right) && (
+              <button
+                className="scrim"
+                onClick={() => {
+                  openLeft(false)
+                  openRight(false)
+                }}
+                aria-label="关闭侧栏"
+              />
+            )}
+            <nav className={left ? 'show' : ''}>
+              <div className="navTabs">
+                <button className={mode === 'contents' ? 'selected' : ''} onClick={() => sidebar('contents')}>
+                  <ListTree />
+                  目录
                 </button>
-              ))}
-              <p className="hint">选择资料查看引用片段。全部内容为合成示例，未上传文件。</p>
-            </>
-          )}
-          <footer>
-            <button onClick={() => show('history')}>
-              <History />
-              版本与决策
-            </button>
-            <button onClick={() => show('reset')}>
-              <RotateCcw />
-              重置示例
-            </button>
-          </footer>
-        </nav>
-        <main ref={page}>
-          <div className="trail">
-            <BookOpenText />
-            可行性研究报告
-            <ChevronRight />
-            {index(i)}
-            <span>
-              <CheckCheck />
-              {persisted ? '本地保存' : '仅本次会话'}
-            </span>
-          </div>
-          <article>
-            <div className="eyebrow">
-              第 {cn[i]} 章 <span> / </span> {no(i + 1)}
-              <span className="label">
-                {merge.length ? '待合并' : c.lockedAt ? '已锁定' : '审阅中'} · v{snap.version}
-              </span>
-            </div>
-            <h1>{chapterNames[i]}</h1>
-            {merge.length > 0 && (
-              <button className="notification" onClick={() => show('merge')}>
-                <CircleAlert />
-                本章保留 v{snap.version} 的取值，{merge.length} 项发生变化 <b>核对差异</b>
-              </button>
-            )}
-            <Manuscript
-              key={i + '-' + String(c.lockedAt) + '-' + generation}
-              body={c.body}
-              facts={snap.facts}
-              inspect={trace}
-              cite={trace}
-              locked={!!c.lockedAt}
-              onLock={() => (merge.length ? show('merge') : edit(c.lockedAt ? 'unlock' : 'lock'))}
-              onEdit={(body) => setB((book) => update(book, i, book.revision, 'edit', body))}
-            />
-            {tables[i + 1] && (
-              <div className="tableWrap">
-                <div className="fig">
-                  <span>表 {i + 1}-1</span>
-                  {i === 2 ? '办学规模与主要指标' : i === 6 ? '地上建安费情景测算' : '主要设计指标'}
-                </div>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>指标</th>
-                      <th>单位</th>
-                      <th>取值</th>
-                      <th>来源或计算依据</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tables[i + 1].map((k) => (
-                      <tr key={k}>
-                        <td>{info[k][0]}</td>
-                        <td>{info[k][1]}</td>
-                        <td>
-                          <button onClick={() => trace(k)}>{digits(calc(snap.facts)[k])}</button>
-                        </td>
-                        <td>{valueBasis(b, snap.version, k)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <button className={mode === 'sources' ? 'selected' : ''} onClick={() => sidebar('sources')}>
+                  <FolderOpen />
+                  资料
+                </button>
               </div>
-            )}
-            <div className="bottom">
-              <button disabled={!i} onClick={() => navigate(i - 1)}>
-                <ChevronLeft />
-                上一章
-              </button>
-              <button disabled={i === 9} onClick={() => navigate(i + 1)}>
-                下一章
-                <ChevronRight />
-              </button>
-            </div>
-          </article>
-        </main>
-        <aside ref={pane} className={right ? 'show' : ''}>
-          <div className="asideTabs">
-            {(
-              [
-                ['test', '试算', SlidersHorizontal],
-                ['trace', '依据', LibraryBig],
-                ['review', '审校', ListChecks],
-              ] as const
-            ).map(([k, t, I]) => (
-              <button className={tab === k ? 'selected' : ''} key={k} onClick={() => view(k)}>
-                <I />
-                {t}
-                {k === 'review' && waiting.length > 0 && <sup>{waiting.length}</sup>}
-              </button>
-            ))}
-            <button className="hideSide" onClick={() => openRight(false)}>
-              <X />
-            </button>
-          </div>
-          {tab === 'test' ? (
-            <div className="inside">
-              <div className="rowTitle">
-                <h3>变更影响试算</h3>
-                <span className="badge">本地计算</span>
-              </div>
-              <label className="choose">
-                调整条件
-                <select aria-label="调整条件" value={field} onChange={(e) => trial(e.target.value as Key)}>
-                  {inputs.map((k) => (
-                    <option key={k} value={k}>
-                      {info[k][0]}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown />
-              </label>
-              <div className="inputGrid">
-                <div>
-                  当前 v{current.version}
-                  <div className="old">
-                    {digits(facts[field])} <small>{info[field][1]}</small>
-                  </div>
-                </div>
-                <ArrowRight />
-                <div>
-                  试算值
-                  <div className="step">
-                    <button title="减少" onClick={() => trial(field, String(num - 1))}>
-                      <Minus />
-                    </button>
-                    <input
-                      aria-label="试算值"
-                      type="number"
-                      inputMode="numeric"
-                      value={amount}
-                      onChange={(e) => trial(field, e.target.value)}
-                    />
-                    <button title="增加" onClick={() => trial(field, String(num + 1))}>
-                      <Plus />
-                    </button>
-                  </div>
-                </div>
-              </div>
-              {!valid ? (
-                <div className="alert">请输入 {limits[field].join(' 至 ')} 的整数。</div>
-              ) : changed.length ? (
+              {mode === 'contents' ? (
                 <>
-                  <div className="headline">
-                    <h4>指标变化</h4>
-                    <small>{changed.length} 项</small>
+                  <div className="navCap">
+                    报告章节 <span>10</span>
                   </div>
-                  {diff(original, future, changed)}
-                  <p className="insight">
-                    {['classes', 'size'].includes(field)
-                      ? '地上面积和单价未变，地上建安费试算维持 ' +
-                        digits(original.cost) +
-                        ' 万元。需复核空间能否满足新的学位规模。'
-                      : field === 'area'
-                        ? '按单价假设同步试算地上建安费，总投资仍待正式估算。'
-                        : field === 'land'
-                          ? '用地变更需重新核对规划条件。建筑面积不自动调整。'
-                          : '单价为示例假设，需用审定估算表替换。'}
-                  </p>
-                  <div className="headline">
-                    <h4>涉及章节</h4>
-                    <small>{impacted.length} 章</small>
+                  <div className="contents">
+                    {chapterNames.map((s, j) => (
+                      <button
+                        key={s}
+                        className={'item ' + (i === j ? 'selected' : '')}
+                        onClick={() => navigate(j)}
+                      >
+                        <em>{no(j + 1)}</em>
+                        <span>{s}</span>
+                        {waiting.includes(j) ? (
+                          <CircleAlert className="gold" />
+                        ) : b.chapters[j].lockedAt ? (
+                          <LockKeyhole />
+                        ) : i === j ? (
+                          <PencilLine />
+                        ) : null}
+                      </button>
+                    ))}
                   </div>
-                  {impacted.map((j) => (
-                    <button className="affected" key={j} onClick={() => navigate(j)}>
-                      <em>{no(j + 1)}</em>
-                      {chapterNames[j]}
-                      {b.chapters[j].lockedAt ? <LockKeyhole className="gold" /> : <ChevronRight />}
-                    </button>
-                  ))}
-                  <button
-                    className="primary wide"
-                    onClick={() => {
-                      show('publish')
-                    }}
-                  >
-                    核对并发布 <ArrowRight />
-                  </button>
-                  <p className="footnote">试算不会修改正文或已发布底账</p>
                 </>
               ) : (
-                <div className="nochange">
-                  <Check /> 与当前底账相同
+                <>
+                  <div className="navCap">
+                    示例资料 <span>04</span>
+                  </div>
+                  {clauses.map(([t, s], n) => (
+                    <button key={t} className="sourceRow" onClick={() => trace(n + 1)}>
+                      <FileText />
+                      <div>
+                        {t}
+                        <small>{s}</small>
+                      </div>
+                    </button>
+                  ))}
+                  <p className="hint">选择资料查看引用片段。全部内容为合成示例，未上传文件。</p>
+                </>
+              )}
+              <footer>
+                <button onClick={() => switchArea('delivery')}>
+                  <ListChecks />
+                  审校清单 · {review.length} 项
+                </button>
+              </footer>
+            </nav>
+            <main ref={page}>
+              <div className="trail">
+                <BookOpenText />
+                可行性研究报告
+                <ChevronRight />
+                {index(i)}
+                <span>
+                  <CheckCheck />
+                  {persisted ? '本地保存' : '仅本次会话'}
+                </span>
+              </div>
+              <article>
+                <div className="eyebrow">
+                  第{cn[i]}章
+                  <span className="label">
+                    {merge.length ? '待合并' : c.lockedAt ? '已锁定' : '审阅中'} · v{snap.version}
+                  </span>
+                </div>
+                <h1>{chapterNames[i]}</h1>
+                {merge.length > 0 && (
+                  <button className="notification" onClick={() => show('merge')}>
+                    <CircleAlert />
+                    本章保留 v{snap.version} 的取值，{merge.length} 项发生变化 <b>核对差异</b>
+                  </button>
+                )}
+                <Manuscript
+                  key={i + '-' + String(c.lockedAt) + '-' + generation}
+                  body={c.body}
+                  facts={snap.facts}
+                  inspect={trace}
+                  cite={trace}
+                  locked={!!c.lockedAt}
+                  onLock={() => (merge.length ? show('merge') : edit(c.lockedAt ? 'unlock' : 'lock'))}
+                  onEdit={(body) => setB((book) => update(book, i, book.revision, 'edit', body))}
+                />
+                {tables[i + 1] && (
+                  <div className="tableWrap">
+                    <div className="fig">
+                      <span>表 {i + 1}-1</span>
+                      {i === 2 ? '办学规模与主要指标' : i === 6 ? '地上建安费情景测算' : '主要设计指标'}
+                    </div>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>指标</th>
+                          <th>单位</th>
+                          <th>取值</th>
+                          <th>来源或计算依据</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tables[i + 1].map((k) => (
+                          <tr key={k}>
+                            <td>{info[k][0]}</td>
+                            <td>{info[k][1]}</td>
+                            <td>
+                              <button onClick={() => trace(k)}>{digits(calc(snap.facts)[k])}</button>
+                            </td>
+                            <td>{valueBasis(b, snap.version, k)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <div className="bottom">
+                  <button disabled={!i} onClick={() => navigate(i - 1)}>
+                    <ChevronLeft />
+                    上一章
+                  </button>
+                  <button disabled={i === 9} onClick={() => navigate(i + 1)}>
+                    下一章
+                    <ChevronRight />
+                  </button>
+                </div>
+              </article>
+            </main>
+            <aside ref={pane} className={right ? 'show' : ''}>
+              <div className="asideTabs">
+                {(
+                  [
+                    ['test', '试算', SlidersHorizontal],
+                    ['trace', '依据', LibraryBig],
+                    ['review', '审校', ListChecks],
+                  ] as const
+                ).map(([k, t, I]) => (
+                  <button className={tab === k ? 'selected' : ''} key={k} onClick={() => view(k)}>
+                    <I />
+                    {t}
+                    {k === 'review' && waiting.length > 0 && <sup>{waiting.length}</sup>}
+                  </button>
+                ))}
+                <button className="hideSide" onClick={() => openRight(false)}>
+                  <X />
+                </button>
+              </div>
+              {tab === 'test' ? (
+                <div className="inside">
+                  <div className="rowTitle">
+                    <h3>变更影响试算</h3>
+                    <span className="badge">本地计算</span>
+                  </div>
+                  <label className="choose">
+                    调整条件
+                    <select
+                      aria-label="调整条件"
+                      value={field}
+                      onChange={(e) => trial(e.target.value as Key)}
+                    >
+                      {inputs.map((k) => (
+                        <option key={k} value={k}>
+                          {info[k][0]}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown />
+                  </label>
+                  <div className="inputGrid">
+                    <div>
+                      当前 v{current.version}
+                      <div className="old">
+                        {digits(facts[field])} <small>{info[field][1]}</small>
+                      </div>
+                    </div>
+                    <ArrowRight />
+                    <div>
+                      试算值
+                      <div className="step">
+                        <button title="减少" onClick={() => trial(field, String(num - 1))}>
+                          <Minus />
+                        </button>
+                        <input
+                          aria-label="试算值"
+                          type="number"
+                          inputMode="numeric"
+                          value={amount}
+                          onChange={(e) => trial(field, e.target.value)}
+                        />
+                        <button title="增加" onClick={() => trial(field, String(num + 1))}>
+                          <Plus />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  {!valid ? (
+                    <div className="alert">请输入 {limits[field].join(' 至 ')} 的整数。</div>
+                  ) : changed.length ? (
+                    <>
+                      <div className="headline">
+                        <h4>指标变化</h4>
+                        <small>{changed.length} 项</small>
+                      </div>
+                      {diff(original, future, changed)}
+                      <p className="insight">
+                        {['classes', 'size'].includes(field)
+                          ? '地上面积和单价未变，地上建安费试算维持 ' +
+                            digits(original.cost) +
+                            ' 万元。需复核空间能否满足新的学位规模。'
+                          : field === 'area'
+                            ? '按单价假设同步试算地上建安费，总投资仍待正式估算。'
+                            : field === 'land'
+                              ? '用地变更需重新核对规划条件。建筑面积不自动调整。'
+                              : '单价为示例假设，需用审定估算表替换。'}
+                      </p>
+                      <div className="headline">
+                        <h4>涉及章节</h4>
+                        <small>{impacted.length} 章</small>
+                      </div>
+                      {impacted.map((j) => (
+                        <button className="affected" key={j} onClick={() => navigate(j)}>
+                          <em>{no(j + 1)}</em>
+                          {chapterNames[j]}
+                          {b.chapters[j].lockedAt ? <LockKeyhole className="gold" /> : <ChevronRight />}
+                        </button>
+                      ))}
+                      <button
+                        className="primary wide"
+                        onClick={() => {
+                          show('publish')
+                        }}
+                      >
+                        核对并发布 <ArrowRight />
+                      </button>
+                      <p className="footnote">试算不会修改正文或已发布底账</p>
+                    </>
+                  ) : (
+                    <div className="nochange">
+                      <Check /> 与当前底账相同
+                    </div>
+                  )}
+                </div>
+              ) : tab === 'trace' ? (
+                <div className="inside">
+                  {typeof subject === 'number' ? displayRef(subject) : metricInfo(subject)}
+                  <button className="secondary wide" onClick={() => view('test')}>
+                    <GitCompareArrows />
+                    返回试算
+                  </button>
+                </div>
+              ) : (
+                <div className="inside">
+                  <h3>审校清单</h3>
+                  <p className="muted">底账 v{current.version} · 正式报批未开放</p>
+                  {waiting.map((j) => (
+                    <button
+                      key={j}
+                      className="notification"
+                      onClick={() => {
+                        navigate(j)
+                        show('merge')
+                      }}
+                    >
+                      <LockKeyhole />
+                      {index(j)} · 核对锁定数据
+                      <ChevronRight />
+                    </button>
+                  ))}
+                  {review
+                    .filter((w) => !w.includes('锁定数据'))
+                    .map((w, n) => (
+                      <div key={n} className="audit">
+                        <CircleDashed />
+                        {w}
+                      </div>
+                    ))}
+                  <button className="secondary wide" onClick={() => show('export')}>
+                    <FileCheck2 />
+                    审阅稿预检
+                  </button>
                 </div>
               )}
-            </div>
-          ) : tab === 'trace' ? (
-            <div className="inside">
-              {typeof subject === 'number' ? displayRef(subject) : metricInfo(subject)}
-              <button className="secondary wide" onClick={() => view('test')}>
-                <GitCompareArrows />
-                返回试算
-              </button>
-            </div>
-          ) : (
-            <div className="inside">
-              <h3>审校清单</h3>
-              <p className="muted">底账 v{current.version} · 正式报批未开放</p>
-              {waiting.map((j) => (
-                <button
-                  key={j}
-                  className="notification"
-                  onClick={() => {
-                    navigate(j)
-                    show('merge')
-                  }}
-                >
-                  <LockKeyhole />
-                  {index(j)} · 核对锁定数据
-                  <ChevronRight />
-                </button>
-              ))}
-              {review
-                .filter((w) => !w.includes('锁定数据'))
-                .map((w, n) => (
-                  <div key={n} className="audit">
-                    <CircleDashed />
-                    {w}
-                  </div>
-                ))}
-              <button className="secondary wide" onClick={() => show('export')}>
-                <FileCheck2 />
-                审阅稿预检
-              </button>
-            </div>
-          )}
-        </aside>
-      </div>
+            </aside>
+          </div>
+        </div>
+      )}
       {toast && (
         <div role="status" className="toast">
           {toast}
@@ -738,7 +782,7 @@ function Workbench() {
               <button
                 className="notification"
                 onClick={() => {
-                  navigate(waiting[0])
+                  goWrite(waiting[0])
                   show('merge')
                 }}
               >
@@ -791,7 +835,7 @@ function Workbench() {
           </button>
         </div>
       )}
-    </div>
+    </Shell>
   )
 }
 createRoot(document.getElementById('root')!).render(<Workbench />)

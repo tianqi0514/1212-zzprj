@@ -6,11 +6,18 @@
 
 [运行原型](../../plugins/dsh-plugin-feasi-workbench/README.md)　·　[产品流程](01-product.md)　·　[技术选型](02-dsh.md)　·　[研发工单](08-delivery.md)　·　[验收用例](07-acceptance.md)
 
-![工作台合成案例，36 班试改为 48 班](assets/workbench.png)
+![官方 DSH Web 加载工作台，36 班试改为 48 班](assets/dsh-web.png)
+
+本次原型沿用原有 [1.0 立项推演](../../prototype/workbench-module2-deduction.html)和[资产归档](../../prototype/module1-archive-studio.html) 的导航层次与浅色样式。默认进入立项推演。独立 HTML 保留可收起的 DSH 导航与本地规则会话。加载到实际 Web 宿主时使用原生侧栏，插件区只显示下面四个模块。
+
+| [资产归档](assets/archive.png) | [立项推演](assets/workbench.png) | [报告写作](assets/writer.png) | [审校交付](assets/delivery.png) |
+|---|---|---|---|
+| 查找标准、旧稿和任务书，回原文核对摘录 | 逐项比选输入、算式、结果和受影响章节 | 按节编辑、查依据、锁定内容和接受差异 | 按问题定位、核对各章底账并导出 Word 审阅稿 |
+
 
 ## 一次决定，怎样传到整本报告
 
-一个虚构中学原拟 36 班，评审希望比较 48 班。每班 50 人，保持地上建筑面积 28,000 ㎡、地上建安单价假设 5,500 元/㎡。右侧可先试算，原文暂时不动。
+一个虚构中学原拟 36 班，评审希望比较 48 班。每班 50 人，保持地上建筑面积 28,000 ㎡、地上建安单价假设 5,500 元/㎡。在立项推演里先做试算，切到报告写作时仍保留已发布的原值。
 
 | 看哪里 | 原版 | 试算 | 为什么 |
 |---|---:|---:|---|
@@ -84,8 +91,8 @@ flowchart TB
 
 | 交付 | 本次已验证 | 下一步 |
 |---|---|---|
-| [React 工作台](../../plugins/dsh-plugin-feasi-workbench) | 11 项 Node 测试含 M01–M04，5 项 Chrome 测试含离线窄屏、粘贴保留绑定与 DOCX 内容检查 | 仍是十章合成短稿。接入脱敏项目、后端保存和专业复核 |
-| [DSH 预览包](../../plugins/dsh-plugin-feasi-workbench/dsh) | 4 项注册测试，另有模拟宿主浏览器加载。隔离官方 CLI 成功添加、读取配置与卸载 | 有无插件时配置结构检查均报 Loader tree carrier 错误。尚未启动真实 Web 宿主 |
+| [React 工作台](../../plugins/dsh-plugin-feasi-workbench) | 11 项 Node 测试含 M01–M04，8 项 Chrome 测试含离线窄屏、粘贴绑定、跨模块核对、会话与 DOCX 内容检查 | 仍是十章合成短稿。接入脱敏项目、后端保存和专业复核 |
+| [DSH 预览包](../../plugins/dsh-plugin-feasi-workbench/dsh) | 4 项注册测试，另有模拟宿主浏览器加载。官方 CLI 成功添加、读取配置与卸载。隔离 Web 实测四模块、试算和单一侧栏 | 有无插件时配置结构检查均报 Loader tree carrier 错误。业务身份和真实服务未联调 |
 | [可选检索](../../services/feasi-engine/v2_knowledge) | 12 项离线测试，默认关闭外部传输 | 真实 WeKnora 上传、撤权及召回质量待测 |
 | [发布策略](../../services/feasi-engine/v2_publish/gate.py) | 11 项独立测试 | 前后端未连接。需服务端权限、审批、全书验证和原子发布 |
 | [SQLite 参考结构](../../services/feasi-engine/v2_schema) | 7 项内存测试 | 未迁移真实库。先在授权副本演练 |

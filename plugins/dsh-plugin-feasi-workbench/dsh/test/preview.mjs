@@ -51,7 +51,7 @@ try {
   await page.route('**/*', async route => {
     const req = route.request()
     if (req.url() === shell) return route.fulfill({ contentType: 'text/html', body: '<main></main>' })
-    if (req.url() === target) {
+    if (req.url().split('#')[0] === target) {
       seen.push(await req.allHeaders())
       return route.fulfill({ contentType: 'text/html', body: preview })
     }
@@ -68,14 +68,31 @@ try {
   await open.waitFor()
   assert.equal(seen.length, 0)
   await open.click()
-  await page.frameLocator('iframe').locator(fixture ? 'body' : '#root > *').first().waitFor()
+  const frame = page.frameLocator('iframe[title="可研工作台 2.0 本地演示"]')
+  await frame.locator(fixture ? 'body' : '#root > *').first().waitFor()
   assert.equal(seen.length, 1)
   assert.equal(seen[0].cookie, undefined)
   assert.equal(seen[0].referer, undefined)
-  assert.deepEqual(await page.frame({ url: target }).evaluate(() => {
+  assert.deepEqual(await page.frame({ url: target + '#dsh-embedded' }).evaluate(() => {
     localStorage.setItem('test', 'ok')
     return [window.credentialless, document.cookie, localStorage.getItem('test')]
   }), [true, '', 'ok'])
+  if (!fixture) {
+    assert.equal(await frame.locator('.ds-rail').count(), 0, 'Nested DSH navigation')
+    const tabs = frame.getByRole('navigation', { name: '推演写作模块' })
+    const current = tabs.locator('button[aria-current="page"]')
+    assert.equal(await current.innerText(), '立项推演')
+    const trial = frame.getByLabel('试算值', { exact: true })
+    assert.equal(await trial.inputValue(), '48')
+    await trial.fill('49')
+    await frame.getByText('2,450 个', { exact: true }).first().waitFor()
+    await trial.fill('48')
+    await frame.getByText('2,400 个', { exact: true }).first().waitFor()
+    for (const label of ['资产归档', '报告写作', '审校交付', '立项推演']) {
+      await tabs.getByRole('button', { name: new RegExp('^' + label) }).click()
+      await current.filter({ hasText: label }).waitFor()
+    }
+  }
   assert.deepEqual(errors, [])
   console.log('PASS', fixture ? 'fixture' : 'dist/index.html', 'with simulated DSH host, React and Chromium')
 } finally {
