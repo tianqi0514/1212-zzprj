@@ -11,3 +11,8 @@
 ## 运行与恢复
 
 先检查 `git status -sb`、`git log -1 --oneline`，对照任务书和现有结果。插件目录缺依赖时运行 `npm ci --ignore-scripts`。原型在插件目录运行 `npm run build && npm run preview`，默认端口 4173。完整服务启动路径随开发补充。
+
+## T01–T05　项目存储与取证内核
+
+- 上批三项交互修复已推送到 `a53baf2`。新增 `services/feasi-engine/v2_workspace`，在隔离目录复用 001，增量加载 002。会话、角色、命令幂等、版本冲突、原件哈希校验、候选与同名版本纳入 SQLite。支持 TXT、DOCX、XLSX、PDF 和图片，扫描件取决于本机 OCR，不能识别时留给人工。两份独立行业包用十进制计算和依赖图。
+- 在服务目录执行 `python3.11 -B -m unittest v2_workspace.test_storage v2_workspace.test_intake v2_workspace.test_assets v2_workspace.test_packs`。首轮连同随后接入的稿件模块共 50 项通过。下一步在 HTTP 和浏览器核验隔离、试算、冻结与稿件恢复。尚未验证真实客户材料、旧项目迁移和发布。

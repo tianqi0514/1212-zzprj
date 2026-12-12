@@ -1,0 +1,26 @@
+{
+  "id":"demo-park",
+  "version":1,
+  "title":"产业园区",
+  "template":{"id":"park-review-1","title":"产业园区项目可行性研究报告","style":"review"},
+  "fields":{
+    "buildings":{"label":"厂房数量","unit":"栋","integer":true,"min":1,"max":1000},
+    "unit_area":{"label":"每栋建筑面积","unit":"㎡/栋","integer":false,"places":2,"min":0.01,"max":1000000},
+    "occupancy":{"label":"出租率","unit":"%","integer":false,"places":2,"min":0,"max":100},
+    "unit_cost":{"label":"厂房建安单价","unit":"元/㎡","integer":false,"places":2,"min":0.01,"max":100000}
+  },
+  "metrics":{
+    "gross_area":{"label":"厂房建筑面积","unit":"㎡","op":"multiply","inputs":["buildings","unit_area"],"places":2},
+    "leased_area":{"label":"预计出租面积","unit":"㎡","op":"multiply","inputs":["gross_area","occupancy"],"places":2},
+    "building_cost":{"label":"厂房建安费试算","unit":"万元","op":"multiply","inputs":["gross_area","unit_cost"],"places":2,"excluded_total":"total_investment"}
+  },
+  "rules":{"demo-v1":{"title":"园区试算","overrides":{}}},
+  "quota":{"input_key":"buildings","output_key":"unit_area","method":"exact"},
+  "standards":{"scope":"产业园区","mandatory":[],"requires_review":true},
+  "sections":[
+    {"id":"park.scope","title":"一 建设规模","wave":1,"fields":["buildings","unit_area","gross_area"],"depends":[]},
+    {"id":"park.operations","title":"二 招租与运营","wave":2,"fields":["occupancy","leased_area"],"depends":["park.scope"]},
+    {"id":"park.budget","title":"三 费用与资金","wave":2,"fields":["unit_cost","building_cost"],"depends":["park.scope"]},
+    {"id":"park.risk","title":"四 风险与结论","wave":3,"fields":["gross_area","leased_area","building_cost"],"depends":["park.operations","park.budget"]}
+  ]
+}

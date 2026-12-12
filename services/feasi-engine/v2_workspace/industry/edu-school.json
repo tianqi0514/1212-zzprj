@@ -1,0 +1,51 @@
+{
+  "id": "edu-school",
+  "version": 1,
+  "title": "学校建设",
+  "template": {"id":"school-review-1","title":"学校建设项目可行性研究报告","style":"review"},
+  "fields": {
+    "classes": {"label":"办学规模","unit":"班","integer":true,"min":1,"max":150},
+    "size": {"label":"每班人数","unit":"人/班","integer":true,"min":1,"max":100},
+    "area": {"label":"地上建筑面积","unit":"㎡","integer":false,"places":2,"min":0.01,"max":500000},
+    "land": {"label":"总用地面积","unit":"㎡","integer":false,"places":2,"min":0.01,"max":999999},
+    "price": {"label":"地上建安单价","unit":"元/㎡","integer":false,"places":2,"min":0.01,"max":99999},
+    "total_floors": {"label":"建筑总层数","unit":"层","integer":true,"min":1,"max":999},
+    "highest_teaching_floor": {"label":"主要教学用房最高所在层","unit":"层","integer":true,"min":1,"max":999}
+  },
+  "metrics": {
+    "seats": {"label":"学位数","unit":"个","op":"multiply","inputs":["classes","size"],"places":0},
+    "per": {"label":"生均地上面积","unit":"㎡/生","op":"divide","inputs":["area","seats"],"places":2},
+    "cost": {"label":"地上建安费试算","unit":"万元","op":"multiply","inputs":["area","price"],"places":2,"excluded_total":"total_investment"}
+  },
+  "rules": {
+    "demo-v1": {"title":"基础试算","overrides":{}},
+    "demo-v2": {"title":"隔离回归用模拟扣减","isolated":true,"overrides":{"seats":{"offset":-1}}}
+  },
+  "quota": {"input_key":"classes","output_key":"area","method":"exact"},
+  "floor_review": {
+    "input_mapping":{"building_floors":"total_floors","highest_teaching_floor":"highest_teaching_floor"},
+    "total":"total_floors","target":"highest_teaching_floor","risk_section":"sec.09",
+    "test_rule":{"id":"synthetic-floor-1","stage":"测试学段","object":"主要教学用房","limit":3,"synthetic":true,"text":"仅供隔离试验，本例主要教学用房最高所在层为三层。"}
+  },
+  "standards":{"scope":"学校建设","mandatory":[],"requires_review":true},
+  "sections": [
+    {"id":"sec.01","title":"第1章 概述","wave":3,"fields":["classes","seats","land","area","cost"],"depends":["sec.03","sec.07","sec.09"]},
+    {"id":"sec.02","title":"第2章 项目背景和建设必要性","wave":1,"fields":[],"depends":[]},
+    {"id":"sec.03","title":"第3章 项目需求分析与产出方案","wave":1,"fields":["classes","size","seats","area","per"],"depends":["sec.02"]},
+    {"id":"sec.04","title":"第4章 项目选址与要素保障","wave":1,"fields":["land","area"],"depends":[]},
+    {"id":"sec.05.2.1","title":"5.2.1 设计总说明","wave":1,"fields":["classes","land","area"],"depends":["sec.03","sec.04"]},
+    {"id":"sec.05.2.2","title":"5.2.2 总平面设计","wave":1,"fields":["land","area"],"depends":["sec.03","sec.05.2.1"]},
+    {"id":"sec.05.2.3","title":"5.2.3 建筑设计","wave":1,"fields":["classes","seats","area","per","total_floors","highest_teaching_floor"],"depends":["sec.05.2.2"]},
+    {"id":"sec.05.2.4","title":"5.2.4 结构设计","wave":1,"fields":["area","total_floors"],"depends":["sec.05.2.3"]},
+    {"id":"sec.05.2.5","title":"5.2.5 给排水设计","wave":1,"fields":["seats"],"depends":["sec.05.2.3"]},
+    {"id":"sec.05.2.6","title":"5.2.6 暖通设计","wave":1,"fields":["area"],"depends":["sec.05.2.3"]},
+    {"id":"sec.05.2.7","title":"5.2.7 初步能源系统设计方案","wave":1,"fields":["area"],"depends":["sec.05.2.6"]},
+    {"id":"sec.05.2.8","title":"5.2.8 电气设计","wave":1,"fields":["area"],"depends":["sec.05.2.3"]},
+    {"id":"sec.05.2.9","title":"5.2.9 室外工程","wave":1,"fields":["land"],"depends":["sec.05.2.2"]},
+    {"id":"sec.06","title":"第6章 项目运营方案","wave":2,"fields":["seats","classes"],"depends":["sec.05.2.3"]},
+    {"id":"sec.07","title":"第7章 项目投融资与财务方案","wave":2,"fields":["area","price","cost"],"depends":["sec.05.2.3","sec.05.2.4","sec.05.2.5","sec.05.2.6","sec.05.2.7","sec.05.2.8","sec.05.2.9"]},
+    {"id":"sec.08","title":"第8章 影响效果分析","wave":2,"fields":["seats","land"],"depends":["sec.06"]},
+    {"id":"sec.09","title":"第9章 项目风险管控方案","wave":2,"fields":[],"depends":["sec.05.2.2","sec.05.2.3","sec.06","sec.07","sec.08"]},
+    {"id":"sec.10","title":"第10章 研究结论及建议","wave":3,"fields":["classes","seats","cost"],"depends":["sec.01","sec.09"]}
+  ]
+}
