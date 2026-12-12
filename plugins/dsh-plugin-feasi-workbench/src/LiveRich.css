@@ -1,0 +1,184 @@
+.lw-inner .format [aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.lr-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  flex-basis: 100%;
+  padding-top: 3px;
+  border-top: 1px solid var(--edge);
+  font-size: 12px;
+}
+.lw-inner .tiptap .lr-grid {
+  margin-block: 16px;
+  overflow-x: auto;
+}
+.lw-inner .lr-grid table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 14px;
+  border-collapse: collapse;
+  line-height: 1.6;
+}
+.lw-inner .lr-grid caption {
+  text-align: start;
+  color: #283957;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.lw-inner .lr-grid :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+  border: 1px solid #d9e2ee;
+  min-width: 76px;
+  padding: 6px 10px;
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lw-inner .lr-grid th {
+  background: #f2f6fc;
+  font-weight: 600;
+}
+.lw-inner .lr-grid .selectedCell {
+  background: #e3edff;
+}
+.lw-inner .lr-grid p {
+  margin: 2px 0;
+}
+.lw-inner .tiptap :is(ol, ul) {
+  padding-left: 28px;
+}
+.lw-inner .tiptap li p {
+  margin: 4px 0;
+}
+.lw-inner .tiptap :is(.lr-footnote, .lr-crossReference, .lr-blank) {
+  display: inline;
+  max-width: 100%;
+  font-size: inherit;
+  color: #345f9f;
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.lw-inner .tiptap .lr-footnote {
+  font-size: 11px;
+  vertical-align: super;
+  background: #edf3fe;
+}
+.lw-inner .tiptap .lr-blank {
+  color: #8c6021;
+  background: #fdf5e7;
+  border: 1px dashed #e1c899;
+  font-size: 0.92em;
+}
+.lw-inner .lr-figure {
+  text-align: center;
+  margin: 22px auto;
+  font-size: 14px;
+}
+.lw-inner .lr-figure button {
+  max-width: 100%;
+  vertical-align: middle;
+  padding: 4px;
+}
+.lw-inner .lr-figure .lr-preview {
+  display: block;
+  margin: auto;
+  padding: 0;
+}
+.lw-inner .lr-figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 44vh;
+  object-fit: contain;
+}
+.lw-inner .lr-figure svg {
+  height: 14px;
+  width: 14px;
+}
+.lw-inner .lr-file {
+  font-size: 12px;
+  color: #587195;
+  overflow-wrap: anywhere;
+}
+.lr-dialog {
+  background: white;
+  color: #243040;
+  width: min(390px, calc(100% - 32px));
+  margin: auto;
+  max-height: min(84vh, 650px);
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  padding: 16px 20px 20px;
+  box-shadow: 0 18px 65px #13294720;
+}
+.lr-dialog::backdrop {
+  background: #1c293b33;
+}
+.lr-dialog :is(header, .lr-actions, .lr-dimensions) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lr-dialog header {
+  justify-content: space-between;
+  font-size: 15px;
+  margin-bottom: 14px;
+}
+.lr-dialog fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.lr-dialog label {
+  display: block;
+  min-width: 0;
+  margin: 12px 0;
+  color: #405066;
+}
+.lr-dialog label:first-child {
+  margin-top: 0;
+}
+.lr-dialog .lr-dimensions label {
+  flex: 1;
+  margin: 0;
+}
+.lr-dialog :is(textarea, input, select) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  border: 1px solid #d5deea;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: white;
+  color: #19283e;
+  line-height: 1.5;
+  resize: vertical;
+}
+.lr-dialog :is(textarea, input, select):disabled {
+  opacity: 1;
+}
+.lr-dialog .lr-actions {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.lr-dialog .lr-actions span {
+  flex: 1;
+}
+.lr-dialog .lr-actions .danger {
+  color: #ac3e37;
+}
+.lr-dialog .lr-actions .primary {
+  background: #234eaa;
+  color: white;
+  padding: 8px 18px;
+}
+.lr-dialog .lr-actions .primary:hover {
+  background: #193e91;
+}

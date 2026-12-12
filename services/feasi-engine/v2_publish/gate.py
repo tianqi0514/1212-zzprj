@@ -10,7 +10,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
+from functools import cached_property
 from typing import Optional, Tuple
 
 
@@ -38,8 +39,12 @@ class Block:
     rendered: str  # Deterministic text or semantic projection of a table / figure.
     stale: bool
 
-    def digest(self) -> str:
+    @cached_property
+    def _sha256(self) -> str:
         return _hash_record("block/1", self)
+
+    def digest(self) -> str:
+        return self._sha256
 
 
 @dataclass(frozen=True)
@@ -65,13 +70,20 @@ class Draft:
     manifest_sha256: str
     sections: Tuple[Section, ...]
 
-    def digest(self) -> str:
+    @cached_property
+    def _sha256(self) -> str:
         return _hash_record("draft/1", self)
+
+    def digest(self) -> str:
+        return self._sha256
 
 
 def _hash_record(schema: str, record) -> str:
     payload = json.dumps(
-        [schema, asdict(record)], ensure_ascii=False, sort_keys=True,
+        # Same canonical JSON as dataclasses.asdict, without cloning immutable
+        # text/tuples recursively or including the per-instance digest cache.
+        [schema, record], ensure_ascii=False, sort_keys=True,
+        default=lambda item: {key: getattr(item, key) for key in item.__dataclass_fields__},
         allow_nan=False, separators=(",", ":"),
     )
     return sha256(payload.encode("utf-8"))

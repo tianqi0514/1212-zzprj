@@ -114,7 +114,7 @@ export function useDraft(d: Workspace, refresh: Refresh) {
     })
     set('尚未保存')
     window.clearTimeout(timer.current)
-    if (!failure) timer.current = window.setTimeout(() => void flush(), 480)
+    if (!failure) timer.current = window.setTimeout(() => void flush(), 280)
   }
   async function discard() {
     if (sending.current || !window.confirm('放弃此页未同步的编辑，载入服务器稿件？')) return

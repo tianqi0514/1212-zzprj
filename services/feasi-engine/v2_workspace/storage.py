@@ -88,8 +88,12 @@ def identifier(value):
     return value
 
 
+class _Connection(sqlite3.Connection):
+    """Verified heads never cross a transaction or a user request."""
+
+
 def _connect(path):
-    db = sqlite3.connect(path, timeout=10, isolation_level=None)
+    db = sqlite3.connect(path, timeout=10, isolation_level=None, factory=_Connection)
     db.row_factory = sqlite3.Row
     for flag in ("foreign_keys", "recursive_triggers"):
         db.execute("PRAGMA " + flag + "=ON")
@@ -203,12 +207,20 @@ class Store:
             migrate(db)
             db.execute("SELECT json_valid('{}')")
         self.path.chmod(0o600)
+        # Readers can inspect consistent snapshots while another role saves.
+        db = _connect(self.path)
+        try:
+            if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+                raise RuntimeError("工作目录需要支持 SQLite WAL")
+        finally:
+            db.close()
 
     @contextmanager
     def tx(self, write=False):
         db = _connect(self.path)
         try:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            db.verified_heads = {}
             yield db
             db.commit()
         except BaseException:

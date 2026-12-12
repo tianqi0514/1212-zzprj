@@ -14,6 +14,17 @@ import { Identity } from './identity'
 import { BasicWriting, FormatActions } from './editor'
 import { api, type Workspace, type Section } from './api'
 import type { Save } from './live-draft'
+import {
+  RichActions,
+  RichContext,
+  RichDialog,
+  locate,
+  richAtoms,
+  type RichEdit,
+  type RichTarget,
+  type Reference,
+} from './LiveRich'
+import { richStructure } from './LiveRichTable'
 
 export type Citation = (id: string, anchor?: string) => void
 type Tools = { data: Workspace; onSource: Citation; inspect: (key: string) => void }
@@ -151,17 +162,39 @@ type Props = Tools & {
   showNav: () => void
   active: boolean
   onMatrix: (key?: string) => void
+  target?: RichTarget
+  onReference?: Reference
 }
-export function LiveEditor({ data, section, save, inspect, onSource, showNav, active, onMatrix }: Props) {
+export function LiveEditor({
+  data,
+  section,
+  save,
+  inspect,
+  onSource,
+  showNav,
+  active,
+  onMatrix,
+  target,
+  onReference,
+}: Props) {
   const canEdit = ['owner', 'editor'].includes(data.project.role) && !data.project.archived
   const old = data.cursor.section === section.id ? data.cursor : {}
   const page = useRef<HTMLDivElement>(null),
     timer = useRef<number>(0),
     ready = useRef(false)
   const [inserting, insert] = useState(false)
+  const [entry, edit] = useState<RichEdit>()
+  const reached = useRef<number | undefined>(undefined)
   const staged = save.pending?.sid === section.id ? save.pending.content : undefined
   const editor = useEditor({
-    extensions: [Identity, BasicWriting.configure({ hardBreak: false }), ...bindings(data), protect(section)],
+    extensions: [
+      Identity,
+      BasicWriting.configure({ hardBreak: false, bulletList: {}, orderedList: {}, listItem: false }),
+      ...bindings(data),
+      ...richAtoms,
+      ...richStructure,
+      protect(section),
+    ],
     content: staged ?? section.content,
     editable: canEdit,
     shouldRerenderOnTransaction: true,
@@ -196,94 +229,107 @@ export function LiveEditor({ data, section, save, inspect, onSource, showNav, ac
       clearTimeout(timer.current)
     }
   }, [editor])
+  useEffect(() => {
+    if (!editor || !active || !target || reached.current === target.seq) return
+    const frame = requestAnimationFrame(() => {
+      if (editor.isDestroyed) return
+      locate(editor, target)
+      reached.current = target.seq
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [editor, active, target])
   if (!editor) return null
   const stale = section.blocks.filter((b) => b.stale)
   return (
     <Context.Provider value={{ data, inspect, onSource }}>
-      <div className="lw-paper" ref={page} onScroll={cursor}>
-        <div className="lw-inner">
-          <div className="lw-line lw-heading">
-            <button className="lw-mobile" title="目录" onClick={showNav}>
-              <ListTree />
-            </button>
-            <h3>{section.title}</h3>
-            <small role="status">{canEdit ? save.status || '稿件 v' + data.draft?.version : '只读'}</small>
+      <RichContext.Provider value={{ data, edit, onSource, onReference, canEdit }}>
+        <div className="lw-paper" ref={page} onScroll={cursor}>
+          <div className="lw-inner">
+            <div className="lw-line lw-heading">
+              <button className="lw-mobile" title="目录" onClick={showNav}>
+                <ListTree />
+              </button>
+              <h3>{section.title}</h3>
+              <small role="status">{canEdit ? save.status || '稿件 v' + data.draft?.version : '只读'}</small>
+            </div>
+            {save.failure && (
+              <div className="lw-note" role="alert">
+                {save.failure}
+                {save.comparison && (
+                  <details open>
+                    <summary>对照服务器稿件</summary>
+                    {save.comparison.blocks.map((b) => (
+                      <p key={b.id}>{b.rendered}</p>
+                    ))}
+                  </details>
+                )}
+                <button onClick={() => void save.flush()}>重试保存</button>
+                <button onClick={() => void save.discard()}>放弃本页编辑</button>
+              </div>
+            )}
+            {canEdit && (
+              <div className="format">
+                <FormatActions ed={editor} locked={false} />
+                <i />
+                <button aria-expanded={inserting} onClick={() => insert(!inserting)}>
+                  <Hash />
+                  插入数据
+                </button>
+                <RichActions editor={editor} />
+              </div>
+            )}
+            {entry && <RichDialog entry={entry} editor={editor} />}
+            {inserting && (
+              <div className="lw-bind">
+                {Object.entries({ ...data.pack.fields, ...data.pack.metrics }).map(([k, s]) => (
+                  <button
+                    key={k}
+                    onClick={() => {
+                      editor
+                        .chain()
+                        .focus()
+                        .unsetAllMarks()
+                        .insertContent({ type: 'metric', attrs: { field: k } })
+                        .run()
+                      insert(false)
+                    }}
+                  >
+                    {s.label} · {display(data, k)}
+                  </button>
+                ))}
+                <button aria-label="收起数据" onClick={() => insert(false)}>
+                  <X />
+                </button>
+              </div>
+            )}
+            {!data.current && (
+              <p className="lw-note">
+                材料或取值已变更，正文仍使用底账 v{data.ledger?.version}。
+                <button onClick={() => onMatrix()}>核对变更</button>
+              </p>
+            )}
+            {stale.map((b) => (
+              <div className="lw-note" key={b.id}>
+                <LockKeyhole />
+                保留原文　{b.rendered}
+                {b.fields.length > 0 && <p>本版取值　{b.fields.map((k) => display(data, k)).join('、')}</p>}
+                {canEdit && (
+                  <button
+                    disabled={!!save.pending}
+                    onClick={() => {
+                      save.change(section.id, section.content, [b.id])
+                      void save.flush()
+                    }}
+                  >
+                    {b.fields.length ? '沿用文字并更新绑定值' : '核对后保留原文'}
+                  </button>
+                )}
+              </div>
+            ))}
+            <EditorContent editor={editor} />
           </div>
-          {save.failure && (
-            <div className="lw-note" role="alert">
-              {save.failure}
-              {save.comparison && (
-                <details open>
-                  <summary>对照服务器稿件</summary>
-                  {save.comparison.blocks.map((b) => (
-                    <p key={b.id}>{b.rendered}</p>
-                  ))}
-                </details>
-              )}
-              <button onClick={() => void save.flush()}>重试保存</button>
-              <button onClick={() => void save.discard()}>放弃本页编辑</button>
-            </div>
-          )}
-          {canEdit && (
-            <div className="format">
-              <FormatActions ed={editor} locked={false} />
-              <i />
-              <button aria-expanded={inserting} onClick={() => insert(!inserting)}>
-                <Hash />
-                插入数据
-              </button>
-            </div>
-          )}
-          {inserting && (
-            <div className="lw-bind">
-              {Object.entries({ ...data.pack.fields, ...data.pack.metrics }).map(([k, s]) => (
-                <button
-                  key={k}
-                  onClick={() => {
-                    editor
-                      .chain()
-                      .focus()
-                      .unsetAllMarks()
-                      .insertContent({ type: 'metric', attrs: { field: k } })
-                      .run()
-                    insert(false)
-                  }}
-                >
-                  {s.label} · {display(data, k)}
-                </button>
-              ))}
-              <button aria-label="收起数据" onClick={() => insert(false)}>
-                <X />
-              </button>
-            </div>
-          )}
-          {!data.current && (
-            <p className="lw-note">
-              材料或取值已变更，正文仍使用底账 v{data.ledger?.version}。
-              <button onClick={() => onMatrix()}>核对变更</button>
-            </p>
-          )}
-          {stale.map((b) => (
-            <div className="lw-note" key={b.id}>
-              <LockKeyhole />
-              保留原文　{b.rendered}
-              {b.fields.length > 0 && <p>本版取值　{b.fields.map((k) => display(data, k)).join('、')}</p>}
-              {canEdit && (
-                <button
-                  disabled={!!save.pending}
-                  onClick={() => {
-                    save.change(section.id, section.content, [b.id])
-                    void save.flush()
-                  }}
-                >
-                  {b.fields.length ? '沿用文字并更新绑定值' : '核对后保留原文'}
-                </button>
-              )}
-            </div>
-          ))}
-          <EditorContent editor={editor} />
         </div>
-      </div>
+      </RichContext.Provider>
     </Context.Provider>
   )
 }
@@ -294,8 +340,14 @@ export function FactDetail({
   inspect,
   onSource,
   onMatrix,
+  onTrial,
   close,
-}: Tools & { field: string; onMatrix: (k: string) => void; close: () => void }) {
+}: Tools & {
+  field: string
+  onMatrix: (k: string) => void
+  onTrial?: (key: string) => void
+  close: () => void
+}) {
   const ledger = data.ledger!,
     fact = ledger.facts[field],
     calc = ledger.calculation,
@@ -337,8 +389,13 @@ export function FactDetail({
               <ArrowUpRight />
             </button>
           )}
-          <button className="secondary" onClick={() => onMatrix(field)}>
-            {fact.value == null ? '补充取值' : '核对与试算'}
+          {onTrial && (
+            <button className="secondary" onClick={() => onTrial(field)}>
+              调整取值
+            </button>
+          )}
+          <button className={onTrial ? 'lw-link' : 'secondary'} onClick={() => onMatrix(field)}>
+            {onTrial ? '项目事实' : fact.value == null ? '补充取值' : '核对与试算'}
           </button>
         </>
       )}

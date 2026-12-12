@@ -82,6 +82,12 @@ def read_draft(db, pid, version=None) -> Draft | None:
         head = db.execute(query + " AND draft_version=?", (pid, DOC, version)).fetchone()
     if not head:
         return None
+    cache = getattr(db, "verified_heads", None)
+    # A write (including a write rolled back to a savepoint) changes total_changes.
+    # Only reuse the exact immutable instance from the same short transaction.
+    key = (pid, tuple(head), db.total_changes)
+    if cache is not None and key in cache:
+        return cache[key]
     rows = db.execute(
         """SELECT * FROM v2_blocks WHERE project_id=? AND document_id=? AND draft_sha256=?
         ORDER BY section_id, position""", (pid, DOC, head["draft_sha256"]))
@@ -106,6 +112,8 @@ def read_draft(db, pid, version=None) -> Draft | None:
         draft = Draft(pid, DOC, head["draft_version"], head["ledger_version"], head["ledger_sha256"],
                       head["manifest_sha256"], sections)
         require(draft.digest() == head["draft_sha256"], _INTEGRITY, 409)
+        if cache is not None:
+            cache[key] = draft
         return draft
     except (KeyError, ValueError, TypeError) as exc:
         raise Problem(409, _INTEGRITY) from exc

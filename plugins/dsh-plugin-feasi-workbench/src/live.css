@@ -340,3 +340,115 @@
     grid-template-columns: 1fr;
   }
 }
+.lw-ask {
+  margin-left: auto;
+}
+.lw-ask[aria-pressed='true'] {
+  background: var(--tint);
+}
+.lw-chat-holder {
+  display: contents;
+}
+.lw-assistant {
+  width: 300px;
+  min-width: 260px;
+}
+.lw-chat {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.lw-chat .lw-query {
+  margin: 8px 0 12px 18px;
+  padding: 8px 11px;
+  background: #f0f3f7;
+  border-radius: 12px;
+  color: var(--ink);
+}
+.lw-answer {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  margin-bottom: 15px;
+}
+.lw-answer button {
+  display: flex;
+  max-width: 100%;
+  color: var(--blue);
+  text-align: left;
+}
+.lw-answer button:first-child {
+  margin-top: 8px;
+}
+.lw-suggest button {
+  font-size: 12px;
+  border: 1px solid var(--edge);
+  margin: 2px;
+}
+.lw-assistant input,
+.lw-trial input,
+.lw-audit select,
+.lw-audit input {
+  min-width: 0;
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #dce1e8;
+  border-radius: 6px;
+  background: white;
+}
+.lw-assistant button.primary {
+  padding-inline: 9px;
+}
+.lw-trial {
+  width: min(92vw, 565px);
+  max-height: 88dvh;
+  overflow: auto;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  padding: 22px;
+  color: var(--ink);
+}
+.lw-trial::backdrop {
+  background: #16172050;
+}
+.lw-trial .lw-line {
+  margin-bottom: 18px;
+}
+.lw-trial .lw-line:first-child {
+  justify-content: space-between;
+}
+.lw-trial details {
+  line-height: 1.8;
+  margin: 12px 0;
+  color: var(--muted);
+}
+.lw-trial details summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.lw-trial > form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 15px;
+}
+.lw-trial [role='alert'],
+.lw-audit [role='alert'] {
+  color: #935527;
+  padding: 8px;
+}
+.lw-line.lw-end {
+  justify-content: flex-end;
+  margin: 16px 0 0;
+}
+@media (max-width: 740px) {
+  .lw-ask span {
+    display: none;
+  }
+  .lw-bar button {
+    padding-inline: 6px;
+  }
+  .lw-trial {
+    padding: 14px;
+  }
+}

@@ -22,7 +22,7 @@ type Props = {
 }
 type Entry = { amount: string; state: Fact['state']; candidate?: string }
 type Change = { field: string; state: Fact['state']; candidate_id?: string; value?: number }
-type Preview = {
+export type Preview = {
   revision: number
   base_ledger: number
   before: Calculation
@@ -75,7 +75,7 @@ function valueError(entry: Entry, spec: Industry['fields'][string]) {
 function describeError(e: unknown) {
   return e instanceof ApiError ? e.message : '连接中断，请检查网络后重试。'
 }
-function Changes({ data, result }: { data: Workspace; result: Preview }) {
+export function Changes({ data, result }: { data: Workspace; result: Preview }) {
   const { pack, draft } = data
   const { before, after, effects, base_ledger } = result
   const items = { ...pack.fields, ...pack.metrics }
@@ -509,7 +509,14 @@ function MatrixBody({ data, focus, focusField, onSource, onWrite, refresh }: Pro
                   value={entry.state}
                   onChange={(e) => {
                     const state = e.target.value as Entry['state']
-                    stage(k, state === 'missing' ? { state, amount: '' } : { ...entry, state })
+                    stage(
+                      k,
+                      state === 'missing'
+                        ? { state, amount: '' }
+                        : source?.kind === 'standard' && state === 'assumed'
+                          ? { state, amount: entry.amount }
+                          : { ...entry, state },
+                    )
                   }}
                 >
                   {fact.state === 'conflict' && (
@@ -538,6 +545,11 @@ function MatrixBody({ data, focus, focusField, onSource, onWrite, refresh }: Pro
                           ? '手动填写 · ' + options[k].length + ' 个候选'
                           : '手动填写'}
                     </option>
+                    {candidate && source?.kind === 'standard' && (
+                      <option disabled value={candidate.candidate_id}>
+                        定额 · {caption(candidate)}
+                      </option>
+                    )}
                     {options[k].map((c) => (
                       <option key={c.candidate_id} value={c.candidate_id}>
                         {caption(c)}

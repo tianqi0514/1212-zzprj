@@ -134,7 +134,79 @@ export type Section = {
   }[]
 }
 export type Draft = { version: number; sha256: string; ledger_version: number; sections: Section[] }
+export type Issue = {
+  id: string
+  code: string
+  rule: string
+  message: string
+  action: string
+  severity: 'block' | 'warn' | 'info'
+  stages: string[]
+  section: string | null
+  block: string | null
+  fields: string[]
+  evidence: { source_id: string; anchor_id: string }[]
+  start?: number
+  end?: number
+  text?: string
+  cell?: string
+  item?: number
+  paragraph?: number
+  suggested_value?: number | null
+}
+export type Audit = {
+  sha256: string
+  issues: Issue[]
+  pending: number
+  review_blockers: string[]
+  final_blockers: string[]
+  review: { reviewer: string; reason: string; id: string; items: Record<string, string>[] } | null
+  approval: { approver: string; reason: string; id: string } | null
+}
+export type Artifact = {
+  export_id: string
+  sha256: string
+  draft_sha256: string
+  work_revision: number
+  draft_version: number
+  ledger_version: number
+  published_at: string
+  kind: 'review' | 'request' | 'brief' | 'final'
+}
+export type Feedback = {
+  id: string
+  export_id: string
+  fingerprint: string
+  author: string
+  text: string
+  quote: string
+  section: string | null
+  block: string | null
+  cell?: string | null
+  offset?: number | null
+  end?: number | null
+  status: 'located' | 'manual'
+  reason: string
+  decision: 'resolved' | 'dismissed' | 'reopened' | null
+  note: string | null
+  decision_actor: string | null
+  decision_draft: string | null
+  decision_block: string | null
+}
+export type Job = {
+  id: string
+  kind: 'check' | 'write' | 'blind'
+  scope: 'pilot' | 'full'
+  status: string
+  section_id?: string
+  ledger_version: number
+  draft_sha256: string
+}
 export type Workspace = {
+  jobs: Job[]
+  audit: Audit | null
+  files: Artifact[]
+  feedback: Feedback[]
   user: string
   project: Project
   pack: Industry

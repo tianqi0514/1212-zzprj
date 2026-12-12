@@ -204,7 +204,9 @@ def validate(db, pid, pack, ledger, draft, *, coverage=None) -> list[dict]:
     for sid in (name for name in outline if name not in section_ids):
         issue("V6","MISSING_SECTION","缺少适用章节。","补齐该节并重新检查",section=sid,stages=_FINAL)
     held=set(documents.held_bindings(draft,pack,ledger))
-    if draft.draft_version>1:
+    if draft.draft_version>1 and db.execute(
+            "SELECT 1 FROM v2_drafts WHERE project_id=? AND document_id=? AND draft_version=? AND ledger_version<>?",
+            (pid,draft.document_id,draft.draft_version-1,draft.ledger_version)).fetchone():
         previous=documents.read_draft(db,pid,draft.draft_version-1)
         if previous and previous.ledger_version!=draft.ledger_version:
             for bid in protected_changes(previous,draft):

@@ -115,20 +115,100 @@ test('标准库 · 授权原文、同号条文说明、返回检索位置', asyn
   await navigate(page, '技术标准')
   await page.getByRole('button', { name: /归档标准/ }).click()
   await expect(page.getByLabel('资料类型')).toHaveValue('standard')
-  await page
-    .getByLabel('选择文件')
-    .setInputFiles({
-      name: '合成标准.txt',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('2.1.2 教学用房合成示例\n条文说明\n2.1.2 同号说明'),
-    })
+  await page.getByLabel('选择文件').setInputFiles({
+    name: '合成标准.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('2.1.2 教学用房合成示例\n条文说明\n2.1.2 同号说明'),
+  })
   await expect(page.locator('.ls-text').first()).toContainText('教学用房')
   await navigate(page, '技术标准')
   await page.getByLabel('检索原文').fill('教学用房')
   await page.locator('.lk-hit').first().click()
-  await expect(page.locator('.lk-related').getByText('2.1.2 同号说明',{exact:true})).toBeVisible()
+  await expect(page.locator('.lk-related').getByText('2.1.2 同号说明', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '查看原件', exact: true }).click()
   await expect(page.locator('.ls-anchor[data-target=true]')).toContainText('教学用房')
   await page.locator('.lw-top button').click()
   await expect(page.getByLabel('检索原文')).toHaveValue('教学用房')
+})
+
+import { join, resolve } from 'node:path'
+import { execFileSync } from 'node:child_process'
+
+test('正文试算取消、确认、队列、真实下载与批注回流', async ({ page }) => {
+  test.setTimeout(55000)
+  page.setDefaultTimeout(8000)
+  await service.create(page)
+  await initialLedger(page)
+  const editor = page.getByRole('textbox', { name: '报告正文' })
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await editor.getByRole('button', { name: '36 班' }).click()
+  for (const commit of [false, true]) {
+    await click('调整取值')
+    await page.getByLabel('拟议取值').fill('48')
+    await click('查看影响')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('2,400')
+    await expect(dialog).toContainText('11.67')
+    await expect(dialog).toContainText('15,400')
+    if (!commit) {
+      await click('取消')
+      await expect(page.locator('.lw-bar')).toContainText('底账 v1')
+      await expect(editor).toContainText('36 班')
+    } else {
+      await page.getByLabel('变更依据').fill('经讨论采用扩班方案')
+      await click('确认发布 v2')
+      await expect(editor).toContainText('48 班')
+      await expect(editor).toContainText('11.67')
+    }
+  }
+  await navigate(page, '项目事实')
+  await click('确认本版')
+  await click('确认使用本版')
+  await expect(page.locator('.lm-bar')).toContainText('已确认')
+  await navigate(page, '三波次审校')
+  await click('三波次任务')
+  await click('开始检查')
+  await expect(page.locator('.lw-audit [role=status]')).toContainText('需处理')
+  await click('交付与批注')
+  await expect(page.getByRole('button', { name: '导出正式稿' })).toBeDisabled()
+  await click('导出审阅稿')
+  const pending = page.waitForEvent('download')
+  await click('确认导出')
+  const downloaded = await pending
+  const review = join(service.home, 'test-review.docx')
+  await downloaded.saveAs(review)
+  const returned = join(service.home, 'test-comments.docx')
+  execFileSync(
+    process.env.PYTHON || 'python3.11',
+    [
+      '-B',
+      '-c',
+      `
+from v2_workspace.test_ooxml import feedback_fixture,WATERMARK
+from pathlib import Path
+import sys,json,sqlite3,zipfile
+home,review,returned=map(Path,sys.argv[1:])
+with sqlite3.connect(home/'workbench-v2.sqlite3') as db:
+    mapping=json.loads(db.execute("SELECT mapping FROM v2_artifacts").fetchone()[0])
+with zipfile.ZipFile(review) as doc:
+    text=doc.read("word/document.xml").decode()
+    assert WATERMARK in text and '2,400' in text and '11.67' in text and '15,400' in text and '1,800' not in text
+returned.write_bytes(feedback_fixture(review.read_bytes(),mapping))
+`,
+      service.home,
+      review,
+      returned,
+    ],
+    { cwd: resolve('../../services/feasi-engine') },
+  )
+  for (const n of [0, 4]) {
+    await click('导入批注')
+    await page.getByLabel('选择批注文件').setInputFiles(returned)
+    await click('确认导入')
+    await expect(page.locator('.ld-root')).toContainText('重复 ' + n)
+  }
+  await expect(page.locator('.ld-root')).toContainText('待人工定位')
+  await navigate(page, '报告共编')
+  await expect(editor).toContainText('48 班')
+  await expect(editor).not.toContainText('请说明这一取值')
 })

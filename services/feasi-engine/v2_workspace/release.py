@@ -74,7 +74,7 @@ def _epoch(db, pid):
     # Neither reinstating an approver nor closing a returned comment revives a prior sign-off.
     return db.execute(
         """SELECT coalesce(max(work_revision),0) FROM v2_results
-                     WHERE project_id=? AND operation IN ('members','contracts','feedback','feedback-action','archive','library-tag')""",
+                     WHERE project_id=? AND operation IN ('members','contracts','feedback','feedback-action','archive','library-tag','library')""",
         (pid,),
     ).fetchone()[0]
 

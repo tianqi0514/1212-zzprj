@@ -1,0 +1,82 @@
+.lw-audit {
+  padding-top: 0;
+  scroll-padding-top: 60px;
+}
+.lw-tabs {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: 12px 0 10px;
+  border-bottom: 1px solid var(--edge);
+  background: white;
+  margin-bottom: 15px;
+}
+.lw-tabs button[aria-pressed='true'] {
+  font-weight: 600;
+  background: var(--soft);
+}
+.lw-tabs button:last-child {
+  margin-left: auto;
+}
+.lw-form {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.lw-form select {
+  max-width: 320px;
+  min-width: 96px;
+}
+.lw-audit-row {
+  border-bottom: 1px solid var(--edge);
+  padding: 9px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lw-audit-row button:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  line-height: 1.6;
+}
+.lw-audit-row span {
+  display: flex;
+  align-items: center;
+  color: var(--blue);
+  font-size: 12px;
+}
+.lw-audit-row .lw-link {
+  flex-shrink: 0;
+}
+.lw-log,
+.lw-candidate {
+  margin: 18px 0;
+  line-height: 1.8;
+}
+.lw-audit summary {
+  cursor: pointer;
+  padding: 6px 0;
+  font-weight: 600;
+}
+.lw-audit .lw-problem {
+  color: var(--gold);
+  margin: 3px 7px;
+  line-height: 1.6;
+}
+@media (max-width: 530px) {
+  .lw-tabs {
+    gap: 1px;
+  }
+  .lw-tabs button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .lw-form select {
+    max-width: 100%;
+  }
+  .lw-audit-row {
+    flex-wrap: wrap;
+  }
+}

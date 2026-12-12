@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Archive,
   ArrowLeft,
-  ChevronRight,
+  MessageSquare,
   FolderOpen,
   History,
   ListChecks,
@@ -16,10 +16,12 @@ import { api, ApiError, type Candidate, type Project, type Workspace, type Draft
 import { Projects } from './Projects'
 import { LiveStandards } from './LiveStandards'
 import { LiveSources } from './LiveSources'
+import { LiveAssistant, LiveTrial } from './LiveAssistant'
 import { LiveMatrix } from './LiveMatrix'
 import { FactDetail, LiveEditor } from './LiveEditor'
 import { useDraft, recover } from './live-draft'
 import { modules, allAreas } from './shell'
+import { LiveWaves } from './LiveWaves'
 import './live.css'
 
 type View = keyof typeof modules | 'archive' | 'history'
@@ -27,7 +29,7 @@ type Location = { source_id: string; anchor_id?: string }
 const labels = { ...allAreas, history: '版本记录' }
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : '暂时无法连接服务，请重试。')
 const url = (id: string) => '/v2/projects/' + id + '/'
-const target = () => location.hash.match(/^#project-([a-f0-9]{32})$/)?.[1]
+const target = () => location.hash.match(/^#project-([a-f0-9]{32}|prj-[a-f0-9]{10})$/)?.[1]
 export function LiveWorkspace() {
   const [pid, choose] = useState(target)
   const [data, update] = useState<Workspace>()
@@ -113,9 +115,18 @@ function Desk({
   const [focus, pick] = useState<Candidate>(),
     [focusField, focusOn] = useState<string>()
   const [field, inspect] = useState<string>()
+  const [chat, assistant] = useState(false)
+  const [trial, propose] = useState<Parameters<typeof LiveTrial>[0]['initial']>()
+  const [targetBlock, focusBlock] = useState<{ block: string; start?: number; end?: number; seq: number }>()
   const save = useDraft(data, refresh)
   const active = draft?.sections.find((s) => s.id === sid) ?? draft?.sections[0]
-  const getProject = async () => (await refresh()).project
+  const [generation, bump] = useState(0)
+  const sync = async () => {
+    const next = await refresh()
+    if (next.draft?.sha256 !== draft?.sha256 && !save.pending) bump((n) => n + 1)
+    return next
+  }
+  const getProject = async () => (await sync()).project
   const changed = Object.values(data.facts).filter((f) => f.state === 'conflict').length
   const gaps = Object.entries(data.facts).filter(([, f]) => f.value == null)
   const jump = async (next: View, target?: string) => {
@@ -129,6 +140,12 @@ function Desk({
     toggle(false)
     list(false)
     show(next)
+  }
+  function toBlock(sid: string, block?: string, span?: { start?: number; end?: number }) {
+    focusBlock(block ? { ...span, block, seq: Date.now() } : undefined)
+    assistant(false)
+    inspect(undefined)
+    void jump('write', sid)
   }
   function source(source_id: string, anchor_id?: string) {
     locate({ source_id, anchor_id })
@@ -151,6 +168,7 @@ function Desk({
         toggle(false)
         list(false)
         inspect(undefined)
+        assistant(false)
       }
     }
     window.addEventListener('keydown', esc)
@@ -252,6 +270,20 @@ function Desk({
             ) : (
               <small>{pack.title}</small>
             ))}
+          {view === 'write' && active && (
+            <button
+              aria-label="写作助手"
+              className="lw-ask"
+              aria-pressed={chat}
+              onClick={() => {
+                inspect(undefined)
+                assistant(!chat)
+              }}
+            >
+              <MessageSquare />
+              <span>写作助手</span>
+            </button>
+          )}
           <button className="lw-archive" onClick={() => void jump('archive')}>
             <Archive />
             材料
@@ -301,26 +333,56 @@ function Desk({
                 ))}
               </div>
               <LiveEditor
-                key={active.id + '/' + data.ledger?.version + '/' + save.reset}
+                key={active.id + '/' + data.ledger?.version + '/' + save.reset + '/' + generation}
                 data={data}
                 section={active}
                 save={save}
                 active={view === 'write'}
                 onSource={source}
-                inspect={inspect}
+                inspect={(k) => {
+                  assistant(false)
+                  inspect(k)
+                }}
+                {...{ onReference: toBlock, target: targetBlock }}
                 showNav={() => list(true)}
                 onMatrix={facts}
               />
-              {field && (
+              {(field || chat) && (
                 <button
                   aria-label="关闭取值面板"
                   className="lw-overlay lw-screen"
-                  onClick={() => inspect(undefined)}
+                  onClick={() => {
+                    inspect(undefined)
+                    assistant(false)
+                  }}
                 />
               )}
-              {field ? (
+              <div className="lw-chat-holder" hidden={!chat}>
+                <LiveAssistant
+                  data={data}
+                  onMatrix={facts}
+                  onSource={source}
+                  close={() => assistant(false)}
+                  trial={propose}
+                />
+              </div>
+              {trial && (
+                <LiveTrial
+                  data={data}
+                  initial={trial}
+                  refresh={refresh}
+                  close={() => propose(undefined)}
+                  onMatrix={facts}
+                />
+              )}
+              {chat ? null : field ? (
                 <FactDetail
                   field={field}
+                  {...{
+                    onTrial: async (key: string) => {
+                      if (await save.flush()) propose({ field: key })
+                    },
+                  }}
                   onSource={source}
                   data={data}
                   inspect={inspect}
@@ -329,6 +391,12 @@ function Desk({
                 />
               ) : (
                 <div className="lw-side">
+                  {data.audit &&
+                    data.audit.issues.some((i) => i.code === 'MANUAL_VALUE' && i.section === active.id) && (
+                      <button className="lw-link" onClick={() => void jump('waves')}>
+                        核对手写取值
+                      </button>
+                    )}
                   <div className="lw-line">
                     <strong>待补资料</strong>
                     <small>{gaps.length} 项</small>
@@ -382,46 +450,16 @@ function Desk({
             }}
           />
         </div>
-        {view === 'waves' && (
-          <div className="lw-list">
-            <h3>三波次审校</h3>
-            {changed > 0 && (
-              <button className="lw-link" onClick={() => facts()}>
-                {changed} 项取值待裁定
-              </button>
-            )}
-            {[1, 2, 3].map((w) => (
-              <div key={w}>
-                <h4>第{w}波</h4>
-                {pack.sections
-                  .filter((s) => s.wave === w)
-                  .map((s) => {
-                    const item = draft?.sections.find((t) => t.id === s.id)
-                    const need = data.working.section_gaps[s.id]?.length
-                    return (
-                      <button
-                        key={s.id}
-                        className="lw-row"
-                        onClick={() => (item ? void jump('write', s.id) : facts())}
-                      >
-                        {s.title}
-                        <span>
-                          {item?.status === 'stale'
-                            ? '人工段落待核'
-                            : need
-                              ? need + ' 项待补'
-                              : item
-                                ? '待审校'
-                                : '未建稿'}
-                        </span>
-                        <ChevronRight />
-                      </button>
-                    )
-                  })}
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="ds-body" hidden={view !== 'waves'}>
+          <LiveWaves
+            data={data}
+            refresh={sync}
+            onMatrix={facts}
+            onSource={source}
+            jump={toBlock}
+            active={view === 'waves'}
+          />
+        </div>
         {view === 'history' && (
           <>
             {top('版本记录')}

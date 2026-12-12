@@ -1,0 +1,197 @@
+.ld-root {
+  container-type: inline-size;
+  min-width: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.ld-root svg {
+  width: 15px;
+  height: 15px;
+}
+.ld-root small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ld-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.ld-title {
+  margin: 20px 0 10px;
+}
+.ld-title h4,
+.ld-head h3 {
+  margin: 0;
+}
+.ld-head {
+  margin-bottom: 6px;
+}
+.ld-head button,
+.ld-action {
+  margin-left: auto;
+}
+.ld-exports {
+  gap: 8px;
+}
+.ld-state {
+  padding: 10px 0;
+}
+.ld-link,
+.ld-root [role='status'],
+.ld-root [role='alert'] button,
+.ld-warning button {
+  color: var(--blue);
+}
+.ld-link {
+  padding: 5px 7px;
+  gap: 4px;
+}
+.ld-root [role='alert'],
+.ld-root .ld-warning {
+  color: #955012;
+  margin-top: 10px;
+}
+.ld-summary,
+.ld-comment {
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+}
+.ld-summary summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.ld-summary p {
+  margin-top: 4px;
+}
+.ld-file {
+  padding: 7px 0;
+}
+.ld-file + .ld-file {
+  border-top: 1px solid #f1f3f6;
+}
+.ld-file > div {
+  flex: 1 1 200px;
+}
+.ld-file > div > small:last-child {
+  display: block;
+}
+.ld-filter {
+  gap: 4px;
+  margin: 8px 0;
+}
+.ld-filter button {
+  font-size: 12px;
+  padding: 4px 9px;
+  color: var(--muted);
+}
+.ld-filter button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.ld-comment > div:not(.ld-row),
+.ld-root blockquote {
+  white-space: pre-wrap;
+}
+.ld-comment .ld-row {
+  margin-bottom: 5px;
+}
+.ld-root blockquote {
+  font-size: 12px;
+  margin: 7px 0;
+  border-left: 3px solid #cbd5e1;
+  color: var(--muted);
+  padding: 2px 9px;
+  max-height: 138px;
+  overflow: auto;
+}
+.ld-anchor {
+  display: block;
+  height: 1px;
+  overflow: hidden;
+}
+.ld-dialog {
+  width: min(490px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 20px 22px;
+}
+.ld-dialog label {
+  display: block;
+  margin-top: 12px;
+}
+.ld-dialog p {
+  margin: 10px 0;
+}
+.ld-dialog select,
+.ld-dialog input:not([type='checkbox']) {
+  display: block;
+  border: 1px solid #dce1e6;
+  background: white;
+  color: var(--ink);
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  border-radius: 7px;
+  margin-top: 5px;
+  padding: 6px 8px;
+}
+.ld-dialog select {
+  text-overflow: ellipsis;
+}
+.ld-dialog .ld-row select {
+  width: auto;
+  flex: 1;
+}
+.ld-dialog textarea {
+  min-height: 58px;
+  margin-top: 5px;
+}
+.ld-dialog input[type='checkbox'] {
+  margin: 0 4px 2px 0;
+  vertical-align: middle;
+}
+.ld-dialog input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.ld-coverage {
+  margin: 12px 0;
+}
+.ld-coverage fieldset {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  margin: 0 0 12px;
+  padding: 7px 12px 12px;
+}
+.ld-coverage .ld-row {
+  margin-top: 7px;
+}
+.ld-end {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+@container (max-width:580px) {
+  .ld-exports {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ld-root .secondary,
+  .ld-root .primary {
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .ld-file > div {
+    flex-basis: calc(100% - 35px);
+  }
+  .ld-dialog {
+    padding: 14px;
+  }
+  .ld-root .ld-action {
+    margin-left: 0;
+  }
+}
