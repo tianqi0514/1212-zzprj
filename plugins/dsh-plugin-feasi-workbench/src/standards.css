@@ -89,7 +89,7 @@
 }
 .st-summary b,
 .st-summary button {
-  color: #191c20;
+  color: #244f93;
 }
 .st-summary button {
   padding: 3px 0;
@@ -142,7 +142,8 @@
   color: var(--st-dim);
 }
 .st-search:focus-within {
-  border-color: #727780;
+  border-color: #9ab9ec;
+  box-shadow: 0 0 0 2px #edf4ff;
 }
 .st-search input {
   min-width: 0;
@@ -213,13 +214,13 @@
   width: 100%;
   text-align: left;
   border: 1px solid transparent;
-  padding: 13px 12px;
+  padding: 12px;
   border-radius: 9px;
 }
 .st-list .st-item[aria-current='true'],
 .st-list .st-item[aria-current='true']:hover:not(:disabled) {
   background: white;
-  border-color: #dfe2e7;
+  border-color: #c5d8f7;
   box-shadow: 0 1px 3px #14161a08;
 }
 .st-line,
@@ -234,7 +235,7 @@
   display: block;
   font-size: 12px;
   color: var(--st-dim);
-  margin: 5px 0 6px;
+  margin: 5px 0 0;
 }
 .st-abstract {
   display: block;
@@ -255,9 +256,8 @@
   font-size: 18px;
   margin: 8px 0 3px;
 }
-.st-origin {
-  font-size: 12px;
-  color: var(--st-dim);
+.st-mobile-note {
+  display: none;
 }
 .st-reader p {
   line-height: 1.85;
@@ -271,7 +271,7 @@
   margin: 12px 0;
   padding: 13px 16px;
   background: var(--st-shade);
-  border-left: 2px solid #bec4cc;
+  border-left: 2px solid #a5c3f3;
 }
 .st-reader h4 {
   font-size: 13px;
@@ -311,25 +311,21 @@
 }
 .st-action {
   margin-top: 18px;
-  gap: 14px;
-}
-.st-action p {
-  font-size: 12px;
-  line-height: 1.7;
-  flex: 1;
-  color: var(--st-dim);
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .st-action button {
   flex-shrink: 0;
 }
 .st-root .st-confirm {
-  background: #111318;
+  background: #3266bc;
   color: white;
   padding: 7px 12px;
   font-size: 12px;
 }
 .st-root .st-confirm:hover:not(:disabled) {
-  background: #34383e;
+  background: #255397;
 }
 .st-root .st-back {
   display: none;
@@ -343,13 +339,6 @@
   }
   .st-tiers button {
     font-size: 12px;
-  }
-  .st-action {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .st-action button {
-    align-self: flex-end;
   }
   .st-count {
     gap: 4px;
@@ -365,6 +354,12 @@
   }
   .st-reader {
     flex: 1;
+  }
+  .st-mobile-note {
+    display: block;
+  }
+  .st-title {
+    flex-wrap: wrap;
   }
   .st-root .st-back {
     display: inline-flex;

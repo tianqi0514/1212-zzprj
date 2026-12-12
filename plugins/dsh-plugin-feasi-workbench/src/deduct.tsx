@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Search,
   FileText,
-  Plus,
   Check,
   X,
   History,
@@ -25,7 +24,6 @@ import {
   affected,
   differences,
   clauses,
-  project,
   chapterNames,
   valueBasis,
   fieldOrigin,
@@ -60,10 +58,11 @@ const subjects: { section: string; rows: Metric[] }[][] = [
   [{ section: '7.1　地上工程费用', rows: ['area', 'price', 'cost'] }],
 ]
 const related: Record<Key, number> = { classes: 1, size: 1, area: 2, land: 2, price: 3 }
+const inputGroup: Record<Key, number> = { classes: 0, size: 0, area: 1, land: 1, price: 2 }
 const notes = [
-  '生均地上面积按地上建筑面积与学位数计算。用地面积单独核对。',
-  '核对平面布置与教学用房所在层。仅凭总层数无法判断是否符合要求。',
-  '仅计算地上建安费。地下工程和其他费用另行核实。',
+  '用地面积单独核对，不参与生均地上面积计算。',
+  '教学用房楼层需对照平面图核实。',
+  '地上建安费按假设单价估算，不含地下工程等费用。',
 ]
 export function Deduct({
   inbound,
@@ -80,10 +79,14 @@ export function Deduct({
   archive,
 }: Props) {
   const [step, show] = useState(inbound ? 1 : 2),
-    [group, choose] = useState(0),
+    [selection, selectGroup] = useState<{ field: Key; group: number }>(),
     [search, query] = useState(''),
-    [ref, read] = useState(inbound || 1),
+    [ref, read] = useState(inbound || related[field]),
     [side, expand] = useState(false)
+  const group = selection?.field === field ? selection.group : inputGroup[field]
+  function choose(group: number) {
+    selectGroup({ field, group })
+  }
   const { facts, version } = latest(book),
     draft = { ...facts, [field]: valid ? Number(amount) : facts[field] }
   const old = calc(facts),
@@ -100,7 +103,8 @@ export function Deduct({
   }
   function change(k: Key, n?: string) {
     trial(k, n)
-    choose(k === 'price' ? 2 : k === 'area' || k === 'land' ? 1 : 0)
+    selectGroup(undefined)
+    if (step !== 1) read(related[k])
     show(2)
     expand(false)
   }
@@ -108,44 +112,28 @@ export function Deduct({
     if (k === 'seats') return next.classes + ' × ' + next.size
     if (k === 'per') return digits(next.area) + ' ÷ ' + digits(next.seats)
     if (k === 'cost') return digits(next.area) + ' × ' + digits(next.price) + ' ÷ 10,000'
-    return field === k && diff.length ? '本次试算输入' : valueBasis(book, version, k)
+    if (field === k && diff.length) return k === 'price' ? '本次假设单价' : '本次试算输入'
+    return null
   }
   const active = clauses[ref - 1]
   return (
     <div className="de-shell">
-      {side && <button className="de-scrim" aria-label="关闭项目栏" onClick={() => expand(false)} />}
+      {side && <button className="de-scrim" aria-label="关闭材料栏" onClick={() => expand(false)} />}
       <div className={'de-side' + (side ? ' de-visible' : '')}>
         <div className="de-search">
           <Search />
           <input
             value={search}
-            placeholder="搜索项目、材料"
-            aria-label="搜索项目、材料"
+            placeholder="搜索材料"
+            aria-label="搜索材料"
             onChange={(e) => query(e.target.value)}
           />
           {q && (
-            <button onClick={() => query('')}>
+            <button aria-label="清空搜索" onClick={() => query('')}>
               <X />
             </button>
           )}
         </div>
-        <div className="de-cap">
-          我的项目<span>1</span>
-        </div>
-        {matches(project + '北京教育设施') && (
-          <button
-            className="de-project"
-            onClick={() => {
-              show(2)
-              expand(false)
-            }}
-          >
-            <b>{project}</b>
-            <div>
-              北京市 · 中学 <i>{blockers(book).length} 项待核</i>
-            </div>
-          </button>
-        )}
         <div className="de-cap">
           项目材料<span>{visible.length}</span>
         </div>
@@ -180,35 +168,31 @@ export function Deduct({
       </div>
       <div className="de-panel">
         <div className="de-head">
-          <button className="de-mobile" aria-label="项目与材料" onClick={() => expand(true)}>
+          <button className="de-mobile" aria-label="材料与版本" onClick={() => expand(true)}>
             <PanelLeft />
           </button>
-          <div>
-            <h1>{project}</h1>
-            <div className="de-tags">
-              <i>合成示例</i>
-              <span>北京市 · 教育设施 · 新建</span>
-              <span>底账 v{version}</span>
-            </div>
+          <div className="de-steps">
+            {['项目条件', '依据材料', '方案试算'].map((s, n) => (
+              <button
+                key={n}
+                className={step === n ? 'active' : ''}
+                aria-pressed={step === n}
+                onClick={() => show(n)}
+              >
+                {s}
+              </button>
+            ))}
           </div>
-          <button className="primary" onClick={() => write()}>
-            进入报告写作
-            <ArrowRight />
+          <i>合成示例</i>
+          <button className="secondary" onClick={() => write()}>
+            报告写作 <ArrowRight />
           </button>
-        </div>
-        <div className="de-steps">
-          {['项目条件', '依据材料', '推演与核对'].map((s, n) => (
-            <button key={n} className={step === n ? 'active' : ''} onClick={() => show(n)}>
-              <span>{n + 1}</span>
-              {s}
-            </button>
-          ))}
         </div>
         <div className="de-scroll" key={step}>
           {step === 0 ? (
             <>
               <div className="de-bar">
-                <h3>当前底账 · 项目条件</h3>
+                <h3>底账 v{version}</h3>
                 <button className="secondary" onClick={history}>
                   版本记录
                 </button>
@@ -250,11 +234,11 @@ export function Deduct({
                   </tbody>
                 </table>
               </div>
-              <p>调整后先看试算结果，确认并发布后才会改变项目底账。建安单价仍为示例假设。</p>
+              <p>试算不改变底账，确认发布后才生效。</p>
             </>
           ) : step === 1 ? (
             <>
-              <div className="de-groups">
+              <div className="de-groups de-materials">
                 {clauses.map(([t], n) => (
                   <button className={ref === n + 1 ? 'active' : ''} key={n} onClick={() => view(n + 1)}>
                     {t}
@@ -271,7 +255,7 @@ export function Deduct({
                 </button>
               </div>
               <blockquote>{active[2]}</blockquote>
-              <h4>对应条件与试算</h4>
+              <h4>当前取值</h4>
               {inputs
                 .filter((k) => (ref === 4 ? k === 'classes' : related[k] === ref))
                 .map((k) => (
@@ -286,7 +270,9 @@ export function Deduct({
                     </button>
                   </div>
                 ))}
-              <p>原始材料与已采纳决定分别保留。变更后的取值以最新底账为准。</p>
+              {ref === 4 && old.size !== 50 ? (
+                <p>{'仅试算班数，每班人数沿用当前底账的 ' + old.size + ' 人。'}</p>
+              ) : null}
             </>
           ) : (
             <>
@@ -301,11 +287,15 @@ export function Deduct({
                     ))}
                   </select>
                 </label>
-                <span>{fmt(facts[field], field)}</span>
+                <span>底账 {fmt(facts[field], field)}</span>
                 <ArrowRight />
                 <label className="de-num">
                   <input
                     type="number"
+                    inputMode="numeric"
+                    step={1}
+                    aria-invalid={!valid}
+                    onFocus={(e) => e.target.select()}
                     min={limits[field][0]}
                     max={limits[field][1]}
                     aria-label="试算值"
@@ -316,39 +306,41 @@ export function Deduct({
                 </label>
                 <button
                   className="de-clear"
-                  onClick={() => changeAmount(String(facts[field]))}
+                  onClick={() => {
+                    changeAmount(String(facts[field]))
+                    selectGroup(undefined)
+                  }}
                   disabled={!diff.length && valid}
                 >
                   还原
                 </button>
                 <button className="primary" disabled={!valid || !diff.length} onClick={publish}>
-                  核对并发布
+                  预览变更
                 </button>
               </div>
               {!valid ? (
-                <div className="alert">请输入 {limits[field].join(' 至 ')} 的整数。下表保留底账值。</div>
+                <div className="alert" role="alert">
+                  请输入 {limits[field].join(' 至 ')} 的整数。下方显示底账值。
+                </div>
               ) : diff.length ? (
                 <div className="de-info">
-                  <b>试算结果</b>
+                  <b>未发布</b>
                   <span>
-                    <strong>{diff.length}</strong> 项指标变化，涉及 <strong>{impacted.length}</strong>{' '}
-                    个章节。
+                    <strong>{diff.length}</strong> 项变化 · <strong>{impacted.length}</strong> 章 ·
                     {next.cost === old.cost
-                      ? '地上建安费保持 ' + digits(old.cost) + ' 万元。'
+                      ? '地上建安费不变，' + digits(old.cost) + ' 万元。'
                       : '地上建安费调整为 ' + digits(next.cost) + ' 万元。'}
                   </span>
-                  <button onClick={() => choose(3)}>
-                    查看影响
+                  <button onClick={() => (group === 3 ? selectGroup(undefined) : choose(3))}>
+                    {group === 3 ? '返回试算' : '查看影响'}
                     <ChevronRight />
                   </button>
                 </div>
               ) : (
                 <div className="de-info">
-                  <b>当前底账</b>
-                  <span>已发布 v{version}，调整条件可继续比较方案。</span>
+                  <span>与底账 v{version} 一致</span>
                   <button onClick={() => change('classes', facts.classes === 36 ? '48' : '36')}>
-                    <Plus />
-                    班数比选
+                    按 {facts.classes === 36 ? '48' : '36'} 班试算
                   </button>
                 </div>
               )}
@@ -377,7 +369,7 @@ export function Deduct({
                   ))}
                   <p>
                     {impacted.length
-                      ? '以上为直接绑定的章节，专业论证仍需人工复核。点击章节查看已发布底账的正文。'
+                      ? '点击查看当前正文。锁定章节保留原值，专业判断需人工复核。'
                       : '当前无试算差异。'}
                   </p>
                 </>
@@ -389,8 +381,8 @@ export function Deduct({
                         <tr>
                           <th>推演项</th>
                           <th>底账 v{version}</th>
-                          <th>试算结果与算式</th>
-                          <th>来源</th>
+                          <th>试算值</th>
+                          <th>底账依据</th>
                           <th>变化</th>
                         </tr>
                       </thead>
@@ -403,6 +395,7 @@ export function Deduct({
                           </tr>
                           {rows.map((k) => {
                             const input = inputs.includes(k as Key),
+                              explanation = detail(k),
                               d = next[k] - old[k],
                               basis = input ? fieldOrigin(book, version, k as Key).version : 0
                             return (
@@ -411,29 +404,26 @@ export function Deduct({
                                 <td>{fmt(old[k], k)}</td>
                                 <td>
                                   <strong>{fmt(next[k], k)}</strong>
-                                  <small>{detail(k)}</small>
+                                  {explanation && <small>{explanation}</small>}
+                                  {k === 'classes' && diff.includes(k) && next.classes === 48 && (
+                                    <button className="de-reference" onClick={() => view(4)}>
+                                      参考比选意见
+                                      <ChevronRight />
+                                    </button>
+                                  )}
                                 </td>
                                 <td>
                                   {input ? (
                                     <button
                                       className={'de-origin' + (k === 'price' ? ' assumed' : '')}
-                                      onClick={() =>
-                                        k === 'classes' && diff.includes(k) && next.classes === 48
-                                          ? view(4)
-                                          : basis > 1
-                                            ? history()
-                                            : view(related[k as Key])
-                                      }
+                                      title={valueBasis(book, version, k)}
+                                      onClick={() => (basis > 1 ? history() : view(related[k as Key]))}
                                     >
-                                      {k === 'classes' && diff.includes(k) && next.classes === 48
-                                        ? '比选意见'
-                                        : basis > 1
-                                          ? '决策记录'
-                                          : k === 'price'
-                                            ? '测算假设'
-                                            : related[k as Key] === 1
-                                              ? '项目任务书'
-                                              : '规划条件'}
+                                      {basis > 1
+                                        ? 'v' + basis + ' 决策记录'
+                                        : k === 'price'
+                                          ? '测算假设'
+                                          : clauses[related[k as Key] - 1][0]}
                                       <ChevronRight />
                                     </button>
                                   ) : (
@@ -471,10 +461,12 @@ export function Deduct({
                 <button className="secondary" onClick={delivery}>
                   审校清单 · {blockers(book).length} 项待核
                 </button>
-                <button className="secondary" onClick={() => write([2, 4, 6, 2][group])}>
-                  查看章节正文
-                  <ArrowRight />
-                </button>
+                {group !== 3 && (
+                  <button className="secondary" onClick={() => write([2, 4, 6][group])}>
+                    查看当前正文
+                    <ArrowRight />
+                  </button>
+                )}
               </div>
             </>
           )}

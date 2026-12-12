@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   PanelLeft,
   Plus,
@@ -11,20 +11,21 @@ import {
   History,
   RotateCcw,
   Menu,
-  ChevronRight,
+  Ellipsis,
 } from 'lucide-react'
-import { latest, project, blockers, pending, chapterNames, type Book } from './domain'
+import { latest, project, blockers, type Book } from './domain'
 import './shell.css'
 
 import { answer, type Chat } from './assistant'
-const modules = {
+const fullNames = {
   write: '富媒体共编工作台',
   matrix: '项目事实矩阵',
   standards: '技术标准库',
   waves: '三波次与 Diff-Audit',
 }
+export const modules = { write: '报告共编', matrix: '项目事实', standards: '技术标准', waves: '三波次审校' }
 const secondary = { archive: '资料归档', deduct: '方案试算', delivery: '审校交付' }
-const allAreas = { ...modules, ...secondary }
+export const allAreas = { ...modules, ...secondary }
 export type Area = keyof typeof allAreas
 const parentOf = (a: Area) =>
   a === 'archive' ? 'standards' : a === 'deduct' ? 'matrix' : a === 'delivery' ? 'waves' : a
@@ -32,16 +33,29 @@ type Props = {
   book: Book
   area: Area
   switchArea: (a: Area) => void
+  back?: { label: string; action: () => void }
+  openTrial: (q: string) => void
   history: () => void
   reset: () => void
   children: ReactNode
 }
 
-export function Shell({ area, switchArea, book, history, reset, children }: Props) {
+export function Shell({ area, switchArea, book, history, reset, children, back, openTrial }: Props) {
   const embedded = location.hash === '#dsh-embedded' && window.parent !== window
   const [collapsed, collapse] = useState(false),
     [drawer, open] = useState(false)
-  const [tool, show] = useState<'app' | 'chat' | 'tasks'>('app')
+  const [tool, show] = useState<'app' | 'chat'>('app')
+  const [more, menu] = useState(false)
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        menu(false)
+        open(false)
+      }
+    }
+    document.addEventListener('keydown', escape)
+    return () => document.removeEventListener('keydown', escape)
+  }, [])
   const [sessions, setSessions] = useState<Chat[]>([{ asks: [] }]),
     [session, setSession] = useState(0)
   const [input, change] = useState('')
@@ -59,7 +73,8 @@ export function Shell({ area, switchArea, book, history, reset, children }: Prop
     })
   }
   function go(a: Area) {
-    switchArea(a)
+    menu(false)
+    if (a !== area) switchArea(a)
     show('app')
     open(false)
   }
@@ -71,7 +86,6 @@ export function Shell({ area, switchArea, book, history, reset, children }: Prop
     open(false)
   }
   const tasks = blockers(book)
-  const locked = book.chapters.flatMap((_, i) => (pending(book, i).length ? [chapterNames[i]] : []))
   return (
     <div className={'ds-host' + (embedded ? ' embedded' : '') + (collapsed ? ' folded' : '')}>
       {!embedded && (
@@ -96,16 +110,16 @@ export function Shell({ area, switchArea, book, history, reset, children }: Prop
               新会话
             </button>
             <div className="ds-section">插件</div>
-            <button className={tool === 'app' ? 'ds-on' : ''} onClick={() => go(area)}>
+            <button
+              className={tool === 'app' && area !== 'delivery' ? 'ds-on' : ''}
+              onClick={() => go(tool === 'chat' ? area : 'write')}
+            >
               <PanelsTopLeft />
               推演写作
             </button>
             <button
-              className={tool === 'tasks' ? 'ds-on' : ''}
-              onClick={() => {
-                show('tasks')
-                open(false)
-              }}
+              className={tool === 'app' && area === 'delivery' ? 'ds-on' : ''}
+              onClick={() => go('delivery')}
             >
               <ListChecks />
               项目待办<span>{tasks.length}</span>
@@ -156,6 +170,7 @@ export function Shell({ area, switchArea, book, history, reset, children }: Prop
               {Object.entries(modules).map(([k, label]) => (
                 <button
                   key={k}
+                  title={fullNames[k as keyof typeof modules]}
                   className={'ds-tab' + (parentOf(area) === k ? ' active' : '')}
                   aria-current={parentOf(area) === k ? 'page' : undefined}
                   onClick={() => go(k as Area)}
@@ -168,14 +183,44 @@ export function Shell({ area, switchArea, book, history, reset, children }: Prop
                 <History />
                 底账 v{latest(book).version}
               </button>
-              <button className="ds-utility" onClick={reset} title="重置示例">
-                <RotateCcw />
-                <span>重置示例</span>
+              <button
+                className="ds-more"
+                title="更多操作"
+                aria-label="更多操作"
+                aria-expanded={more}
+                onClick={() => menu(!more)}
+              >
+                <Ellipsis />
               </button>
+              {more && (
+                <>
+                  <button className="ds-dismiss" aria-label="关闭菜单" onClick={() => menu(false)} />
+                  <div className="ds-options">
+                    <button
+                      onClick={() => {
+                        menu(false)
+                        history()
+                      }}
+                    >
+                      <History />
+                      版本记录 · v{latest(book).version}
+                    </button>
+                    <button
+                      onClick={() => {
+                        menu(false)
+                        reset()
+                      }}
+                    >
+                      <RotateCcw />
+                      重置示例
+                    </button>
+                  </div>
+                </>
+              )}
             </>
           ) : (
             <>
-              <b>{tool === 'tasks' ? '项目待办' : '新会话'}</b>
+              <b>新会话</b>
               <div className="ds-space" />
               <button onClick={() => go(area)}>
                 <X />
@@ -185,10 +230,11 @@ export function Shell({ area, switchArea, book, history, reset, children }: Prop
           )}
         </div>
         <div className="ds-body" style={tool === 'app' ? {} : { display: 'none' }}>
-          {area !== parentOf(area) && (
+          {(back || area !== parentOf(area)) && (
             <div className="co-back">
-              <button onClick={() => go(parentOf(area))}>← 返回{allAreas[parentOf(area)]}</button> /{' '}
-              {allAreas[area]}
+              <button onClick={back?.action ?? (() => go(parentOf(area)))}>
+                ← 返回{back?.label ?? allAreas[parentOf(area)]}
+              </button>
             </div>
           )}
           {children}
@@ -203,7 +249,12 @@ export function Shell({ area, switchArea, book, history, reset, children }: Prop
                   <p>{q}</p>
                   <small>底账 v{version}</small>
                   <div>{a}</div>
-                  <button onClick={() => go(aKey)}>
+                  <button
+                    onClick={() => {
+                      go(aKey)
+                      if (aKey === 'deduct') openTrial(q)
+                    }}
+                  >
                     打开{allAreas[aKey]}
                     <ArrowRight />
                   </button>
@@ -233,21 +284,6 @@ export function Shell({ area, switchArea, book, history, reset, children }: Prop
                 <ArrowUp />
               </button>
             </form>
-          </div>
-        )}
-        {tool === 'tasks' && (
-          <div className="ds-tasks">
-            <h2>{project}</h2>
-            <p>
-              底账 v{latest(book).version} ·{' '}
-              {locked.length ? '待合入章节　' + locked.join('、') : '无待合入的锁定章节'}
-            </p>
-            {tasks.map((t) => (
-              <button key={t} onClick={() => go('delivery')}>
-                {t}
-                <ChevronRight />
-              </button>
-            ))}
           </div>
         )}
       </div>

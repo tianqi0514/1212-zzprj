@@ -85,6 +85,7 @@ export function Manuscript(
   props: Tools & {
     body: JSONContent
     locked: boolean
+    needsMerge: boolean
     onLock: () => void
     onEdit: (body: JSONContent) => void
   },
@@ -147,7 +148,7 @@ export function Manuscript(
           onClick={props.onLock}
         >
           {props.locked ? <LockKeyhole /> : <LockKeyholeOpen />}
-          {props.locked ? '本章已锁定' : '锁定本章'}
+          {props.needsMerge ? '核对锁定值' : props.locked ? '解锁本章' : '锁定本章'}
         </button>
       </div>
       <EditorContent editor={ed} />

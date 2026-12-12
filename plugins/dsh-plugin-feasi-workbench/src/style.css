@@ -95,11 +95,8 @@ header,
 .ops,
 .navTabs,
 .asideTabs,
-.rowTitle,
 .headline,
-.trail,
 .format,
-.eyebrow,
 .inputGrid,
 .step,
 .notification,
@@ -132,9 +129,7 @@ header {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.title small,
-.label,
-.badge {
+.title small {
   color: var(--muted);
   background: #f2f5f6;
   border-radius: 5px;
@@ -288,63 +283,22 @@ footer button {
   color: var(--muted);
   min-height: 36px;
 }
-.hint,
 .muted,
-.footnote,
 dialog p {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
 }
-.hint {
-  padding: 18px 10px;
-}
 main {
   background: #fff;
   padding: 0 clamp(18px, 2vw, 36px) 24px;
 }
-.trail {
-  font-size: 12px;
-  color: #5b6a71;
-  min-height: 44px;
-  gap: 7px;
-  max-width: 880px;
-  margin: auto;
-}
-.trail svg {
-  width: 15px;
-}
-.trail span {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  color: #72827f;
-}
 article {
   padding: 10px 0;
-  min-height: calc(100% - 44px);
+  min-height: 100%;
   background: white;
   max-width: 880px;
   margin: auto;
-}
-.eyebrow {
-  color: var(--blue);
-  font-weight: 600;
-  font-size: 12px;
-  gap: 12px;
-  letter-spacing: 1px;
-}
-.eyebrow > span:first-child {
-  font-weight: 400;
-  color: #a4b0b4;
-}
-.label {
-  margin-left: auto;
-  letter-spacing: 0;
-  font-size: 12px;
-  color: #61666b;
 }
 h1 {
   font-size: 21px;
@@ -396,6 +350,8 @@ h1 {
   line-height: 1.5;
 }
 .tiptap p {
+  text-wrap: pretty;
+  line-break: strict;
   margin: 14px 0;
 }
 .tiptap .chip {
@@ -520,14 +476,9 @@ sup {
 .inside {
   padding: 18px 16px;
 }
-.rowTitle,
 .headline,
 .dialoghead {
   justify-content: space-between;
-}
-.badge {
-  background: #edf3fe;
-  color: #3463bd;
 }
 .choose {
   color: var(--muted);
@@ -649,14 +600,6 @@ sup {
   margin-left: 4px;
   font-weight: 400;
 }
-.insight {
-  font-size: 12px;
-  line-height: 1.85;
-  border-left: 2px solid #b4c8f8;
-  padding-left: 11px;
-  color: #61666b;
-  margin-top: 18px;
-}
 .affected {
   padding: 6px 4px;
   font-size: 13px;
@@ -668,11 +611,6 @@ sup {
   margin-top: 19px;
   min-height: 40px;
   gap: 9px;
-}
-.footnote {
-  text-align: center;
-  margin-top: 8px;
-  font-size: 11px;
 }
 .caption {
   color: var(--blue);
@@ -939,8 +877,7 @@ button.hideSide {
   }
 }
 @media (max-width: 580px) {
-  .version svg,
-  .trail span {
+  .version svg {
     display: none;
   }
   header {
@@ -956,10 +893,6 @@ button.hideSide {
   }
   article {
     padding: 22px 15px 15px;
-  }
-  .trail {
-    min-height: 40px;
-    padding-left: 8px;
   }
   .tiptap {
     font-size: 15px;
@@ -978,9 +911,6 @@ button.hideSide {
   td:last-child,
   th:last-child {
     min-width: 95px;
-  }
-  .eyebrow {
-    font-size: 11px;
   }
   .toast {
     width: max-content;

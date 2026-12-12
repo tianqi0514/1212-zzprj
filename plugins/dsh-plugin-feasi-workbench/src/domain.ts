@@ -266,9 +266,23 @@ export function blockers(b: Book) {
   ]
   b.chapters.forEach((c, i) => {
     // This preview only flags literal quantities for review. It never rewrites manual claims.
+    // Ignore only the one verbatim, sourced floor paragraph already queued for professional review.
+    // Changed text, pasted duplicates and unrelated quantities still need a separate check.
+    const floor =
+      i === 4 && c.supplement?.evidence.trim() && c.supplement.ledger === latest(b).version
+        ? c.supplement.text
+        : ''
+    let matched = false
     const raw = (c.body.content ?? [])
       .filter((n) => n.type === 'paragraph' || n.type === 'heading')
       .map((n) => (n.content ?? []).map((part) => (part.type === 'text' ? part.text : ' ')).join(''))
+      .filter((line) => {
+        if (!matched && floor && line === floor) {
+          matched = true
+          return false
+        }
+        return true
+      })
       .join('\n')
     if (
       /[0-9０-９一二三四五六七八九十百千万零两〇][0-9０-９,.，．一二三四五六七八九十百千万零两〇]*\s*(?:班|人|个|名|学位|㎡|m²|m2|平方米|万?元|层|亩|%|％)/iu.test(

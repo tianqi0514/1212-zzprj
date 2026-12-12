@@ -18,8 +18,10 @@ import './delivery.css'
 type DeliveryProps = {
   book: Book
   openChapter: (index: number) => void
+  fillChapter?: (index: number) => void
   openSource: (ref: number) => void
   exportReview: () => void
+  resolveLock?: (index: number) => void
 }
 
 const filters = ['全部', '待补资料', '正文核对', '版本差异', '专业复核'] as const
@@ -50,47 +52,56 @@ function describe(title: string, book: Book): Item {
       category: '正文核对',
       chapters: [index],
       refs: [],
-      detail: title.includes('缺正文') ? '补充本章正文后再检查。' : '对照底账检查数字、单位与适用范围。',
+      detail: title.includes('缺正文') ? '' : '对照底账核对单位和口径。',
     }
   }
   if (title.includes('学位缺口'))
     return {
       title,
-      category: '待补资料',
+      category: title.startsWith('已补录') ? '专业复核' : '待补资料',
       chapters: [2],
       refs: [1, 4],
-      detail: '核实服务范围内适龄人口、现有学位和本项目承担规模。',
+      detail: '核对片区适龄人口和现有学位。',
     }
   if (title.includes('教学用房'))
     return {
       title,
-      category: '待补资料',
+      category: title.startsWith('已补录') ? '专业复核' : '待补资料',
       chapters: [4, 8],
       refs: [2],
-      detail: '向设计方补取各层平面图，区分建筑总层数与教学用房所在层。',
+      detail: '对照平面图核实逐层用途。',
     }
   if (title.includes('估算表'))
     return {
       title,
-      category: '待补资料',
+      category: title.startsWith('已补录') ? '专业复核' : '待补资料',
       chapters: [6],
       refs: [3],
-      detail: '地上建安费仅为试算，需复核单价、费用范围和资金安排。',
+      detail: '地上建安费仅供试算。',
     }
   return {
     title,
     category: '专业复核',
     chapters: [],
     refs: [],
-    detail: '当前文件用于征求意见，不得作为正式报批件。',
+    detail: '',
   }
 }
 
-export function Delivery({ book, openChapter, openSource, exportReview }: DeliveryProps) {
+export function Delivery({
+  book,
+  openChapter,
+  fillChapter = openChapter,
+  openSource,
+  exportReview,
+  resolveLock,
+}: DeliveryProps) {
   const [filter, setFilter] = useState<Filter>('全部')
   const current = latest(book)
   const items = blockers(book).map((title) => describe(title, book))
-  const visible = items.filter((item) => filter === '全部' || item.category === filter)
+  const available = filters.filter((f) => f === '全部' || items.some((i) => i.category === f))
+  const active = available.includes(filter) ? filter : '全部'
+  const visible = items.filter((item) => active === '全部' || item.category === active)
   const chapters = book.chapters.map((chapter, i) => ({
     i,
     chapter,
@@ -98,6 +109,8 @@ export function Delivery({ book, openChapter, openSource, exportReview }: Delive
     count: pending(book, i).length,
   }))
   const mixed = chapters.filter((c) => c.version !== current.version || c.count > 0)
+  const resolve = (index: number) =>
+    pending(book, index).length && resolveLock ? resolveLock(index) : openChapter(index)
   const locked = chapters.filter((c) => c.chapter.lockedAt !== undefined).length
 
   return (
@@ -106,20 +119,28 @@ export function Delivery({ book, openChapter, openSource, exportReview }: Delive
         <div>
           <h2>{project}</h2>
           <div className="dlv-meta">
-            <span className="dlv-tag dlv-blue">审阅稿</span>
+            <span className="dlv-tag dlv-blue">示例 · 审阅稿</span>
             <span>底账 v{current.version}</span>
-            <span>编辑修订 {book.revision}</span>
+            <span>修订 {book.revision}</span>
           </div>
         </div>
         <button
           type="button"
           className="dlv-export"
-          disabled={mixed.length > 0}
-          onClick={exportReview}
+          onClick={mixed.length ? () => resolve(mixed[0].i) : exportReview}
           aria-describedby="dlv-export-state"
         >
-          <FileDown />
-          导出审阅稿
+          {mixed.length ? (
+            <>
+              <LockKeyhole />
+              核对差异
+            </>
+          ) : (
+            <>
+              <FileDown />
+              导出审阅稿
+            </>
+          )}
         </button>
       </div>
       <div className="dlv-body">
@@ -131,18 +152,12 @@ export function Delivery({ book, openChapter, openSource, exportReview }: Delive
           {mixed.length ? (
             <>
               <b>导出受限</b>
-              <span>{mixed.length} 章仍沿用旧底账，请先核对锁定内容。</span>
-              <button onClick={() => openChapter(mixed[0].i)}>
-                查看第 {mixed[0].i + 1} 章<ChevronRight />
-              </button>
+              <span>{mixed.length} 章保留旧值，核对后可导出。</span>
             </>
           ) : (
             <>
               <b>版本一致</b>
-              <span>
-                全书 {chapters.length} 章采用底账 v{current.version}，{items.length} 项待核内容将随 Word
-                审阅稿导出。
-              </span>
+              <span>{items.length} 项待核内容将附在 Word 审阅稿中。</span>
             </>
           )}
         </div>
@@ -150,8 +165,8 @@ export function Delivery({ book, openChapter, openSource, exportReview }: Delive
         <div className="dlv-caption">
           <h3>待核清单</h3>
           <div className="dlv-filters" role="group" aria-label="按待核类型筛选">
-            {filters.map((f) => (
-              <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            {available.map((f) => (
+              <button key={f} aria-pressed={active === f} onClick={() => setFilter(f)}>
                 {f}
                 <span>{f === '全部' ? items.length : items.filter((i) => i.category === f).length}</span>
               </button>
@@ -177,7 +192,7 @@ export function Delivery({ book, openChapter, openSource, exportReview }: Delive
               </span>
               <div className="dlv-issue">
                 <strong>{item.title}</strong>
-                <p>{item.detail}</p>
+                {item.detail && <p>{item.detail}</p>}
               </div>
               <div className="dlv-links">
                 {item.refs.length ? (
@@ -194,8 +209,19 @@ export function Delivery({ book, openChapter, openSource, exportReview }: Delive
               <div className="dlv-links">
                 {item.chapters.length ? (
                   item.chapters.map((i) => (
-                    <button key={i} onClick={() => openChapter(i)} title={chapterNames[i]}>
-                      第 {i + 1} 章<ChevronRight />
+                    <button
+                      key={i}
+                      onClick={() =>
+                        item.category === '版本差异'
+                          ? resolve(i)
+                          : item.category === '待补资料'
+                            ? fillChapter(i)
+                            : openChapter(i)
+                      }
+                      title={chapterNames[i]}
+                    >
+                      {item.category === '版本差异' ? '核对第 ' + (i + 1) + ' 章' : '第 ' + (i + 1) + ' 章'}
+                      <ChevronRight />
                     </button>
                   ))
                 ) : (
@@ -204,32 +230,28 @@ export function Delivery({ book, openChapter, openSource, exportReview }: Delive
               </div>
             </div>
           ))}
-          {!visible.length && (
-            <div className="dlv-empty" role="status">
-              暂无{filter}事项
-              <button onClick={() => setFilter('全部')}>查看全部</button>
-            </div>
-          )}
         </div>
 
-        <div className="dlv-caption">
-          <h3>章节与版本</h3>
-          <span>
-            共 {chapters.length} 章　人工锁定 {locked} 章
-          </span>
-        </div>
-        <div className="dlv-versions">
-          {chapters.map(({ chapter, i, version, count }) => (
-            <button key={i} className="dlv-chapter" onClick={() => openChapter(i)}>
-              <span className="dlv-number">{String(i + 1).padStart(2, '0')}</span>
-              <span className="dlv-name">{chapterNames[i]}</span>
-              {count > 0 && <span className="dlv-tag dlv-red">{count} 项差异</span>}
-              {chapter.lockedAt !== undefined && <LockKeyhole aria-label="人工锁定" />}
-              <span className="dlv-version">底账 v{version}</span>
-              <ChevronRight />
-            </button>
-          ))}
-        </div>
+        <details className="dlv-details">
+          <summary>
+            章节与版本
+            <span>
+              共 {chapters.length} 章　人工锁定 {locked} 章
+            </span>
+          </summary>
+          <div className="dlv-versions">
+            {chapters.map(({ chapter, i, version, count }) => (
+              <button key={i} className="dlv-chapter" onClick={() => resolve(i)}>
+                <span className="dlv-number">{String(i + 1).padStart(2, '0')}</span>
+                <span className="dlv-name">{chapterNames[i]}</span>
+                {count > 0 && <span className="dlv-tag dlv-red">{count} 项差异</span>}
+                {chapter.lockedAt !== undefined && <LockKeyhole aria-label="人工锁定" />}
+                <span className="dlv-version">底账 v{version}</span>
+                <ChevronRight />
+              </button>
+            ))}
+          </div>
+        </details>
       </div>
     </div>
   )

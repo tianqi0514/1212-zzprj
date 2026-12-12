@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -37,8 +38,14 @@ type Props = {
   book: Book
   trial: (k: Key, n: string, reason: string) => void
   openChapter: (index: number) => void
+  fillChapter?: (index: number) => void
   openArchive: () => void
   openComparison: () => void
+  cancelConfirm?: () => void
+  requestConfirm?: boolean
+  onConfirmed?: () => void
+  proposed?: { field: Key; amount: string; reason: string }
+  onPropose?: (field: Key, amount: string, reason: string) => void
 }
 
 const derived: Metric[] = ['seats', 'per', 'cost']
@@ -64,7 +71,9 @@ function formula(m: Metric, x: ReturnType<typeof calc>) {
   return digits(x.area) + ' × ' + digits(x.price) + ' ÷ 10,000'
 }
 function links(book: Book, k: Key) {
-  return book.chapters.flatMap((_, i) => (metricsFor(book, i).some((m) => dependencies[m].includes(k)) ? [i] : []))
+  return book.chapters.flatMap((_, i) =>
+    metricsFor(book, i).some((m) => dependencies[m].includes(k)) ? [i] : [],
+  )
 }
 function gapEvidence(book: Book, i: number) {
   return book.chapters[i].supplement?.evidence?.trim()
@@ -105,7 +114,11 @@ function obligations(book: Book) {
         '，未计地下工程、设备、其他费用和预备费。总投资待核。',
     ],
     ['环境专业', '资源与环境', '复核第 5 章建筑面积和第 6 章使用时段。取得专项计算后再确定能耗。'],
-    ['风险管理', '风险跟踪', '汇集第 3 章生源、第 5 章教学用房所在层和第 7 章资金风险，明确责任方和复核期限。'],
+    [
+      '风险管理',
+      '风险跟踪',
+      '汇集第 3 章生源、第 5 章教学用房所在层和第 7 章资金风险，明确责任方和复核期限。',
+    ],
     ['项目统筹', '方案结论', '汇总第 2 至 9 章已核实内容，单列未决条件与后续建议。'],
   ]
 }
@@ -117,17 +130,19 @@ function Inspector({
   openArchive,
   openChapter,
   lock,
-  offer,
+  proposed,
+  onPropose,
+  back,
 }: Omit<Props, 'openComparison'> & {
   field: Key
   lock: () => void
-  offer: boolean
+  back: () => void
 }) {
   const { facts, version } = latest(book)
   const v = facts[field],
     [name, unit] = info[field]
-  const [raw, edit] = useState(offer ? '48' : String(v))
-  const [reason, describe] = useState('')
+  const raw = proposed?.amount ?? String(v)
+  const reason = proposed?.reason ?? ''
   const [min, max] = limits[field],
     n = Number(raw)
   const valid = /^\d+$/.test(raw) && Number.isSafeInteger(n) && n >= min && n <= max
@@ -143,44 +158,22 @@ function Inspector({
   const explanation = reason.trim() || (alternative ? '规模比选意见 · 方案 B，按 48 班核对项目规模。' : '')
   return (
     <section className="mx-side" aria-label="事实详情">
+      <button className="mx-back" onClick={back}>
+        <ArrowLeft />
+        返回列表
+      </button>
       <div className="mx-row">
         <h4>{name}</h4>
         <button className="mx-quiet" onClick={lock}>
           {locked ? <LockKeyhole /> : <LockKeyholeOpen />}
-          {locked ? '解除保护' : '单项保护'}
+          {locked ? '解锁' : '锁定'}
         </button>
       </div>
       <div className="mx-highlight">
         {digits(v)} <small>{unit}</small>
       </div>
-      <div className="mx-caption">
-        底账 v{version} · {field === 'price' ? '仅作情景假设' : orig.version > 1 ? '已发布决定' : '原始资料'}
-      </div>
-      <div className="mx-source">
-        {orig.version > 1 && (
-          <>
-            <b>底账 v{orig.version} · 决策记录</b>
-            <p>{orig.note}</p>
-          </>
-        )}
-        <b>
-          <FileText />
-          {ref[0]} · {ref[1]}
-        </b>
-        <p>{ref[2]}</p>
-        {(alternative || offer) && (
-          <>
-            <b>{clauses[3][0]} · 方案 B</b>
-            <p>{clauses[3][2]}</p>
-          </>
-        )}
-        <button className="mx-link" onClick={openArchive}>
-          查看归档资料
-          <ArrowUpRight />
-        </button>
-      </div>
       {locked ? (
-        <p className="mx-note">该项已受人工保护。解除保护后可调整数值。</p>
+        <p className="mx-note">已锁定，解锁后可编辑。</p>
       ) : (
         <form
           onSubmit={(e) => {
@@ -189,7 +182,7 @@ function Inspector({
           }}
         >
           <label>
-            拟调整值（{unit}）
+            试算值（{unit}）
             <input
               aria-label={'调整' + name}
               type="number"
@@ -197,7 +190,9 @@ function Inspector({
               max={max}
               step="1"
               value={raw}
-              onChange={(e) => edit(e.target.value)}
+              inputMode="numeric"
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => onPropose?.(field, e.target.value, '')}
             />
           </label>
           {!valid && (
@@ -225,11 +220,10 @@ function Inspector({
                   rows={2}
                   aria-label="变更依据"
                   value={reason}
-                  placeholder={alternative ? explanation : '请填写资料名称、位置或调整理由'}
-                  onChange={(e) => describe(e.target.value)}
+                  placeholder={alternative ? '默认采用规模比选意见 · 方案 B' : '填写资料出处或调整理由'}
+                  onChange={(e) => onPropose?.(field, raw, e.target.value)}
                 />
               </label>
-              {alternative && !reason.trim() && <small>默认采用规模比选意见，可另填依据。</small>}
             </>
           )}
           <button className="primary" disabled={!changed || !explanation}>
@@ -238,6 +232,29 @@ function Inspector({
           </button>
         </form>
       )}
+      <div className="mx-source">
+        {orig.version > 1 && (
+          <>
+            <b>底账 v{orig.version} · 决策记录</b>
+            <p>{orig.note}</p>
+          </>
+        )}
+        <b>
+          <FileText />
+          {ref[0]} · {ref[1]}
+        </b>
+        <p>{ref[2]}</p>
+        {alternative && (
+          <>
+            <b>{clauses[3][0]} · 方案 B</b>
+            <p>{clauses[3][2]}</p>
+          </>
+        )}
+        <button className="mx-link" onClick={openArchive}>
+          查看归档资料
+          <ArrowUpRight />
+        </button>
+      </div>
       <div className="mx-row">
         <h4>{changed ? '预计影响' : '引用章节'}</h4>
         <small>{chapters.length} 章</small>
@@ -255,12 +272,113 @@ function Inspector({
   )
 }
 
-export function Matrix({ book, trial, openChapter, openArchive, openComparison }: Props) {
+function Confirmation({
+  book,
+  close,
+  confirm,
+  revoke,
+}: {
+  book: Book
+  close: () => void
+  confirm: () => void
+  revoke: (kind: 'facts' | 'sections') => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const element = dialog.current!
+    element.showModal()
+    return () => element.close()
+  }, [])
+  const { version, facts } = latest(book)
+  const x = calc(facts)
+  const status = contractStatus(book)
+  const both = status.facts && status.sections
+  return (
+    <dialog ref={dialog} className="mx-confirm" aria-labelledby="mx-title" onCancel={close}>
+      <h3 id="mx-title">
+        {both ? '本版已确认' : '确认本版'} · v{version}
+      </h3>
+      <p>{project}</p>
+      <div className="mx-summary">
+        <div>
+          办学规模{' '}
+          <b>
+            {fmt(x.classes, 'classes')} × {fmt(x.size, 'size')} · {fmt(x.seats, 'seats')}学位
+          </b>
+        </div>
+        <div>
+          地上建筑面积 <b>{fmt(x.area, 'area')}</b>
+        </div>
+        <div>
+          地上建安费试算 <b>{fmt(x.cost, 'cost')}</b>
+        </div>
+      </div>
+      <div>
+        {both ? '已确认' : '将确认'}本版项目数据和 {book.chapters.length} 章分工。试算中的调整不计入本版。
+      </div>
+      <p className="mx-warn">建安单价为假设，{missing.length} 项资料仍需专业复核。</p>
+      <details>
+        <summary>查看确认明细</summary>
+        {inputs.map((k) => (
+          <div className="mx-detail" key={k}>
+            <span>{info[k][0]}</span>
+            <b>{fmt(facts[k], k)}</b>
+            <small>{valueBasis(book, version, k)}</small>
+          </div>
+        ))}
+        {obligations(book).map(([owner, title, desc], i) => (
+          <div className="mx-detail" key={i}>
+            <b>
+              第 {i + 1} 章 · {title}
+            </b>
+            <span>{owner}</span>
+            <small>{desc}</small>
+          </div>
+        ))}
+      </details>
+      {status.facts && (
+        <div className="mx-revoke">
+          {status.sections && <button onClick={() => revoke('sections')}>解除章节确认</button>}
+          <button onClick={() => revoke('facts')}>{status.sections ? '解除全部确认' : '解除数据确认'}</button>
+        </div>
+      )}
+      <div className="mx-actions">
+        <button className="secondary" onClick={close}>
+          {both ? '关闭' : '取消'}
+        </button>
+        {!both && (
+          <button className="primary" onClick={confirm}>
+            确认使用本版
+          </button>
+        )}
+      </div>
+    </dialog>
+  )
+}
+
+export function Matrix({
+  book,
+  trial,
+  openChapter,
+  openArchive,
+  openComparison,
+  fillChapter = openChapter,
+  cancelConfirm,
+  requestConfirm,
+  onConfirmed,
+  proposed,
+  onPropose,
+}: Props) {
   const { facts, version } = latest(book),
     x = calc(facts)
   const [tab, show] = useState('项目事实')
-  const [field, select] = useState<Key>('classes')
-  const [offer, compare] = useState(false)
+  const [field, select] = useState<Key>(proposed?.field ?? 'classes')
+  const [draft, setDraft] = useState(proposed)
+  const [focused, focus] = useState(false)
+  const [review, setReview] = useState(requestConfirm ? book.revision : null)
+  useEffect(() => {
+    if (requestConfirm) setReview(book.revision)
+  }, [requestConfirm])
   const [, refresh] = useReducer((n) => n + 1, 0)
   const [message, notify] = useState('')
   const panel = useRef<HTMLDivElement>(null)
@@ -279,14 +397,31 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
   }, [])
   useEffect(() => {
     notify('')
-    compare(false)
+    setDraft(proposed)
   }, [version])
+  useEffect(() => {
+    if (proposed?.field === field) setDraft(proposed)
+  }, [proposed?.amount, proposed?.reason, proposed?.field])
+  function propose(k: Key, amount: string, reason: string) {
+    if (isProtected(k)) return
+    if (draft?.field === k && draft.amount === amount && draft.reason === reason) return
+    setDraft({ field: k, amount, reason })
+    onPropose?.(k, amount, reason)
+  }
   function inspect(k: Key, suggestion = false) {
     select(k)
-    compare(suggestion)
+    focus(true)
+    if (suggestion && facts[k] !== 48 && !(draft?.field === k && draft.amount === '48')) propose(k, '48', '')
     notify('')
-    if (panel.current && panel.current.clientWidth < 970)
-      requestAnimationFrame(() => panel.current?.querySelector('.mx-side')?.scrollIntoView({ block: 'start' }))
+    requestAnimationFrame(() => {
+      const side = panel.current?.querySelector('.mx-side')
+      if (side) side.scrollTop = 0
+      const input = side?.querySelector('input')
+      if (input && panel.current && panel.current.clientWidth >= 970) {
+        input.focus()
+        input.select()
+      }
+    })
   }
   function lock(k: Key) {
     const next = !isProtected(k)
@@ -294,24 +429,33 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
     notify(info[k][0] + (isProtected(k) ? '已锁定' : '已解除保护'))
     refresh()
   }
-  function freeze(kind: 'facts' | 'sections') {
-    const current = contractStatus(book)
-    if (kind === 'sections' && !current.facts && !current.sections) return
-    if (kind === 'facts' && current.sections && current.facts) setContract(book, 'sections', false)
-    setContract(book, kind, !current[kind])
-    refresh()
-    const ok = contractStatus(book)[kind]
-    notify((kind === 'facts' ? '项目事实' : '章节契约') + (ok ? '已冻结于底账 v' + version : '已解除冻结'))
+  function confirm() {
+    if (review !== book.revision) return
+    setContract(book, 'facts', true)
+    setContract(book, 'sections', true)
+    const fresh = contractStatus(book)
+    if (fresh.facts && fresh.sections) {
+      setReview(null)
+      refresh()
+      onConfirmed?.()
+    }
   }
-  const contract = tab === '章节契约',
+  function revoke(kind: 'facts' | 'sections') {
+    if (review !== book.revision) return
+    setContract(book, kind, false)
+    notify(kind === 'facts' ? '已解除本版确认' : '已解除章节确认，项目数据仍已确认')
+    setReview(null)
+    refresh()
+  }
+  const contract = tab === '章节分工',
     gaps = tab === '待补资料'
   const reasons = missing.map((item) => gapEvidence(book, item.chapter - 1))
-  const labels = ['项目事实', '来源对照', '章节契约', '待补资料']
+  const labels = ['项目事实', '来源对照', '章节分工', '待补资料']
   const editions = book.entries
     .slice(1)
     .filter((e) => inputs.some((k) => fieldOrigin(book, version, k).version === e.version))
   const chapterLink = (i: number) => (
-    <button className="mx-link" onClick={() => openChapter(i)}>
+    <button className="mx-link" onClick={() => (gaps ? fillChapter(i) : openChapter(i))}>
       第 {i + 1} 章<ArrowUpRight />
     </button>
   )
@@ -320,22 +464,18 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
     <div className="mx-wrap" ref={panel}>
       <div className="mx-top">
         <div>
-          <h3>项目事实矩阵</h3>
-          <p>
-            {project} · 底账 v{version}
-          </p>
+          <h3>{project}</h3>
         </div>
         <button className="secondary" onClick={openComparison}>
           <Calculator />
           详细试算
         </button>
         <button
-          className={status.facts ? 'secondary' : 'primary'}
-          onClick={() => freeze('facts')}
-          title={status.sections ? '解除事实冻结将同时解除章节契约冻结' : undefined}
+          className={status.sections ? 'secondary mx-done' : 'primary'}
+          onClick={() => setReview(book.revision)}
         >
-          {status.facts ? <LockKeyholeOpen /> : <LockKeyhole />}
-          {status.facts ? '解除事实冻结' : '冻结项目事实'}
+          <Check />
+          {status.sections ? '本版已确认' : '确认本版'}
         </button>
       </div>
       <div className="mx-nav" role="navigation" aria-label="矩阵视图">
@@ -346,49 +486,33 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
             onClick={() => {
               show(label)
               notify('')
-              compare(false)
+              focus(false)
             }}
           >
             {label}
             {label === '待补资料' && <span>{missing.length}</span>}
-            {((label === '项目事实' && status.facts) || (label === '章节契约' && status.sections)) && <Check />}
+            {((label === '项目事实' && status.facts) || (label === '章节分工' && status.sections)) && (
+              <Check />
+            )}
           </button>
         ))}
       </div>
-      <div className={'mx-layout' + (contract || gaps ? ' mx-wide' : '')} key={tab}>
+      <div className={'mx-layout' + (contract || gaps ? ' mx-wide' : focused ? ' mx-focused' : '')} key={tab}>
         <div className="mx-main">
-          <div className="mx-strip">
-            <span className={status.facts ? 'mx-good' : ''}>{status.facts ? '事实已冻结' : '事实待冻结'}</span>
-            <ChevronRight />
-            <button onClick={() => show('章节契约')} className={status.sections ? 'mx-good' : ''}>
-              {status.sections ? '契约已冻结' : '契约待冻结'}
-            </button>
-            <small role="status">
-              {message || (status.facts ? '发布新版后需重新冻结两项。' : '先确认本版事实，再冻结章节契约。')}
-            </small>
-          </div>
+          {message && (
+            <div className="mx-strip" role="status">
+              {message}
+            </div>
+          )}
           {contract ? (
             <div>
-              <div className="mx-row">
-                <h4>章节契约 · 底账 v{version}</h4>
-                <button
-                  className="primary"
-                  disabled={!status.facts && !status.sections}
-                  onClick={() => freeze('sections')}
-                >
-                  {status.sections ? '解除契约冻结' : '冻结章节契约'}
-                </button>
-              </div>
-              <p>
-                各章沿用本版数值与费用范围。待核内容保留留白，冻结不代表专业核准。解除事实冻结将同步解除契约冻结。
-              </p>
               <div className="mx-scroll">
-                <table className="mx-contract" aria-label="跨章方案契约">
+                <table className="mx-contract" aria-label="章节分工">
                   <thead>
                     <tr>
                       <th>主责章节</th>
                       <th>责任专业</th>
-                      <th>交付内容与引用边界</th>
+                      <th>编写要求</th>
                       <th>复核状态</th>
                     </tr>
                   </thead>
@@ -412,9 +536,9 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
                             ) : gap >= 0 ? (
                               <span className="mx-warn">{reasons[gap] ? '已补录待核' : '待补资料'}</span>
                             ) : status.sections ? (
-                              '口径已冻结'
+                              '已确认'
                             ) : (
-                              '口径待冻结'
+                              '待确认'
                             )}
                           </td>
                         </tr>
@@ -427,19 +551,19 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
           ) : gaps ? (
             <div>
               <div className="mx-row">
-                <h4>待核资料 · {missing.length} 项</h4>
+                <h4>待核资料</h4>
                 <button className="secondary" onClick={openArchive}>
                   查看资料
                   <ArrowUpRight />
                 </button>
               </div>
-              <p>缺失资料保持留白。可在对应章节补录依据，专业核准前不作为已确认的项目事实。</p>
+              <p>在对应章节补录依据，提交专业复核。</p>
               <div className="mx-scroll">
                 <table className="mx-contract" aria-label="待补资料">
                   <thead>
                     <tr>
                       <th>待核项</th>
-                      <th>建议提资方</th>
+                      <th>资料提供方</th>
                       <th>所需材料与已补依据</th>
                       <th>主责章节</th>
                     </tr>
@@ -449,7 +573,7 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
                       <tr key={m.chapter}>
                         <td>
                           <b>{m.title}</b>
-                          <small className="mx-warn">{reasons[i] ? '已补录待核' : '资料留白'}</small>
+                          <small className="mx-warn">{reasons[i] ? '已补录待核' : '待补'}</small>
                         </td>
                         <td>{m.holder}</td>
                         <td>
@@ -467,15 +591,15 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
             <>
               {tab === '项目事实' ? (
                 <div className="mx-scroll">
-                  <table aria-label="项目事实">
+                  <table className="mx-facts" aria-label="项目事实">
                     <thead>
                       <tr>
-                        <th>事实项</th>
+                        <th>项目</th>
                         <th>当前值</th>
                         <th>取值依据</th>
                         <th>状态</th>
-                        <th>引用章节</th>
-                        <th>保护</th>
+                        <th>引用</th>
+                        <th>锁定</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -483,39 +607,35 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
                         const locked = isProtected(k)
                         const decision = fieldOrigin(book, version, k).version > 1
                         return (
-                          <tr key={k} className={field === k ? 'mx-selected' : ''}>
+                          <tr key={k} onClick={() => inspect(k)} className={field === k ? 'mx-selected' : ''}>
                             <td>
-                              <button className="mx-fact" onClick={() => inspect(k)}>
+                              <button className="mx-fact" aria-pressed={field === k}>
                                 {info[k][0]}
                               </button>
                             </td>
                             <td>
-                              <button className="mx-amount" onClick={() => inspect(k)}>
-                                {fmt(facts[k], k)}
-                              </button>
+                              <b className="mx-amount">{fmt(facts[k], k)}</b>
                             </td>
                             <td>
-                              <button className="mx-link" onClick={() => inspect(k)}>
-                                {valueBasis(book, version, k)}
-                                <ChevronRight />
-                              </button>
+                              <span className="mx-link">
+                                {valueBasis(book, version, k)} <ChevronRight />
+                              </span>
                             </td>
                             <td>
                               <span className={'mx-tag ' + (k === 'price' ? 'mx-amber' : '')}>
                                 {k === 'price' ? '假设' : decision ? '已决策' : '已采用'}
                               </span>
                             </td>
-                            <td>
-                              <button className="mx-quiet" onClick={() => inspect(k)}>
-                                {links(book, k).length} 章
-                              </button>
-                            </td>
+                            <td>{links(book, k).length} 章</td>
                             <td>
                               <button
                                 className="mx-lock"
                                 aria-label={(locked ? '解锁' : '锁定') + info[k][0]}
                                 aria-pressed={locked}
-                                onClick={() => lock(k)}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  lock(k)
+                                }}
                               >
                                 {locked ? <LockKeyhole /> : <LockKeyholeOpen />}
                               </button>
@@ -577,7 +697,7 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
                           </tr>
                         ))}
                         <tr className="mx-selected">
-                          <td>当前底账</td>
+                          <td>当前值</td>
                           {inputs.map((k) => (
                             <td key={k}>
                               <button className="mx-amount" onClick={() => inspect(k)}>
@@ -589,12 +709,10 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
                       </tbody>
                     </table>
                   </div>
-                  <p>点击资料值可查看原文。“—”表示该材料未提供本项取值。比选意见需经发布后才能改变底账。</p>
                 </>
               )}
               <div className="mx-row">
                 <h4>计算结果</h4>
-                <small>随底账重算</small>
               </div>
               <div className="mx-scroll">
                 <table aria-label="计算结果">
@@ -620,16 +738,16 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
                   </tbody>
                 </table>
               </div>
-              <p>建安单价为示例假设，仅计算地上建安费。未计地下工程、设备、其他费用和预备费。</p>
+              <p>建安费仅含地上工程，不含设备、其他费用及预备费。</p>
               <div className="mx-row">
-                <h4>资料留白与复核</h4>
+                <h4>待核资料</h4>
                 <button className="mx-link" onClick={() => show('待补资料')}>
-                  查看提资要求
+                  查看所需材料
                   <ChevronRight />
                 </button>
               </div>
               {missing.map((m, i) => (
-                <button key={m.chapter} className="mx-missing" onClick={() => openChapter(m.chapter - 1)}>
+                <button key={m.chapter} className="mx-missing" onClick={() => fillChapter(m.chapter - 1)}>
                   <small>第 {m.chapter} 章</small>
                   {m.title}
                   <span>{reasons[i] ? '已补录待核' : '待补'}</span>
@@ -641,10 +759,12 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
         </div>
         {!contract && !gaps && (
           <Inspector
-            key={version + field + offer}
+            key={version + field}
             book={book}
             field={field}
-            offer={offer}
+            proposed={draft?.field === field ? draft : undefined}
+            onPropose={propose}
+            back={() => focus(false)}
             trial={trial}
             openArchive={openArchive}
             openChapter={openChapter}
@@ -652,6 +772,17 @@ export function Matrix({ book, trial, openChapter, openArchive, openComparison }
           />
         )}
       </div>
+      {review === book.revision && (
+        <Confirmation
+          book={book}
+          close={() => {
+            setReview(null)
+            cancelConfirm?.()
+          }}
+          confirm={confirm}
+          revoke={revoke}
+        />
+      )}
     </div>
   )
 }

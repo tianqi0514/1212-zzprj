@@ -81,14 +81,14 @@ try {
     assert.equal(await frame.locator('.ds-rail').count(), 0, 'Nested DSH navigation')
     const tabs = frame.getByRole('navigation', { name: '推演写作模块' })
     const current = tabs.locator('button[aria-current="page"]')
-    assert.equal(await current.innerText(), '富媒体共编工作台')
+    assert.equal(await current.innerText(), '报告共编')
     const trial = frame.getByLabel('试算值', { exact: true })
     assert.equal(await trial.inputValue(), '48')
     await trial.fill('49')
     await frame.locator('.diff strong').filter({hasText:'2,450'}).first().waitFor()
     await trial.fill('48')
     await frame.locator('.diff strong').filter({hasText:'2,400'}).first().waitFor()
-    for (const label of ['项目事实矩阵', '技术标准库', '三波次与 Diff-Audit', '富媒体共编工作台']) {
+    for (const label of ['项目事实', '技术标准', '三波次审校', '报告共编']) {
       await tabs.getByRole('button', { name: new RegExp('^' + label) }).click()
       await current.filter({ hasText: label }).waitFor()
     }

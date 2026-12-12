@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useLayoutEffect, useRef } from 'react'
 import {
   ArrowUpRight,
   Check,
@@ -25,7 +25,7 @@ type Clause = {
   formula?: string
   missing?: string
 }
-const source = '校园建设核对样册 · 合成版 1'
+const source = '校园建设核对样册'
 const library: Clause[] = [
   {
     id: 'A.1',
@@ -119,7 +119,6 @@ const library: Clause[] = [
   },
 ]
 const disciplines = [...new Set(library.map((item) => item.discipline))]
-const common = library.filter((item) => item.common)
 const reviewKey = 'feasi.standards.excerpts.v1'
 function readReviews(): string[] {
   try {
@@ -148,15 +147,57 @@ function highlight(text: string, words: string[]) {
   )
 }
 
+const viewKey = 'feasi.standards.view.v1'
+function readView() {
+  const fresh = {
+    all: false,
+    discipline: '',
+    status: '',
+    chapter: 0,
+    query: '',
+    selected: '',
+    reader: false,
+    top: 0,
+  }
+  try {
+    const v = JSON.parse(sessionStorage.getItem(viewKey) ?? 'null')
+    if (
+      v &&
+      typeof v.query === 'string' &&
+      ['', ...disciplines].includes(v.discipline) &&
+      ['', 'todo', 'done'].includes(v.status) &&
+      Number.isInteger(v.chapter) &&
+      v.chapter >= 0 &&
+      v.chapter <= chapterNames.length &&
+      typeof v.selected === 'string'
+    )
+      return {
+        ...fresh,
+        query: String(v.query),
+        discipline: String(v.discipline),
+        status: String(v.status),
+        chapter: Number(v.chapter),
+        selected: String(v.selected),
+        reader: !!v.reader,
+        all: !!v.all,
+        top: Number(v.top) || 0,
+      }
+  } catch {}
+  return fresh
+}
+
 export function Standards({ entry, book, openChapter, openArchive }: Props) {
-  const [all, expand] = useState(false)
-  const [discipline, setDiscipline] = useState('')
-  const [status, setStatus] = useState('')
-  const [chapter, setChapter] = useState(0)
-  const [query, setQuery] = useState('')
-  const [selected, select] = useState(entry ?? '')
-  const [showReader, read] = useState(!!entry)
+  const [saved] = useState(readView)
+  const [all, expand] = useState(saved.all)
+  const [discipline, setDiscipline] = useState(saved.discipline)
+  const [status, setStatus] = useState(saved.status)
+  const [chapter, setChapter] = useState(saved.chapter)
+  const [query, setQuery] = useState(saved.query)
+  const [selected, select] = useState(saved.selected)
+  const [showReader, read] = useState(saved.reader)
   const [coverage, showCoverage] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
+  const reader = useRef<HTMLDivElement>(null)
   const [reviewed, setReviewed] = useState(readReviews)
   const [volatile, setVolatile] = useState(false)
   const [notice, notify] = useState('')
@@ -183,14 +224,52 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
       .toLowerCase()
     return words.every((word) => index.includes(word))
   })
-  const rows = all ? matches : matches.filter((item) => item.common)
+  const frequent = matches.filter((item) => item.common)
+  const fallback = !all && !frequent.length && matches.length > 0
+  const rows = all || fallback ? matches : frequent
   const current = rows.find((s) => s.id === selected) ?? rows[0]
+  const index = rows.indexOf(current)
+  const next = [...rows.slice(index + 1), ...rows.slice(0, index)].find((item) => !checked(item))
+  function savePosition() {
+    try {
+      sessionStorage.setItem(
+        viewKey,
+        JSON.stringify({
+          all,
+          discipline,
+          status,
+          chapter,
+          query,
+          selected: current?.id ?? '',
+          reader: showReader,
+          top: reader.current?.scrollTop ?? 0,
+        }),
+      )
+    } catch {}
+  }
+  useLayoutEffect(() => {
+    if (reader.current && !entry && current?.id === saved.selected) reader.current.scrollTop = saved.top
+  }, [])
+  useLayoutEffect(() => {
+    if (!entry) return
+    const target = library.find((item) => item.id === entry)
+    if (!target) return
+    reset()
+    expand(!target.common)
+    select(target.id)
+    read(true)
+    if (reader.current) reader.current.scrollTop = 0
+  }, [entry])
+  useLayoutEffect(() => {
+    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [current?.id, showReader, all, chapter, discipline, status, query])
+  useLayoutEffect(savePosition, [all, discipline, status, chapter, query, current?.id, showReader])
   function reset(n = 0) {
     setQuery('')
     setDiscipline('')
     setStatus('')
     setChapter(n)
-    expand(true)
+    expand(n !== 0)
     showCoverage(false)
     read(false)
     select('')
@@ -200,14 +279,18 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
     const done = checked(item)
     const ids = done ? reviewed.filter((id) => id !== item.id) : [...reviewed, item.id]
     setReviewed(ids)
-    notify(item.id + (done ? ' 已撤销核对' : ' 已核摘录'))
+    notify(status ? item.id + (done ? ' 已撤销核对' : ' 已核摘录') : '')
     try {
       sessionStorage.setItem(reviewKey, JSON.stringify(ids))
       setVolatile(false)
     } catch {
       setVolatile(true)
     }
-    if (status) read(false)
+    if (status) {
+      const following = rows[index + 1] ?? rows[0]
+      if (following !== item) select(following.id)
+      else read(false)
+    }
   }
   return (
     <div className="st-root">
@@ -215,7 +298,7 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
         <div className="st-bar">
           <div className="st-title">
             <strong>技术标准库</strong>
-            <span className="st-tag">合成样例</span>
+            <span className="st-tag">合成示例 · 不作正式依据</span>
             <button className="st-archive" onClick={openArchive}>
               <FolderOpen />
               查看档案
@@ -237,11 +320,10 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
             <button onClick={() => showCoverage(!coverage)} aria-expanded={coverage}>
               覆盖与缺口 <ChevronDown />
             </button>
-            <span role="status">{notice}</span>
+            <span role="status">{volatile ? '核对记录仅当前页面有效' : notice}</span>
           </div>
           {coverage && (
             <div className="st-coverage">
-              <div>全库按章节统计关联条文。未关联的章节需人工判断是否补充标准。</div>
               {sections.map((n) => {
                 const linked = chaptersOf(n)
                 return (
@@ -264,8 +346,11 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
               <input
                 aria-label="搜索技术条文"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜索专业、条号或内容，如实验桌、层数…"
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  notify('')
+                }}
+                placeholder="搜索专业、条号或关键词…"
               />
               {query && (
                 <button aria-label="清除搜索" onClick={() => setQuery('')}>
@@ -291,7 +376,14 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
                 </option>
               ))}
             </select>
-            <select aria-label="核对状态" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <select
+              aria-label="核对状态"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value)
+                notify('')
+              }}
+            >
               <option value="">全部状态</option>
               <option value="todo">待核摘录</option>
               <option value="done">已核摘录</option>
@@ -301,15 +393,20 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
         <div className="st-columns">
           <div className="st-results">
             <div className="st-tiers">
-              <button aria-pressed={!all} onClick={() => expand(false)}>
-                L1 常用条文 <small>{common.length}</small>
+              <button
+                aria-pressed={!all && !fallback}
+                onClick={() => expand(false)}
+                disabled={fallback}
+                title="L1 常用条文"
+              >
+                常用条文 <small>{frequent.length}</small>
               </button>
-              <button aria-pressed={all} onClick={() => expand(true)}>
-                L2 全库检索 <small>{library.length}</small>
+              <button aria-pressed={all || fallback} onClick={() => expand(true)} title="L2 全库检索">
+                全库检索 <small>{matches.length}</small>
               </button>
             </div>
             <div className="st-count" role="status">
-              找到 {rows.length} 条
+              {fallback ? '已扩至全库' : '找到 ' + rows.length + ' 条'}
               {!all && matches.length > rows.length && (
                 <button onClick={() => expand(true)}>
                   全库另有 {matches.length - rows.length} 条 <ChevronRight />
@@ -319,7 +416,11 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
                 <button onClick={() => reset()}>清空筛选</button>
               )}
             </div>
-            <div className="st-list" key={JSON.stringify([all, chapter, discipline, status, query])}>
+            <div
+              className="st-list"
+              ref={list}
+              key={JSON.stringify([all, chapter, discipline, status, query])}
+            >
               {rows.map((item) => (
                 <button
                   className="st-item"
@@ -341,40 +442,35 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
                   </span>
                   <span className="st-meta">
                     {item.discipline}　·　{item.chapters.map(label).join('、')}
-                    {all && item.common ? '　·　L1 常用' : ''}
                   </span>
-                  <span className="st-abstract">{highlight(item.text, words)}</span>
+                  {words[0] && words.some((w) => item.text.toLowerCase().includes(w)) && (
+                    <span className="st-abstract">{highlight(item.text, words)}</span>
+                  )}
                 </button>
               ))}
-              {!rows.length && (
-                <div className="st-empty">
-                  {matches.length
-                    ? '常用条文未命中，请切换至 L2 全库检索。'
-                    : '没有匹配的条文，请更换关键词或清空筛选。'}
-                </div>
-              )}
+              {!rows.length && <div className="st-empty">没有匹配的条文</div>}
             </div>
           </div>
           {current && (
-            <div className="st-reader" key={current.id}>
+            <div className="st-reader" ref={reader} onScroll={savePosition} key={current.id}>
               <button className="st-back" onClick={() => read(false)}>
                 <ChevronLeft />
                 返回检索
               </button>
               <div className="st-line">
-                <small>条文原文</small>
+                <small>
+                  {source} · {current.id}
+                </small>
                 <span className={'st-tag' + (checked(current) ? ' st-ok' : '')}>
                   {checked(current) ? '已核摘录' : '待核摘录'}
                 </span>
               </div>
               <h3>{current.title}</h3>
-              <div className="st-origin">
-                {source} · 条号 {current.id}
-              </div>
+              <small className="st-mobile-note">合成示例 · 不作正式依据</small>
               <p className="st-quote">{highlight(current.text, words)}</p>
-              <h4>适用范围与说明</h4>
+              <h4>适用范围</h4>
               <p>{highlight(current.scope, words)}</p>
-              {current.formula && <p className="st-equation">{current.formula}</p>}
+              {current.formula && <p className="st-equation">{highlight(current.formula, words)}</p>}
               {current.metrics && (
                 <>
                   <h4>
@@ -388,10 +484,8 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
                   ))}
                 </>
               )}
-              {current.missing && <p className="st-gap">需另核资料　{current.missing}</p>}
-              <h4>
-                关联章节 <small>打开共编</small>
-              </h4>
+              {current.missing && <p className="st-gap">待补　{highlight(current.missing, words)}</p>}
+              <h4>关联章节</h4>
               {current.chapters.map((n) => (
                 <button key={n} className="st-link" onClick={() => openChapter(n - 1)}>
                   {label(n)}　{chapterNames[n - 1]}
@@ -402,10 +496,6 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
                 </button>
               ))}
               <div className="st-action">
-                <p>
-                  合成条文无规范效力，禁止正式引用。核对只记录摘录状态，
-                  {volatile ? '仅当前页面有效。' : '仅在本标签页保留。'}
-                </p>
                 <button
                   className={checked(current) ? 'st-undo' : 'st-confirm'}
                   onClick={() => toggle(current)}
@@ -422,6 +512,18 @@ export function Standards({ entry, book, openChapter, openArchive }: Props) {
                     </>
                   )}
                 </button>
+                {checked(current) && next && (
+                  <button
+                    className="st-confirm"
+                    onClick={() => {
+                      select(next.id)
+                      read(true)
+                      notify('')
+                    }}
+                  >
+                    下一条待核 <ChevronRight />
+                  </button>
+                )}
               </div>
             </div>
           )}

@@ -41,8 +41,7 @@
 .dlv-caption,
 .dlv-notice,
 .dlv-meta,
-.dlv-links,
-.dlv-empty {
+.dlv-links {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -132,9 +131,7 @@
 .dlv-conflict b {
   color: #9d5900;
 }
-.dlv-conflict button {
-  margin-left: auto;
-}
+
 .dlv-caption {
   flex-wrap: wrap;
   color: var(--dlv-muted);
@@ -212,8 +209,72 @@
   font-size: 12px;
   color: var(--dlv-muted);
 }
-.dlv-links button,
-.dlv-empty button {
+.dlv-links button {
+  color: var(--dlv-action);
+  margin-left: -4px;
+}
+.dlv-links svg {
+  width: 12px;
+  height: 12px;
+}
+.dlv-details {
+  margin-top: 12px;
+}
+.dlv-details summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px 0;
+}
+.dlv-details summary:hover {
+  color: var(--dlv-action);
+}
+.dlv-details summary span {
+  margin-left: 14px;
+  font-weight: 400;
+  color: var(--dlv-muted);
+  font-size: 12px;
+}
+.dlv-versions {
+  border-radius: 10px;
+  border: 1px solid var(--dlv-line);
+  overflow: hidden;
+}
+.dlv-row {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) 21% 16%;
+  gap: 12px;
+  padding: 12px 15px;
+  align-items: center;
+}
+.dlv-row + .dlv-row {
+  border-top: 1px solid #eef0f1;
+}
+.dlv-legend {
+  color: #5a6169;
+  background: #f9fafb;
+  font-size: 11.5px;
+  padding-block: 9px;
+  font-weight: 500;
+}
+.dlv-issue {
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+.dlv-issue strong {
+  font-weight: 500;
+}
+.dlv-issue p {
+  font-size: 12px;
+  color: var(--dlv-muted);
+  margin: 4px 0 0;
+}
+.dlv-links {
+  gap: 2px 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--dlv-muted);
+}
+.dlv-links button {
   color: var(--dlv-action);
   margin-left: -4px;
 }
@@ -265,7 +326,7 @@
     padding-inline: 14px;
   }
   .dlv-row {
-    grid-template-columns: 68px minmax(0, 1fr) 100px 76px;
+    grid-template-columns: 68px minmax(0, 1fr) 100px 92px;
     padding: 10px;
   }
   .dlv-caption {
@@ -325,5 +386,29 @@
   }
   .dlv-filters {
     flex-wrap: wrap;
+    width: 100%;
+  }
+  .dlv-root .dlv-filters button {
+    flex: 1;
+    padding: 6px;
+    min-height: 32px;
+  }
+  .dlv-root .dlv-links button {
+    min-height: 30px;
+  }
+  .dlv-root .dlv-export {
+    min-height: 36px;
+  }
+  .dlv-root .dlv-chapter {
+    min-height: 42px;
+  }
+  .dlv-notice {
+    padding: 8px 10px;
+  }
+  .dlv-caption {
+    margin: 14px 0 8px;
+  }
+  .dlv-details summary span {
+    margin-left: 8px;
   }
 }

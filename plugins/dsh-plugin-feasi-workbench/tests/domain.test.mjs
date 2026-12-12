@@ -86,3 +86,21 @@ test('修改或删除已补段落后，补录凭据重新待核', () => {
   assert.equal(after.chapters[4].supplement, undefined)
   assert.ok(book.chapters[4].supplement)
 })
+
+test('楼层补录只免重复提醒，手改、复制或换底账时仍提示核对', () => {
+  const b = seed()
+  const c = b.chapters[4]
+  const text = '教学楼地上共 6 层，主要教学用房最高布置在第 4 层。〔补充依据　平面图，待核〕'
+  c.supplement = { text, evidence: '平面图', ledger: 1 }
+  const paragraph = { type: 'paragraph', content: [{ type: 'text', text }] }
+  c.body.content.push(paragraph)
+  const manual = (book) => blockers(book).some((w) => w.includes('手写数值'))
+  assert.equal(manual(b), false)
+  assert.ok(blockers(b).some((w) => w.includes('待核层位与依据')))
+  assert.equal(manual(publish(b, b.revision, changed, '另一版')), true)
+  c.body.content.push(paragraph)
+  assert.equal(manual(b), true)
+  c.body.content.pop()
+  paragraph.content[0].text = text.replace('6 层', '7 层')
+  assert.equal(manual(b), true)
+})

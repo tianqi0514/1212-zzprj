@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { FilePlus2, Check, ChevronRight, FileSearch } from 'lucide-react'
 import { type Book, type Supplement, latest, metricsFor, info, calc, pinned, fmt, update } from './domain.ts'
 import './coedit.css'
@@ -26,9 +26,6 @@ export const needs = [
     example: '例如，现有估算只覆盖地上工程，其他费用待核。',
   },
 ]
-export function wave(i: number) {
-  return i === 0 || i === 9 ? 3 : i < 5 ? 1 : 2
-}
 export function supplement(b: Book, i: number, base: number, change: Supplement) {
   const chapter = b.chapters[i]
   if (
@@ -59,8 +56,7 @@ export function Outline({ book, i, open }: { book: Book; i: number; open: () => 
   const need = needs.find((row) => row.i === i)
   return (
     <div className="co-outline">
-      <h3>章节骨架 · 第 {wave(i)} 波</h3>
-      <p>按本章实际引用盘点当前资料。切换视图不会改写正文。</p>
+      <h3>本章指标</h3>
       {metricsFor(book, i).map((k) => (
         <div key={k}>
           <b>{info[k][0]}</b>
@@ -73,12 +69,21 @@ export function Outline({ book, i, open }: { book: Book; i: number; open: () => 
         </p>
       )}
       <button className="primary" onClick={open}>
-        进入核心版 <ChevronRight />
+        返回正文 <ChevronRight />
       </button>
     </div>
   )
 }
 
+type Inputs = { detail: string; source: string; total: string; highest: string }
+const empty: Inputs = { detail: '', source: '', total: '', highest: '' }
+function readDraft(i: number) {
+  try {
+    const draft: Inputs = JSON.parse(sessionStorage.getItem('feasi.gap.' + i) ?? 'null')
+    if (draft && Object.keys(empty).every((k) => typeof draft[k as keyof Inputs] === 'string')) return draft
+  } catch {}
+  return empty
+}
 type Suggestion = { base: number; value: Supplement }
 export function Gap({
   book,
@@ -87,6 +92,8 @@ export function Gap({
   open,
   accept,
   standards,
+  unlock,
+  needsMerge,
 }: {
   book: Book
   i: number
@@ -94,18 +101,33 @@ export function Gap({
   open: (next: boolean) => void
   accept: (base: number, value: Supplement) => void
   standards: () => void
+  unlock: () => void
+  needsMerge: boolean
 }) {
-  const [detail, fill] = useState(''),
-    [source, refer] = useState(''),
-    [total, setTotal] = useState(''),
-    [highest, setHighest] = useState('')
+  const [data, setInputs] = useState(() => readDraft(i))
+  const { detail, source, total, highest } = data
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => {
+    try {
+      if (book.chapters[i].supplement) sessionStorage.removeItem('feasi.gap.' + i)
+      else if (detail || source || total || highest)
+        sessionStorage.setItem('feasi.gap.' + i, JSON.stringify({ detail, source, total, highest }))
+      else sessionStorage.removeItem('feasi.gap.' + i)
+    } catch {}
+  }, [detail, source, total, highest, !!book.chapters[i].supplement, i])
   const [candidate, propose] = useState<Suggestion | null>(null)
   const need = needs.find((row) => row.i === i)
   const c = book.chapters[i]
-  if (!need)
-    return expanded ? (
-      <div className="co-gap">示例未为本章配置补写资料。请在事实矩阵核对输入，或前往三波次查看关联变更。</div>
-    ) : null
+  useEffect(() => {
+    if (!expanded || !section.current) return
+    const el = section.current
+    const id = requestAnimationFrame(() => {
+      el.querySelector<HTMLElement>('input,textarea,.co-proposal .primary')?.focus({ preventScroll: true })
+      el.scrollIntoView({ block: 'nearest' })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [expanded, !!candidate, !!c.lockedAt])
+  if (!need) return null
   const has = c.supplement
   const floor = i === 4
   const valid = floor
@@ -134,54 +156,51 @@ export function Gap({
     })
   }
   return (
-    <section className="co-gap">
-      <div className="co-line">
-        <FilePlus2 />
-        <b>{has ? '已补录 · 待复核' : '资料留白'}</b>
-        <span>{need.name}</span>
-        {!has && (
-          <button onClick={() => open(!expanded)}>
-            {expanded ? '收起' : '补充资料'}
-            <ChevronRight />
-          </button>
-        )}
-      </div>
+    <section className="co-gap" ref={section}>
       {has ? (
-        <p>
-          取自 {has.evidence}，编入时为底账 v{has.ledger}。
-          {has.ledger !== latest(book).version
-            ? '底账已变化，需回看补录内容。'
-            : '原始材料和适用条件仍需核查。'}
-        </p>
+        <div className="co-line" title={has.evidence}>
+          <Check />
+          <b>已补录 · 待复核</b>
+          <span>{has.ledger !== latest(book).version ? '底账已更新，请复核补录内容' : need.name}</span>
+        </div>
       ) : (
-        <p>
-          {need.request}　责任方 · {need.owner}
-        </p>
+        <button className="co-line" aria-expanded={expanded} onClick={() => open(!expanded)}>
+          <FilePlus2 />
+          <span>{need.name}</span>
+          <b>{expanded ? '收起' : detail || source || total || highest ? '继续补充' : '补充资料'}</b>
+          <ChevronRight />
+        </button>
       )}
       {expanded &&
         !has &&
         (c.lockedAt ? (
-          <p>人工锁定中。需先完成差异核对并解除本章锁定。</p>
+          <div className="co-actions">
+            本章已锁定
+            <button className="secondary" onClick={unlock}>
+              {needsMerge ? '核对差异' : '解锁本章'}
+            </button>
+          </div>
         ) : candidate ? (
           <div className="co-proposal">
-            <b>补写建议 · 人工材料整理</b>
-            <p>保留原文，在本章末尾追加以下一段。</p>
+            <b>追加到本章末尾</b>
             <ins>＋ {candidate.value.text}</ins>
-            {stale && <p role="alert">原稿已变更，请重新生成建议。</p>}
+            {stale && <p role="alert">原稿已更新。</p>}
             <div className="co-actions">
-              <button onClick={() => propose(null)}>拒绝并返回</button>
+              <button onClick={() => propose(null)}>返回修改</button>
               <button
                 className="primary"
-                disabled={!!stale}
-                onClick={() => accept(candidate.base, candidate.value)}
+                onClick={stale ? preview : () => accept(candidate.base, candidate.value)}
               >
                 <Check />
-                接受补写
+                {stale ? '重新预览' : '接受补写'}
               </button>
             </div>
           </div>
         ) : (
           <div className="co-form">
+            <p>
+              {need.owner} · {floor ? '单体逐层用途表' : need.request}
+            </p>
             {floor ? (
               <div className="co-fields">
                 <label>
@@ -191,7 +210,7 @@ export function Gap({
                     min={1}
                     max={100}
                     value={total}
-                    onChange={(e) => setTotal(e.target.value)}
+                    onChange={(e) => setInputs({ ...data, total: e.target.value })}
                   />
                 </label>
                 <label>
@@ -201,7 +220,7 @@ export function Gap({
                     min={1}
                     max={+total || 100}
                     value={highest}
-                    onChange={(e) => setHighest(e.target.value)}
+                    onChange={(e) => setInputs({ ...data, highest: e.target.value })}
                   />
                 </label>
               </div>
@@ -211,30 +230,35 @@ export function Gap({
                 <textarea
                   value={detail}
                   maxLength={500}
-                  onChange={(e) => fill(e.target.value)}
+                  onChange={(e) => setInputs({ ...data, detail: e.target.value })}
                   placeholder={need.example}
                 />
               </label>
             )}
             <label>
-              材料名称及原文位置
+              资料出处
               <input
-                placeholder="例如，合成方案说明第 8 页"
+                placeholder="材料名称、页码或段落"
                 maxLength={120}
                 value={source}
-                onChange={(e) => refer(e.target.value)}
+                onChange={(e) => setInputs({ ...data, source: e.target.value })}
               />
             </label>
-            {floor && !valid && (
-              <p>两个层数都需填写正整数，最高所在层不能超过总层数。演示范围为 1–100 层。</p>
-            )}
+            {floor &&
+              !valid &&
+              ((total && (!Number.isInteger(+total) || +total < 1 || +total > 100)) ||
+              (highest && (!Number.isInteger(+highest) || +highest < 1 || +highest > 100)) ? (
+                <p role="alert">请输入 1 到 100 之间的整数。</p>
+              ) : total && highest && +highest > +total ? (
+                <p role="alert">最高所在层不能超过总层数。</p>
+              ) : null)}
             <div className="co-actions">
               <button onClick={standards}>
                 <FileSearch />
                 查看技术标准
               </button>
               <button className="primary" disabled={!valid || !source.trim()} onClick={preview}>
-                预览补写建议
+                预览补写
               </button>
             </div>
           </div>

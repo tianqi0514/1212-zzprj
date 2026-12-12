@@ -1,6 +1,7 @@
 .co-gap {
   margin: 19px 0;
-  padding: 13px 15px;
+  padding: 10px 13px;
+  scroll-margin-block: 48px 22px;
   background: #fffaf0;
   border: 1px solid #efe1c3;
   border-radius: 9px;
@@ -27,12 +28,31 @@
   color: #935a10;
   font-size: 12px;
 }
-.co-line button {
+button.co-line {
+  padding: 3px 0;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 13px;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+button.co-line:hover:not(:disabled) {
+  background: #fcf2de;
+}
+.co-line b {
+  white-space: nowrap;
   margin-left: auto;
-  padding: 0;
-  color: #90591a;
-  font-size: 12px;
-  gap: 2px;
+  font-weight: 500;
+}
+.co-line[aria-expanded='true'] svg:last-child {
+  transform: rotate(90deg);
+}
+.co-gap p[role='alert'] {
+  color: #ad491f;
+}
+.co-form > p:first-child {
+  margin: 0 0 10px;
 }
 .co-gap p,
 .co-outline p {
@@ -125,13 +145,6 @@
 .co-contract {
   padding: 0 8px 12px;
 }
-.co-contract span {
-  font-weight: 500;
-  display: block;
-  margin: 7px 0;
-  color: var(--muted);
-  font-size: 12px;
-}
 .co-contract button {
   width: 100%;
   justify-content: space-between;
@@ -141,7 +154,7 @@
 }
 .co-ask {
   display: flex;
-  margin-top: 9px;
+  margin-top: 0;
   border: 1px solid var(--edge);
   border-radius: 7px;
   padding: 3px;
@@ -175,11 +188,8 @@
   color: #ad6800;
 }
 @media (max-width: 660px) {
-  .co-hide {
-    display: none;
-  }
   .co-line {
-    align-items: flex-start;
+    align-items: center;
   }
   .co-steps button {
     padding: 4px 7px;
@@ -223,4 +233,137 @@
 }
 .app .asideTabs svg {
   width: 15px;
+}
+.app .contents {
+  margin-top: 12px;
+}
+.app article {
+  padding-top: 18px;
+}
+.app h1 {
+  margin: 5px 0 16px;
+  font-size: clamp(19px, 1.47vw, 24px);
+  line-height: 1.45;
+}
+.co-saved,
+.co-restore,
+.co-impact summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #69747b;
+  font-size: 12px;
+}
+.co-saved svg {
+  width: 15px;
+}
+.co-restore {
+  margin: 5px 0 0;
+  justify-content: space-between;
+}
+.co-restore button {
+  color: var(--blue);
+  padding: 6px;
+  font-size: 12px;
+}
+.co-impact {
+  margin-top: 14px;
+}
+.co-impact summary {
+  font-size: 13px;
+  justify-content: space-between;
+  cursor: pointer;
+  min-height: 40px;
+  color: var(--ink);
+  padding: 2px 5px;
+}
+.co-impact summary:hover {
+  background: #f6f7f9;
+  border-radius: 6px;
+}
+.co-impact summary::-webkit-details-marker {
+  display: none;
+}
+.co-impact[open] summary svg {
+  transform: rotate(180deg);
+}
+.co-jump {
+  text-align: left;
+  width: 100%;
+  justify-content: flex-start;
+  line-height: 1.65;
+  padding: 11px 4px;
+}
+.co-jump svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.co-ask:focus-within {
+  outline: 1px solid var(--blue);
+}
+.app .choose {
+  margin: 14px 0 9px;
+}
+.app .headline {
+  margin: 16px 0 4px;
+}
+.app .diff {
+  padding-block: 13px;
+  grid-template-columns: minmax(0, 1fr) auto 14px auto;
+}
+.app .diff strong {
+  font-size: 14px;
+}
+.app .step input {
+  font-size: 16px;
+  width: 69px;
+}
+.app .co-sub {
+  line-height: 1.6;
+}
+.app .nochange {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.app .nochange .link {
+  margin: 0 auto;
+  font-size: 13px;
+}
+@media (max-width: 860px) {
+  .co-saved {
+    display: none;
+  }
+  .app .co-steps button {
+    min-height: 31px;
+    min-width: 49px;
+  }
+  .app .co-line {
+    min-height: 31px;
+  }
+  .app .co-refs button {
+    min-height: 32px;
+  }
+  .co-gap input,
+  .co-gap textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 580px) {
+  .app article {
+    padding: 13px 8px 25px;
+  }
+  .app .co-line span {
+    font-size: 12px;
+  }
+  .co-line svg {
+    width: 14px;
+  }
+  .co-gap {
+    padding: 8px 10px;
+  }
+  .app .co-form .co-fields {
+    align-items: flex-end;
+  }
 }

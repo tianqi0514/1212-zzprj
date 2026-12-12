@@ -48,7 +48,15 @@ export function setProtected(k: Key, locked: boolean) {
 export function clearContracts() {
   local = { locks: {} }
   save()
-  for (const k of ['feasi.archive.excerpts.v1', 'feasi.standards.excerpts.v1']) {
+  for (const k of [
+    'feasi.archive.excerpts.v1',
+    'feasi.standards.excerpts.v1',
+    'feasi.standards.view.v1',
+    'feasi.archive.view.v1',
+    'feasi.gap.2',
+    'feasi.gap.4',
+    'feasi.gap.6',
+  ]) {
     try {
       sessionStorage.removeItem(k)
     } catch {
