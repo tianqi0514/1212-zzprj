@@ -16,6 +16,11 @@ import { api, ApiError, type Project, type Session } from './api'
 import './projects.css'
 
 const packs: Record<string, string> = { 'edu-school': '学校建设', 'demo-park': '产业园区' }
+const templates = new Map([
+  ['default', '默认 A4 · v2'],
+  ['a4-classic/1', '经典 A4 · v1（居中章题）'],
+  ['a4-compact/1', '紧凑 A4 · v1（小行距）'],
+])
 const roles = { owner: '负责人', editor: '编写', reviewer: '专业复核', approver: '批准', reader: '只读' }
 type Role = Project['role']
 type Member = { user: string; role: Role }
@@ -209,7 +214,13 @@ function NewProject({ open, cancel }: { open: (p: Project) => void; cancel: () =
           </label>
           <label>
             报告模板
-            <input name="template" maxLength={80} placeholder="默认模板" />
+            <select name="template" defaultValue="default">
+              {[...templates].map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -364,7 +375,8 @@ function MemberPanel({ project, onUpdate }: MemberProps) {
                   className="pj-form"
                   onSubmit={(e) => {
                     e.preventDefault()
-                    if (existing?.role !== 'owner' && existing?.role !== role) confirm({ user: account, role })
+                    if (existing?.role !== 'owner' && existing?.role !== role)
+                      confirm({ user: account, role })
                   }}
                 >
                   <div className="pj-grid">
@@ -477,7 +489,10 @@ function ProjectList({
   const visible = (projects ?? []).filter(
     (p) =>
       p.archived === archived &&
-      [p.name, p.region, p.stage, packs[p.pack_id]].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+      [p.name, p.region, p.stage, packs[p.pack_id]]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
   )
   return (
     <div className="pj-content">
@@ -542,7 +557,14 @@ function ProjectList({
                   <span>
                     <strong>{p.name}</strong>
                     <small>
-                      {[packs[p.pack_id] ?? p.pack_id, p.region, p.stage, p.build_type, p.baseline]
+                      {[
+                        packs[p.pack_id] ?? p.pack_id,
+                        p.region,
+                        p.stage,
+                        p.build_type,
+                        p.baseline,
+                        templates.get(p.template) ?? '默认 A4（旧项目）',
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </small>

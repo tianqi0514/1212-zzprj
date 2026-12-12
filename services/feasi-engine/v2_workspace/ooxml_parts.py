@@ -18,6 +18,9 @@ ET.register_namespace("w", W[1:-1])
 ET.register_namespace("r", REL)
 ET.register_namespace("vt", VT[1:-1])
 TEMPLATE = "a4-cn/2"
+CLASSIC = "a4-classic/1"
+COMPACT = "a4-compact/1"
+PROJECT_TEMPLATES = ("default", CLASSIC, COMPACT)
 WATERMARK = "仅供审阅，不得报批"
 INK = "183950"
 ACCENT = "236181"
@@ -75,7 +78,7 @@ def end_field(p):
     add(add(p, "r"), "fldChar", fldCharType="end")
 
 
-def _styles():
+def _styles(layout=TEMPLATE):
     root = ET.Element(W + "styles")
     # Half-points for font size, twentieths of a point for vertical spacing.
     specs = [
@@ -97,6 +100,18 @@ def _styles():
     for level, size in enumerate((32, 28, 26, 24, 23, 22), 1):
         specs.append((f"Heading{level}", f"heading {level}", size, True, INK, 240, 160))
     for ident, title, size, bold, color, before, after in specs:
+        # Keep the legacy default byte-for-byte. Never mutate global colors or
+        # style definitions: two projects may compile different layouts at once.
+        compact = layout == COMPACT
+        classic = layout == CLASSIC
+        if classic:
+            if ident == "Normal":
+                size, after = 24, 80
+            if ident != "CellHeader":
+                color = "191919"
+        if compact:
+            size = max(17, size - 2)
+            before, after = before // 2, after // 2
         style = add(root, "style", type="paragraph", styleId=ident)
         if ident == "Normal":
             style.set(W + "default", "1")
@@ -125,11 +140,13 @@ def _styles():
             "spacing",
             before=before,
             after=after,
-            line=375 if ident == "Normal" else 295,
+            line=(300 if compact else 360 if classic else 375) if ident == "Normal" else (260 if compact else 295),
             lineRule="auto",
         )
-        add(props, "ind", firstLine=460 if ident == "Normal" else 0)
+        add(props, "ind", firstLine=20 * size if ident == "Normal" else 0)
         if ident == "Footer":
+            add(props, "jc", val="right" if compact else "center")
+        elif classic and ident in ("Cover", "Title", "Heading1", "Header", "Subhead", "Small", "Notice"):
             add(props, "jc", val="center")
         if heading:
             add(props, "outlineLvl", val=int(ident[-1]) - 1)
@@ -150,7 +167,7 @@ def _styles():
     return root
 
 
-def section_properties(parent, cover=False):
+def section_properties(parent, cover=False, *, layout=TEMPLATE):
     sect = add(parent, "sectPr")
     if not cover:
         add(sect, "headerReference", type="default").set(R + "id", "rHeader")
@@ -160,9 +177,9 @@ def section_properties(parent, cover=False):
     add(
         sect,
         "pgMar",
-        top=1474,
+        top=1134 if layout == COMPACT else 1474,
         right=1418,
-        bottom=1474,
+        bottom=1134 if layout == COMPACT else 1474,
         left=1418,
         header=740,
         footer=740,
@@ -220,6 +237,7 @@ def _properties(mapping):
             "draft_sha256",
             "ledger_sha256",
             "kind",
+            *(("layout",) if mapping.get("layout_bound") else ()),
         ),
         2,
     ):
@@ -311,7 +329,7 @@ def package(document, comments, notes, mapping, header, *, media=None, numbering
     run(footer, " 页")
     add(settings, "updateFields", val="true")
     parts = [
-        ("styles", _styles(), "styles"),
+        ("styles", _styles(mapping["layout"]), "styles"),
         ("settings", settings, "settings"),
         ("header1", hdr, "header"),
         ("footer1", ftr, "footer"),

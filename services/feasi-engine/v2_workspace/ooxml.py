@@ -18,6 +18,8 @@ from .ooxml_parts import (
     W,
     ACCENT,
     TEMPLATE,
+    CLASSIC,
+    COMPACT,
     WATERMARK,
     add,
     paragraph,
@@ -142,6 +144,8 @@ class _Compiler:
             bookmarks={},
             system_comments={},
         )
+        if project.get("template") in (CLASSIC, COMPACT):
+            self.meta.update(layout=project["template"], layout_bound=True)
         self.root = ET.Element(W + "document")
         self.body = add(self.root, "body")
         self.comments = ET.Element(W + "comments")
@@ -315,7 +319,7 @@ class _Compiler:
                 f"底账 v{self.draft.ledger_version}　稿件 v{self.draft.draft_version}",
             )
         if report:
-            section_properties(add(add(self.body, "p"), "pPr"), cover=True)
+            section_properties(add(add(self.body, "p"), "pPr"), cover=True, layout=self.meta["layout"])
 
     def _contents(self):
         run(paragraph(self.body, "Title"), "目　录")
@@ -506,7 +510,7 @@ class _Compiler:
             self._issues()
         else:
             self._report()
-        section_properties(self.body)
+        section_properties(self.body, layout=self.meta["layout"])
         self.meta.update(body_sha256=body_digest(self.root, self.notes))
         header = self.project["name"]
         if self.kind != "final":

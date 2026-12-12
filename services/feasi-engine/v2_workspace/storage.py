@@ -313,6 +313,8 @@ class Store:
             ]
 
     def create_project(self, user, body, pack):
+        from .ooxml_parts import PROJECT_TEMPLATES
+
         key = identifier(body.get("command_id"))
         name = string(body.get("name"), "项目名", 120)
         region, stage, nature, baseline, template = [
@@ -332,6 +334,9 @@ class Store:
             if earlier:
                 require(earlier[1] == digest(body), "建项请求已变更", 409)
                 return access(db, user, earlier[0])
+            # Historical projects could store a free-form label. Replays above
+            # keep their original semantics; new projects use versioned profiles.
+            require((template or "default") in PROJECT_TEMPLATES, "请选择内置报告模板")
             pid = uid()
             db.execute(
                 """INSERT INTO projects(id,name,region,industry,sub_industry,build_type,pack_id,space_id,owner_user)

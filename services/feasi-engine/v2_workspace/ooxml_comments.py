@@ -63,6 +63,7 @@ def _open(data, mapping):
                 "draft_sha256",
                 "ledger_sha256",
                 "kind",
+                *(("layout",) if mapping.get("layout_bound") else ()),
             ):
                 values = [
                     p.findtext(VT + "lpwstr")
