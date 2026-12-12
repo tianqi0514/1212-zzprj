@@ -94,3 +94,8 @@
 
 - 在 `fa29cef` 干净源码上执行统一回归，基础 38 项通过，工作台 170 项中 6 项定额复验失败。当时已停止后续验收。原因是标准归档跳过了表头识别，核定重读却识别了表头。同一文件产生了不同定位记录。
 - 已将表头识别与候选产出分开。标准和范本始终保留表头，禁止抽取为项目事实。保留核定时对原件的完整校验，新增相同 XLSX 双路径锚点相等、标准零候选的反例。在服务目录运行 `python3.11 -B -m unittest v2_workspace.test_quota v2_workspace.test_intake v2_workspace.test_intake_fields v2_workspace.test_manual_evidence v2_workspace.test_library v2_workspace.test_curation v2_workspace.test_assets`，48 项通过。下一步重新安装再整体验证。
+
+## T08　改用原生脚注标号
+
+- `5bf72a4` 再次从纯净源码安装，基础与工作台 Python 分别通过 38、171 项，前端逻辑 28 项、Chrome 37 项、插件 4 项及模拟宿主通过。业务试点 29/29、全书 3/3、AT-C 6/6，七类校验均留存实际问题记录。合成批注往返后稿件由 v2 变为 v3，已处理意见指向新段落。
+- 核对批注前后第 5 页发现 LibreOfficeDev 会把自定义出处编号和行内文字各显示一遍。改用原生脚注编号，由客户端统一排号，仍按原件、版本与位置披露出处。服务目录 `python3.11 -B -m unittest v2_workspace.test_ooxml v2_workspace.test_ooxml_rich v2_workspace.test_release v2_workspace.test_quota v2_workspace.test_templates` 30 项通过。将用相同主路径重编译核版。

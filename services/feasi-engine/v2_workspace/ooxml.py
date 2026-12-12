@@ -276,19 +276,12 @@ class _Compiler:
             attrs = item["attrs"]
             src, anchor = attrs["sourceId"], attrs["anchorId"]
             ident = len(self.notes) - 1
-            marker = run(p, rendered, superior=True)
-            marker.insert(
-                1,
-                ET.Element(
-                    W + "footnoteReference",
-                    {W + "id": str(ident), W + "customMarkFollows": "1"},
-                ),
-            )
-            note = add(self.notes, "footnote", id=ident)
-            run(
-                paragraph(note, "FootnoteText"),
-                rendered + "　" + self._evidence(src, anchor),
-            )
+            # Use the reader's automatic marker in both places. Some renderers
+            # print a custom marker *and* its literal text, duplicating citations.
+            add(run(p, "", superior=True), "footnoteReference", id=ident)
+            note = paragraph(add(self.notes, "footnote", id=ident), "FootnoteText")
+            add(run(note, "", superior=True), "footnoteRef")
+            run(note, "　" + self._evidence(src, anchor))
         else:
             run(p, rendered, bold="bold" in marks, italic="italic" in marks)
 
