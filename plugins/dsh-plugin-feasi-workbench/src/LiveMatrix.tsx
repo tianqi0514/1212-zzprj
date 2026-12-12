@@ -33,7 +33,14 @@ export type Preview = {
     sections: string[]
     direct: string[]
     review: string[]
-    bindings: { section: string; field: string; block: string; position: number; protected: boolean; cell?: string }[]
+    bindings: {
+      section: string
+      field: string
+      block: string
+      position: number
+      protected: boolean
+      cell?: string
+    }[]
   }
   expires: number
   preview: string
@@ -50,7 +57,8 @@ const states: Record<string, string> = {
   derived: '计算值',
 }
 const digits = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 8 })
-const amount = (value: number | null, unit: string) => (value == null ? '—' : digits.format(value) + ' ' + unit)
+const amount = (value: number | null, unit: string) =>
+  value == null ? '—' : digits.format(value) + ' ' + unit
 function fromFact(fact: Fact): Entry {
   return { amount: String(fact.value ?? ''), state: fact.state, candidate: fact.candidate_id }
 }
@@ -122,8 +130,8 @@ export function Changes({ data, result }: { data: Workspace; result: Preview }) 
               <summary>{effects.bindings.length} 处实际引用</summary>
               {effects.bindings.map((b, i) => (
                 <p key={i}>
-                  {items[b.field].label} · {sections([b.section])} 第 {b.position} 块
-                  {b.cell && '（表格）'} · {b.protected ? '保留原文，需核对' : '按新值更新'}
+                  {items[b.field].label} · {sections([b.section])} 第 {b.position} 块{b.cell && '（表格）'} ·{' '}
+                  {b.protected ? '保留原文，需核对' : '按新值更新'}
                 </p>
               ))}
             </details>
@@ -481,7 +489,9 @@ function MatrixBody({ data, focus, focusField, onSource, onWrite, refresh }: Pro
             const error = changed ? problem(k) : ''
             return (
               <div
-                className={'lm-line lm-field' + (active === k ? ' lm-active' : '') + (changed ? ' lm-dirty' : '')}
+                className={
+                  'lm-line lm-field' + (active === k ? ' lm-active' : '') + (changed ? ' lm-dirty' : '')
+                }
                 key={k}
                 ref={(el) => {
                   if (el) rows.current.set(k, el)
@@ -574,7 +584,10 @@ function MatrixBody({ data, focus, focusField, onSource, onWrite, refresh }: Pro
                     ))}
                   </select>
                   {candidate && source && (
-                    <button className="lm-link" onClick={() => onSource(candidate.source_id, candidate.anchor_id)}>
+                    <button
+                      className="lm-link"
+                      onClick={() => onSource(candidate.source_id, candidate.anchor_id)}
+                    >
                       查看原文
                       <ArrowUpRight />
                     </button>
@@ -623,7 +636,8 @@ function MatrixBody({ data, focus, focusField, onSource, onWrite, refresh }: Pro
                 <b>
                   {working.values[k] == null
                     ? states[working.states[k]]
-                    : amount(working.values[k], spec.unit) + (working.states[k] === 'assumed' ? ' · 假设' : '')}
+                    : amount(working.values[k], spec.unit) +
+                      (working.states[k] === 'assumed' ? ' · 假设' : '')}
                 </b>
                 <small>
                   {blocked.length

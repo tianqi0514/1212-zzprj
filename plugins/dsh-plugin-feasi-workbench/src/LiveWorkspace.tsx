@@ -25,7 +25,8 @@ import {
 import { Projects } from './Projects'
 import { LiveCuration } from './LiveCuration'
 import { LiveQuota } from './LiveQuota'
-import { LiveStandards } from './LiveStandards'
+import { LiveStandards, type StandardCitation } from './LiveStandards'
+import type { Editor } from '@tiptap/core'
 import { LiveSources } from './LiveSources'
 import { LiveAssistant, LiveTrial } from './LiveAssistant'
 import { LiveMatrix } from './LiveMatrix'
@@ -129,6 +130,8 @@ function Desk({
   const [chat, assistant] = useState(false)
   const [trial, propose] = useState<Parameters<typeof LiveTrial>[0]['initial']>()
   const [targetBlock, focusBlock] = useState<{ block: string; start?: number; end?: number; seq: number }>()
+  const editorRef = useRef<Editor | null>(null)
+  const [citation, cite] = useState<StandardCitation>()
   const save = useDraft(data, refresh)
   const active = draft?.sections.find((s) => s.id === sid) ?? draft?.sections[0]
   const [generation, bump] = useState(0)
@@ -348,6 +351,13 @@ function Desk({
                 data={data}
                 section={active}
                 save={save}
+                editorRef={editorRef}
+                citation={citation}
+                clearCitation={() => cite(undefined)}
+                upload={() => {
+                  setArchiveType(undefined)
+                  void jump('archive')
+                }}
                 active={view === 'write'}
                 onSource={source}
                 inspect={(k) => {
@@ -370,6 +380,7 @@ function Desk({
               )}
               <div className="lw-chat-holder" hidden={!chat}>
                 <LiveAssistant
+                  editorRef={editorRef}
                   data={data}
                   onMatrix={facts}
                   onSource={source}
@@ -456,6 +467,12 @@ function Desk({
           <LiveQuota data={data} refresh={getProject} onSource={source} />
           <LiveStandards
             data={data}
+            onCite={(hit) => {
+              cite(hit)
+              inspect(undefined)
+              assistant(false)
+              void jump('write')
+            }}
             refresh={getProject}
             onSource={source}
             upload={(kind) => {

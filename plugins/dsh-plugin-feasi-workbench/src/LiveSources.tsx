@@ -145,7 +145,7 @@ function SourceBrowser({ project, pack, sources, candidates, refresh, initial, u
     read(true)
   }
   useEffect(() => {
-    if (uploadType) setKind(uploadType.kind)
+    setKind(uploadType?.kind ?? 'client')
   }, [uploadType])
   useEffect(() => {
     if (initial?.source_id) inspect(initial.source_id, initial.anchor_id)
@@ -200,7 +200,9 @@ function SourceBrowser({ project, pack, sources, candidates, refresh, initial, u
         await reload()
         if (
           mounted.current &&
-          (!selected || (selected === current?.source_id && item.file.name === current?.name))
+          (!selected ||
+            uploadType?.kind === item.kind ||
+            (selected === current?.source_id && item.file.name === current?.name))
         ) {
           select((prev) => (prev === selected ? result.source_id : prev))
         }

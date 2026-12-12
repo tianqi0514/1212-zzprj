@@ -90,6 +90,9 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, store, port=0, bundle=DIST, *, models=False):
         self.store = store
+        self.synthetic = (store.root / "synthetic-v2.json").exists()
+        if self.synthetic and models:
+            raise ValueError("合成演练目录不得启用外部模型")
         self.ledger_service = LedgerService(store)
         self.bundle = bundle
         self.failures = deque(maxlen=20)
@@ -415,7 +418,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(
                         library.query(
                             store, actor, pid, body,
-                            sidecar=weknora.sidecar(actor, pid, body),
+                            sidecar=None if self.server.synthetic else weknora.sidecar(actor, pid, body),
                         )
                     )
                 if route == "members":

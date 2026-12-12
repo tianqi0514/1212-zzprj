@@ -405,6 +405,12 @@ def evaluate(suite=None, observations=None):
     profiles = {}
     exact = {}
     for key in "ABC":
+        if isinstance(runs[key], list) and any(
+            isinstance(row, dict)
+            and any(row.get(field) is None for field in ("formal", "affirmative", "manual_seconds"))
+            for row in runs[key]
+        ):
+            return {**pending, "reason": "待补齐人工复核时间、正式引用与结论标记"}
         outcome = _profile(cases, runs[key])
         if outcome is None:
             return {**pending, "reason": "有通道不可用、超时或缺少实测状态，请补测"}

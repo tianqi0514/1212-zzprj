@@ -95,6 +95,17 @@ class Live(unittest.TestCase):
             result,
         )
 
+    def test_seeded_installation_cannot_enable_model_or_supplemental_lookup(self):
+        from unittest.mock import patch
+        (self.home / "synthetic-v2.json").write_text('{"synthetic":true}')
+        with self.assertRaises(ValueError):
+            Server(self.store, models=True)
+        self.stop()
+        self.start()
+        with patch("v2_workspace.weknora.sidecar", side_effect=AssertionError("未授权查询")) as call:
+            self.assertEqual(self.request("library", {"query": "隔离"})["sidecar"], "disabled")
+            call.assert_not_called()
+
     def test_private_and_role_changes(self):
         self.request("workspace", status=401, cookie="")
         self.request("workspace", status=401, headers={"X-Expected-User": "previous"})

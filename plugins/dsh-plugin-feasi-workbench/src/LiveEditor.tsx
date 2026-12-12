@@ -10,6 +10,8 @@ import { Extension, Node } from '@tiptap/core'
 import { Plugin } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { ArrowUpRight, X, Hash, ListTree, LockKeyhole } from 'lucide-react'
+import { InsertCitation, type EditorRef } from './LivePassage'
+import type { StandardCitation } from './LiveStandards'
 import { Identity } from './identity'
 import { BasicWriting, FormatActions } from './editor'
 import { api, type Workspace, type Section } from './api'
@@ -157,6 +159,10 @@ function protect(section: Section) {
   })
 }
 type Props = Tools & {
+  editorRef: EditorRef
+  citation?: StandardCitation
+  clearCitation: () => void
+  upload: () => void
   section: Section
   save: Save
   showNav: () => void
@@ -166,6 +172,10 @@ type Props = Tools & {
   onReference?: Reference
 }
 export function LiveEditor({
+  editorRef,
+  citation,
+  clearCitation,
+  upload,
   data,
   section,
   save,
@@ -202,6 +212,12 @@ export function LiveEditor({
     onUpdate: ({ editor }) => save.change(section.id, editor.getJSON()),
     onSelectionUpdate: () => cursor(),
   })
+  useEffect(() => {
+    editorRef.current = editor
+    return () => {
+      if (editorRef.current === editor) editorRef.current = null
+    }
+  }, [editorRef, editor])
   function cursor() {
     if (!editor || !active || !ready.current) return
     const { from: offset, to: end } = editor.state.selection
@@ -242,7 +258,7 @@ export function LiveEditor({
   const stale = section.blocks.filter((b) => b.stale)
   return (
     <Context.Provider value={{ data, inspect, onSource }}>
-      <RichContext.Provider value={{ data, edit, onSource, onReference, canEdit }}>
+      <RichContext.Provider value={{ data, edit, onSource, onReference, canEdit, upload, onMatrix }}>
         <div className="lw-paper" ref={page} onScroll={cursor}>
           <div className="lw-inner">
             <div className="lw-line lw-heading">
@@ -277,6 +293,9 @@ export function LiveEditor({
                 </button>
                 <RichActions editor={editor} />
               </div>
+            )}
+            {citation && canEdit && (
+              <InsertCitation editor={editor} data={data} citation={citation} clear={clearCitation} />
             )}
             {entry && <RichDialog entry={entry} editor={editor} />}
             {inserting && (

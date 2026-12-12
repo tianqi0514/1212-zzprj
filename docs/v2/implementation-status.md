@@ -73,3 +73,8 @@
 ## T08–T09　建项版式和 Word 模板
 
 - 上一批原件核定与双份确认已推送到 `ddd8586`。默认 A4 保留，两种新版式已用真实建项和 PDF 转换验证，详见[模板说明](templates.md)。同一审阅稿经典版 15 页、紧凑版 14 页，均为 LibreOffice 实测。客户模板、印章与 Word/WPS 分页待授权样本及客户端。
+
+## T04–T07、K01　正文补写与标准引用
+
+- 版式已推送至 `1fbfba0`。从技术标准插入原文与出处前复查授权及原件，服务在保存和签发前拒绝已撤权的条文。支持从已有原件补写单个留白，或绑定已定的指标。选段改写提供本地措辞建议，限同段同格式正文，须点选替换。助手识别 36 → 48 的明确指令，遇到多栋和学段歧义先提示选取。
+- 构建后在插件目录执行 `npx --no-install playwright test tests/passage.spec.ts`，3 项通过。初测发现新标准上传后还停在旧资料，已修复并复验。服务目录运行 `python3.11 -B -m unittest v2_workspace.test_library v2_workspace.test_http v2_workspace.test_weknora v2_workspace.test_knowledge_batch`，25 项通过。合成目录禁止真实模型与外部检索。[K01 对照方法](knowledge-evaluation.md)用真实授权题集与向量时方可出分。

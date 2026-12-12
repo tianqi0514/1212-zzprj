@@ -2,7 +2,7 @@
 # Run only the isolated workbench, its DSH preview and synthetic unit tests.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export npm_config_loglevel=error
+export npm_config_loglevel=error FEASI_JOBS_ENABLED=0 FEASI_WEKNORA_ENABLED=0
 (
   cd services/feasi-engine
   "${PYTHON:-python3.11}" -B -m unittest -v \

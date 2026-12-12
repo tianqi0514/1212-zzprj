@@ -452,3 +452,28 @@
     padding: 14px;
   }
 }
+.lw-answer textarea {
+  width: 100%;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  resize: vertical;
+}
+.lr-complete {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.lr-complete summary {
+  padding: 6px 0;
+  cursor: pointer;
+  color: var(--blue);
+}
+.lw-excerpt {
+  max-height: 7.2em;
+  overflow: auto;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

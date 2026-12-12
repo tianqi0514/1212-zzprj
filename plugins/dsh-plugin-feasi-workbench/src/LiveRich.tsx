@@ -4,6 +4,7 @@ import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tip
 import { ArrowUpRight, BookOpenText, Image as Picture, Link2, Pencil, SquareDashed, X } from 'lucide-react'
 import { accountHeader, type Workspace } from './api'
 import { insertGrid, ListActions, TableActions } from './LiveRichTable'
+import { FillBlank } from './FillBlank'
 import './LiveRich.css'
 
 const names = {
@@ -31,6 +32,8 @@ type Controls = {
   onSource: (id: string) => void
   onReference?: Reference
   canEdit: boolean
+  onMatrix?: (key?: string) => void
+  upload?: () => void
 }
 export const RichContext = createContext<Controls | null>(null)
 function useTools() {
@@ -190,7 +193,7 @@ export function RichActions({ editor }: { editor: Editor }) {
 
 export function RichDialog({ editor, entry }: { editor: Editor; entry: RichEdit }) {
   const { kind, pos } = entry
-  const { data, edit, onReference, canEdit } = useTools()
+  const { data, edit, onReference, canEdit, upload, onMatrix } = useTools()
   const dialog = useRef<HTMLDialogElement>(null)
   const existing = pos === undefined ? null : editor.state.doc.nodeAt(pos)
   const values = existing?.attrs || {}
@@ -255,6 +258,9 @@ export function RichDialog({ editor, entry }: { editor: Editor; entry: RichEdit 
             <X />
           </button>
         </header>
+        {kind === 'blank' && existing && pos !== undefined && canEdit && (
+          <FillBlank {...{ data, editor, pos, close, upload, onMatrix }} field={values.field} />
+        )}
         <fieldset disabled={!canEdit}>
           {kind === 'footnote' && (
             <label>

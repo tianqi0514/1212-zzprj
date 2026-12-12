@@ -2,14 +2,24 @@ import { useState, useEffect, useRef } from 'react'
 import { ArrowUp, ArrowRight, X } from 'lucide-react'
 import { api, ApiError, command, type Workspace } from './api'
 import { Changes, type Preview } from './LiveMatrix'
+import { prepareRewrite, ReviewRewrite, type EditorRef, type Rewrite } from './LivePassage'
 import { display } from './LiveEditor'
 
 const failText = (e: unknown) => (e instanceof ApiError ? e.message : '服务未响应，请保留当前输入并重试')
 const path = (d: Workspace) => '/v2/projects/' + d.project.id
 type Trial = { field: string; value?: number; result?: Preview }
 type Props = { data: Workspace; close: () => void; onMatrix: (key?: string) => void }
-type Answer = { text: string; trial?: Trial; sources?: { id: string; label: string }[]; fields?: string[] }
+type Answer = {
+  rewrite?: Rewrite
+  text: string
+  trial?: Trial
+  sources?: { id: string; label: string }[]
+  fields?: string[]
+}
 function proposal(data: Workspace, message: string) {
+  if (/分校|多栋|各栋|分别|初中.*小学|小学.*初中|[甲乙丙AB]栋|[0-9一二三四五六七八九十]+号楼/.test(message))
+    return
+  message = message.normalize('NFKC')
   const names = Object.entries(data.pack.fields)
   const candidates: { field: string; value: number }[] = []
   // Prefer a named input. Ambiguous quantities are never assigned to a default object.
@@ -20,8 +30,14 @@ function proposal(data: Workspace, message: string) {
     const selected = labeled.length ? labeled : options
     if (selected.length === 1) candidates.push({ field: selected[0][0], value: Number(match[1]) })
   }
-  if (candidates.length === 1 && !/分校|多栋|各栋|分别|初中.*小学|小学.*初中/.test(message))
-    return candidates[0]
+  if (candidates.length === 1) return candidates[0]
+  if (
+    candidates.length === 2 &&
+    candidates[0].field === candidates[1].field &&
+    data.ledger?.calculation.values[candidates[0].field] === candidates[0].value &&
+    /(?:调整|调|改|增|扩|变)(?:到|至|为|成)|从.+到/.test(message)
+  )
+    return candidates[1]
   const named = names.filter(([, s]) => message.includes(s.label))
   const values = Array.from(message.matchAll(/\d+(?:\.\d+)?/g))
   if (!candidates.length && named.length === 1 && values.length === 1)
@@ -34,12 +50,13 @@ function simulate(data: Workspace, field: string, value: number) {
   })
 }
 export function LiveAssistant({
+  editorRef,
   data,
   close,
   onMatrix,
   onSource,
   trial,
-}: { onSource: (id: string) => void; trial: (arg: Trial) => void } & Props) {
+}: { editorRef: EditorRef; onSource: (id: string) => void; trial: (arg: Trial) => void } & Props) {
   const [history, append] = useState<{ q: string; a: Answer; revision: number }[]>([])
   const [query, change] = useState(''),
     [busy, wait] = useState(false)
@@ -55,7 +72,18 @@ export function LiveAssistant({
     let a: Answer
     try {
       const proposed = proposal(data, q)
-      if (/待补|缺什么|还缺|缺失/.test(q)) {
+      if (/改写|润色|精简选段/.test(q)) {
+        const rewrite = prepareRewrite(editorRef, data)
+        a = !rewrite
+          ? { text: '请在一个段落内选中同一格式的文字，避开数据、引文和待核段落。' }
+          : {
+              rewrite,
+              text:
+                rewrite.before === rewrite.after
+                  ? '未发现可直接精简的措辞。可编辑下方文字再核对。'
+                  : '本地精简建议，请核对原意。',
+            }
+      } else if (/待补|缺什么|还缺|缺失/.test(q)) {
         const fields = Object.keys(data.facts).filter((k) => data.facts[k].value == null)
         a = {
           text: fields.length
@@ -120,6 +148,7 @@ export function LiveAssistant({
                 </p>
               ) : (
                 <>
+                  {a.rewrite && <ReviewRewrite draft={a.rewrite} />}
                   {a.trial && (
                     <button onClick={() => trial(a.trial!)}>
                       查看影响
@@ -145,7 +174,11 @@ export function LiveAssistant({
         <div ref={bottom} />
       </div>
       <div className="lw-suggest">
-        {['还缺哪些资料？', '有哪些原件？'].map((m) => (
+        {[
+          '还缺哪些资料？',
+          '有哪些原件？',
+          ...(['owner', 'editor'].includes(data.project.role) && !data.project.archived ? ['改写选段'] : []),
+        ].map((m) => (
           <button key={m} onClick={() => void ask(m)} disabled={busy}>
             {m}
           </button>

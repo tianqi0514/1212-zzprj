@@ -138,6 +138,34 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(Problem):
             guest(action="open", source_id=self.sid, anchor_id="a2")
 
+    def test_retracted_standard_cannot_create_new_reference_or_support_release(self):
+        from . import validation, documents
+        from .ledgers import LedgerService, read_ledger
+        from .packs import load_pack
+        service = LedgerService(self.store)
+        body = dict(self.command(), changes=[{"field":"classes", "value":36}])
+        preview = service.simulate("owner", self.pid, body)
+        service.commit("owner", self.pid, dict(body, preview=preview["preview"],
+                                              expires=preview["expires"], note="隔离取值"))
+        def insert(ctx):
+            d = documents.read_draft(ctx.db, ctx.pid)
+            doc = next(s for s in documents.as_json(d)["sections"] if s["id"] == "sec.03")["content"]
+            doc["content"].append({"type":"paragraph", "content":[
+                {"type":"text", "text":"“2.1.2 教学用房核对示例”"},
+                {"type":"source", "attrs":{"sourceId":self.sid, "anchorId":"a2"}}]})
+            documents.edit_section(ctx, load_pack("edu-school"), read_ledger(ctx.db, ctx.pid),
+                                   "sec.03", dict(draft_version=d.draft_version, content=doc))
+            return {}
+        self.store.command("owner", self.pid, "edit", self.command(), insert)
+        with self.store.tx() as db:
+            self.assertTrue(validation._resolve_sources(db, self.pid)(self.sid, "a2")["valid"])
+        self.tag(self.sid, enabled=False)
+        with self.assertRaises(Problem) as rejected:
+            self.store.command("owner", self.pid, "edit", self.command(), insert)
+        self.assertEqual(rejected.exception.status, 409)
+        with self.store.tx() as db:
+            self.assertFalse(validation._resolve_sources(db, self.pid)(self.sid, "a2")["valid"])
+
     def test_revision_and_source_integrity(self):
         self.tag(self.sid, common=True, region="旧标签")
         sid = self.upload("合成标准.txt", "1.1.1 换版示例")

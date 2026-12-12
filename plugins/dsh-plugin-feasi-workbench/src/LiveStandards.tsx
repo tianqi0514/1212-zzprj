@@ -13,11 +13,24 @@ import { api, ApiError, type Asset, type Project, type Workspace } from './api'
 import './livestandards.css'
 
 type Kind = 'standard' | 'report'
+export type StandardCitation = {
+  source_id: string
+  anchor_id: string
+  text: string
+  text_sha256: string
+  source_sha256: string
+  name: string
+  edition: string
+  article: string
+  label: string
+  revision: number
+}
 type Props = {
   data: Workspace
   refresh: () => Promise<Project>
   onSource: (source_id: string, anchor_id?: string) => void
   upload: (kind: Kind) => void
+  onCite?: (citation: StandardCitation) => void
 }
 const labels = { industry: '行业', region: '地域', stage: '学段', edition: '版次', discipline: '专业' }
 const fields = Object.keys(labels) as (keyof typeof labels)[]
@@ -55,6 +68,13 @@ type Filters = Partial<Record<keyof typeof filters | 'article' | 'part' | 'sourc
 const message = (e: unknown) => (e instanceof ApiError ? e.message : '读取失败，请稍后重试。')
 const title = (doc: Doc) => doc.name + ' · v' + doc.version
 const keyOf = (hit: Hit) => hit.source_id + ':' + hit.anchor_id
+const isStandardText = (item: Detail) =>
+  item.document.kind === 'standard' &&
+  item.document.enabled &&
+  item.document.applicability !== '不适用' &&
+  item.part === '正文' &&
+  !item.manual &&
+  !!item.text.trim()
 
 function Marked({ text, query }: { text: string; query: string }) {
   const words = query
@@ -135,7 +155,11 @@ function TagsForm({
         {fields.map((k) => (
           <label key={k}>
             {labels[k]}
-            <input maxLength={60} value={values[k]} onChange={(e) => change({ ...values, [k]: e.target.value })} />
+            <input
+              maxLength={60}
+              value={values[k]}
+              onChange={(e) => change({ ...values, [k]: e.target.value })}
+            />
           </label>
         ))}
         <label>
@@ -199,7 +223,7 @@ export function LiveStandards(props: Props) {
   return <Library key={JSON.stringify([project.id, user, project.role, project.archived])} {...props} />
 }
 
-function Library({ data, refresh, onSource, upload }: Props) {
+function Library({ data, refresh, onSource, upload, onCite }: Props) {
   const { project } = data
   const manage = project.role === 'owner' && !project.archived
   const editable = manage || (project.role === 'editor' && !project.archived)
@@ -292,14 +316,26 @@ function Library({ data, refresh, onSource, upload }: Props) {
     }
   }, [visible, key, revision, attempt])
   const reading = useRef<AbortController | undefined>(undefined)
+  const citing = useRef<AbortController | undefined>(undefined)
+  const [verifying, verify] = useState(false)
   useEffect(() => () => reading.current?.abort(), [])
-  async function load(hit: Hit, signal: AbortSignal) {
-    const result = await api<Detail>(
+  useEffect(() => {
+    verify(false)
+    return () => {
+      citing.current?.abort()
+      citing.current = undefined
+    }
+  }, [active, visible, key, revision, attempt])
+  function openOriginal(hit: Hit, signal: AbortSignal) {
+    return api<Detail>(
       base,
       { action: 'open', source_id: hit.source_id, anchor_id: hit.anchor_id, text_sha256: hit.text_sha256 },
       'POST',
       signal,
     )
+  }
+  async function load(hit: Hit, signal: AbortSignal) {
+    const result = await openOriginal(hit, signal)
     if (signal.aborted) return
     if (result.revision !== revision) {
       await refresh()
@@ -347,8 +383,53 @@ function Library({ data, refresh, onSource, upload }: Props) {
     clearReading()
     edit(doc)
   }
-  const item = detail && active && checked === keyOf(active) && detail.revision === revision ? detail : undefined
+  const item =
+    detail && active && checked === keyOf(active) && detail.revision === revision ? detail : undefined
   const noFiles = page && !pending && !tags.length
+  const localOnly = page && !pending && !error && !['disabled', 'ok', 'empty'].includes(page.sidecar)
+  const canCite =
+    onCite && editable && data.draft && active?.channel === 'local' && item && isStandardText(item)
+  async function cite() {
+    if (!canCite || !item || !onCite || pending || citing.current) return
+    const controller = new AbortController()
+    citing.current = controller
+    verify(true)
+    fail('')
+    try {
+      const fresh = await openOriginal(item, controller.signal)
+      if (controller.signal.aborted || !root.current?.getClientRects().length) return
+      if (
+        fresh.revision !== revision ||
+        keyOf(fresh) !== keyOf(item) ||
+        fresh.text_sha256 !== item.text_sha256 ||
+        fresh.document.sha256 !== item.document.sha256 ||
+        !isStandardText(fresh)
+      ) {
+        read(undefined)
+        fail('原件或项目已变更，请重新检索后引用。')
+        return
+      }
+      onCite({
+        source_id: fresh.source_id,
+        anchor_id: fresh.anchor_id,
+        text: fresh.text,
+        text_sha256: fresh.text_sha256,
+        source_sha256: fresh.document.sha256,
+        name: fresh.document.name,
+        edition: fresh.document.edition,
+        article: fresh.article,
+        label: fresh.label,
+        revision: fresh.revision,
+      })
+    } catch (e) {
+      if (!controller.signal.aborted) fail(message(e))
+    } finally {
+      if (citing.current === controller) {
+        citing.current = undefined
+        verify(false)
+      }
+    }
+  }
   return (
     <div className={'lk-root' + (editing || active ? ' lk-reading' : '')} ref={root}>
       <div className="lk-row lk-header">
@@ -477,6 +558,12 @@ function Library({ data, refresh, onSource, upload }: Props) {
           <button onClick={() => retry(attempt + 1)}>重试</button>
         </div>
       )}
+      {localOnly && (
+        <div role="alert">
+          补充检索暂不可用，当前仅显示本项目的本地结果。
+          <button onClick={() => retry(attempt + 1)}>重新检索</button>
+        </div>
+      )}
       {noFiles ? (
         <div className="lk-empty">
           <h4>项目中暂无可检索的{titleType}</h4>
@@ -558,7 +645,9 @@ function Library({ data, refresh, onSource, upload }: Props) {
                         .filter(Boolean)
                         .join(' · ')}
                     </small>
-                    <span>{hit.manual ? '请对照原件人工读取' : <Marked text={hit.excerpt} query={query} />}</span>
+                    <span>
+                      {hit.manual ? '请对照原件人工读取' : <Marked text={hit.excerpt} query={query} />}
+                    </span>
                   </button>
                 )
               })}
@@ -615,6 +704,14 @@ function Library({ data, refresh, onSource, upload }: Props) {
                       查看原件
                       <ArrowUpRight />
                     </button>
+                    {canCite && (
+                      <div className="lk-row">
+                        <button className="primary" disabled={pending || verifying || !!error} onClick={cite}>
+                          {verifying ? '核对原件…' : '引用到报告'}
+                        </button>
+                        <small>引用原文不代表已核准适用性。</small>
+                      </div>
+                    )}
                     {item.related.map((r) => (
                       <div key={r.anchor_id} className="lk-related">
                         <small>
@@ -628,7 +725,9 @@ function Library({ data, refresh, onSource, upload }: Props) {
                       </div>
                     ))}
                     <div className="lk-related">
-                      <b>{kind === 'report' ? '仅参考结构与写法' : '适用性 · ' + item.document.applicability}</b>
+                      <b>
+                        {kind === 'report' ? '仅参考结构与写法' : '适用性 · ' + item.document.applicability}
+                      </b>
                       <p>
                         {fields
                           .filter((k) => item.document[k])
