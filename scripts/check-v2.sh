@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run only the isolated workbench, its DSH preview and synthetic unit tests.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export npm_config_loglevel=error
+(
+  cd services/feasi-engine
+  "${PYTHON:-python3.11}" -B -m unittest -v \
+    v2_knowledge.test_recall v2_publish.test_gate v2_schema.test_schema v2_harness.test_context
+)
+(
+  cd plugins/dsh-plugin-feasi-workbench
+  if [[ ! -d node_modules ]]; then
+    printf '%s\n' '请先在 plugins/dsh-plugin-feasi-workbench 运行 npm ci --ignore-scripts' >&2
+    exit 1
+  fi
+  npm test
+  npm run test:browser
+  cd dsh
+  npm test
+  npm run test:preview
+)

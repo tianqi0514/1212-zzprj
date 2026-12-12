@@ -1,0 +1,5 @@
+- insert:
+    - id: feasi-workbench-v2
+      name: dsh-plugin-feasi-workbench
+      config:
+        previewOrigin: "http://127.0.0.1:4173"

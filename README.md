@@ -1,5 +1,7 @@
 # 可研报告推演写作工作台（Feasibility Workbench）
 
+**1212-codex · 推演写作 2.0**　[整体设计与技术选型](docs/v2/README.md) · [运行合成案例](plugins/dsh-plugin-feasi-workbench/README.md) · [试点与验收](docs/v2/07-acceptance.md)。下文为 v0.5 基线说明。
+
 基于 **DeepSeek Harness (`@deepseek-ai/dsh`)** 零源码 Fork 构建的政府投资项目可行性研究报告推演写作系统，包含企业级登录权限插件、全栈归档推演应用插件、独立 Python 知识单元抽取引擎、运维脚本及完整设计文档。
 
 ## 目录结构

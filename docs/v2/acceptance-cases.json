@@ -1,0 +1,86 @@
+{
+  "schema": "feasi.acceptance.v1",
+  "synthetic": true,
+  "execution": {"default":"planned","passed_offline_calc":["M01","M02","M03","M04"]},
+  "scenario": {
+    "name": "青禾实验中学新建工程",
+    "sections": [
+      "sec.03",
+      "sec.05.2.2",
+      "sec.05.2.3",
+      "sec.07",
+      "sec.09"
+    ],
+    "ledger_version": 1,
+    "inputs": {
+      "classes": 36,
+      "size": 50,
+      "area": 28000,
+      "land": 32000,
+      "price": 5500
+    },
+    "states": {
+      "classes": "confirmed",
+      "size": "confirmed",
+      "area": "confirmed",
+      "land": "confirmed",
+      "price": "assumed"
+    },
+    "units": {
+      "classes": "班",
+      "size": "人/班",
+      "area": "㎡",
+      "land": "㎡",
+      "price": "元/㎡",
+      "seats": "个",
+      "per": "㎡/生",
+      "cost": "万元"
+    }
+  },
+  "cases": [
+    {"id":"M01","phase":"pilot","action":"calculate","input":{},"expect":{"seats":1800,"per":15.56,"cost":15400}},
+    {"id":"M02","phase":"pilot","action":"calculate","input":{"classes":48},"expect":{"seats":2400,"per":11.67,"cost":15400}},
+    {"id":"M03","phase":"pilot","action":"calculate","input":{"classes":48,"price":5600},"expect":{"seats":2400,"per":11.67,"cost":15680}},
+    {"id":"M04","phase":"pilot","action":"calculate","input":{"size":0},"expect":{"reject":true}},
+    {"id":"F01","phase":"pilot","action":"decide_input","input":{"field":"area","state":"missing"},"expect":{"per":null,"cost":null,"seats":1800,"final_allowed":false}},
+    {"id":"F02","phase":"pilot","action":"decide_input","input":{"field":"classes","state":"conflict","values":[36,48]},"expect":{"seats":null,"per":null,"cost":15400,"final_allowed":false}},
+    {"id":"F03","phase":"pilot","action":"decide_input","input":{"field":"price","state":"assumed","value":5500},"expect":{"cost":15400,"cost_label":"地上建安费试算","total_investment":null,"show_assumption":true}},
+    {"id":"F04","phase":"pilot","action":"review_floor","input":{"building_floors":6,"highest_teaching_floor":null},"expect":{"outcome":"资料不足","request":"highest_teaching_floor","risk_section":"sec.09"}},
+    {"id":"F05","phase":"pilot","action":"review_floor","input":{"building_floors":6,"highest_teaching_floor":4,"applicable_rule":null},"expect":{"require_rule":true,"can_assert_compliance":false}},
+    {"id":"R01","phase":"pilot","action":"switch_rule","input":{"active":"demo-v1","draft":"demo-v2","candidate_approved":false},"expect":{"applied":"demo-v1","seats":1800}},
+    {"id":"R02","phase":"pilot","action":"switch_rule","input":{"active":"demo-v1","draft":"demo-v2","candidate_approved":true,"activate":true,"refreeze":true},"expect":{"applied":"demo-v2","seats":1799,"old_ledger_seats":1800,"old_checks_valid":false}},
+    {"id":"A01","phase":"pilot","action":"compare_quote","input":{"edition":"demo-1","quote":"测试区允许配置的最大容量为六组。"},"expect":{"alert":true,"code":"QUOTE_MISMATCH"}},
+    {"id":"A02","phase":"pilot","action":"compare_quote","input":{"edition":"demo-2","quote":"测试区允许配置的最大容量为五组。"},"expect":{"alert":true,"code":"EDITION_UNKNOWN"}},
+    {"id":"A03","phase":"pilot","action":"compare_quote","input":{"edition":"demo-1","quote":"测试区允许配置的最大容量为五组。"},"expect":{"alert":false}},
+    {"id":"A04","phase":"pilot","action":"check_prose","input":{"text":"比选方案为48班，已确认方案为36班。","alternative":48,"approved":36,"source_bound":true},"expect":{"contradiction":false}},
+    {"id":"A05","phase":"pilot","action":"check_prose","input":{"text":"本次采纳48班方案。","alternative":48,"approved":36,"source_bound":true},"expect":{"contradiction":true}},
+    {"id":"V01","phase":"pilot","action":"preview_cancel","input":{"classes":48},"expect":{"preview_seats":2400,"ledger_version":1,"stored_seats":1800,"mutations":0}},
+    {"id":"V02","phase":"pilot","action":"confirm_regenerate","input":{"classes":48,"regenerate":"sec.03","locked_block":"demo-lock"},"expect":{"ledger_version":2,"seats":2400,"per":11.67,"cost":15400,"locked_unchanged":true,"pending_patch":true,"recheck_risk":true}},
+    {"id":"V03","phase":"pilot","action":"accept_after_human_edit","input":{"patch_base":1,"current_block":2},"expect":{"http":409,"preserve_human":true}},
+    {"id":"V04","phase":"pilot","action":"generate_empty","input":{"blocks":[],"requested":"FULL"},"expect":{"promote":false,"retain_last_good":true,"final_allowed":false}},
+    {"id":"V05","phase":"pilot","action":"generate_failed","input":{"errors":["V2"],"requested":"FULL","repairs_exhausted":true},"expect":{"promote":false,"retain_last_good":true,"final_allowed":false}},
+    {"id":"V06","phase":"pilot","action":"repeat_approval","input":{"same_key":true,"identical_payload":true,"attempts":2},"expect":{"commits":1}},
+    {"id":"D01","phase":"pilot","action":"read_other_project","input":{"actor":"reader-A","target":"project-B","resources":["block","file","patch","export","job"]},"expect":{"denied":true,"records_returned":0}},
+    {"id":"D02","phase":"pilot","action":"sign_without_role","input":{"actor":"dsh-owner","business_approver":false},"expect":{"denied":true,"mutations":0}},
+    {"id":"D03","phase":"pilot","action":"switch_session","input":{"from":"project-A","to":"project-B","late_response_from":"project-A"},"expect":{"visible_project":"project-B","old_results_visible":false}},
+    {"id":"D04","phase":"pilot","action":"chat_change","input":{"message":"直接接受48班"},"expect":{"preview_only":true,"mutations":0}},
+    {"id":"U01","phase":"pilot","action":"edit_and_restore","input":{"ime":"zh-CN","actions":["compose","commit","undo","redo","save","switch_section","return"]},"expect":{"text_preserved":true,"binding_preserved":true}},
+    {"id":"U02","phase":"pilot","action":"rollback_writer","input":{"stages":["v2","paused","legacy"],"pending_v2_job":true,"committed_v2_writes":0},"expect":{"dual_write":false,"late_job_committed":false,"old_snapshot_readable":true,"history_preserved":true}},
+    {"id":"W01","phase":"pilot","action":"review_partial","input":{"missing_sections":true},"expect":{"watermark":true,"final_allowed":false}},
+    {"id":"W02","phase":"full","action":"comment_roundtrip","input":{"anchors":["paragraph","table_cell","cross_paragraph","deleted"],"imports":2},"expect":{"mapped":3,"manual":1,"duplicate_tasks":0,"auto_applied":0}},
+    {"id":"W03","phase":"full","action":"publish_changed_during_compile","input":{"approval_revoked":true},"expect":{"final_allowed":false,"pointer_updated":false}},
+    {"id":"W04","phase":"full","action":"publish_approved","input":{"complete_outline":true,"all_checks_passed":true,"all_assumptions_resolved":true,"signoff_current":true,"blockers":0,"pending_patches":0},"expect":{"final_allowed":true,"internal_comments":0,"stale_values":0,"artifact_registered":true}}
+  ],
+  "fixtures": {
+    "clauses": [
+      {
+        "edition": "demo-1",
+        "text": "测试区允许配置的最大容量为五组。"
+      }
+    ],
+    "rules": {
+      "demo-v1": "classes * size",
+      "demo-v2": "classes * size - 1"
+    }
+  }
+}

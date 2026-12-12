@@ -1,0 +1,32 @@
+{
+  "name": "dsh-plugin-feasi-workbench",
+  "version": "2.0.0-preview.1",
+  "private": true,
+  "description": "可研工作台 2.0 独立本地预览入口",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": ["index.js", "client.js", "cordis.patch.yml", "README.md"],
+  "engines": { "dsh": "0.2.3-alpha.4" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:preview": "node test/preview.mjs"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}
