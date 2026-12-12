@@ -22,3 +22,8 @@
 - 原件内核已推送到 `420ea4e`。在服务目录运行 `python3.11 -B -m unittest discover -s v2_workspace -t .`，53 项通过。已加入统一脚本。新增 3 条真实回环 HTTP 测试和 6 条稿件测试，覆盖双账号、双项目、角色限制、撤权、冲突、撤回试算、重放、锁、假设、服务重启、选区、证据和人工保护。
 - 合成材料先取 36 班再取 48 班。学位 1800 → 2400，生均面积 15.56 → 11.67，地上建安费维持 15400 万元。单价改至 5600 后为 15680 万元。尚未验证浏览器操作。
 - 服务命令为 `cd services/feasi-engine && python3.11 -B -m v2_workspace --data "$HOME/.feasi-v2" --port 4182`，仅监听回环地址，Ctrl+C 停止。首次建号仅限受信任的本机。后续账号用同一目录和 `--add-user 名称` 交互创建。下一步接入前端正式服务入口。
+
+## T06–T08　审校与 Word 内核
+
+- 合成项目 HTTP 服务已推送到 `5bfdd82`。新增 `v2_workspace/validation*.py` 和 `ooxml*.py`。在服务目录执行 `python3.11 -B -m unittest v2_workspace.test_validation v2_workspace.test_ooxml`，24 项通过。覆盖 V1–V7 的独立校验、标题或仅引文、证据换版、受保护数值、Word 结构、同一书签漂移、正文修订与批注回读。
+- 在合成 DOCX 上验证正文、单元格、跨段和删除锚点，3 条命中、1 条人工。尚需通过服务验证重复导入和审批撤回，未在真实 Word 客户端核版。
