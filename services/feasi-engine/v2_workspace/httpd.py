@@ -6,14 +6,14 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 import json
 import re
 import sqlite3
 import time
 import traceback
 
-from . import assets, documents, library
+from . import assets, documents, library, release, artifacts, jobs
 from .intake import MAX_BYTES
 from .ledgers import (
     LedgerService,
@@ -67,6 +67,12 @@ def workspace(store, actor, pid):
             "sources": assets.catalog(db, pid),
             "candidates": assets.candidates(db, pid),
             "draft": documents.as_json(draft) if draft else None,
+            "audit": release.inspect(db, project, ledger=ledger, draft=draft).summary()
+            if draft
+            else None,
+            "feedback": release.feedback(db, pid),
+            "files": artifacts.list_files(db, pid),
+            "jobs": jobs.list_jobs(db, pid),
             "locks": list_locks(db, pid),
             "cursor": json.loads(cursor[0]) if cursor else {},
         }
@@ -75,13 +81,19 @@ def workspace(store, actor, pid):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, store, port=0, bundle=DIST):
+    def __init__(self, store, port=0, bundle=DIST, *, models=False):
         self.store = store
         self.ledger_service = LedgerService(store)
         self.bundle = bundle
         self.failures = deque(maxlen=20)
         self.mutex = Lock()
+        self.jobs = jobs.JobService(store, isolated=not models)
         super().__init__(("127.0.0.1", port), Handler)
+        self.jobs.start()
+
+    def server_close(self):
+        self.jobs.stop()
+        super().server_close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -224,13 +236,30 @@ class Handler(BaseHTTPRequestHandler):
                     store.create_project(actor, body, load_pack(body.get("pack_id"))),
                     201,
                 )
-        match = re.fullmatch(r"/v2/projects/([a-f0-9]{32})/(.+)", path)
+        match = re.fullmatch(r"/v2/projects/([a-f0-9]{32}|prj-[a-f0-9]{10})/(.+)", path)
         require(match, "找不到请求的内容", 404)
         pid, route = match.groups()
         # Reject access before opening assets, parsing uploads or looking up any resource ID.
         with store.tx() as db:
             project = access(db, actor, pid)
         if method == "GET":
+            if m := re.fullmatch(r"jobs/([a-f0-9]{32})(?:/events)?", route):
+                query = parse_qs(urlsplit(self.path).query)
+                after = query.get("after", ["0"])[0]
+                require(re.fullmatch("[0-9]{1,10}", after), "无效任务位置")
+                return self.reply(self.server.jobs.get(actor, pid, m[1], int(after)))
+            if m := re.fullmatch(r"exports/([a-f0-9]{32})/file", route):
+                name, data = artifacts.download(store, actor, pid, m[1])
+                return self.reply(
+                    data,
+                    kind="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    filename=name,
+                )
+            if route == "audit":
+                with store.tx() as db:
+                    current = access(db, actor, pid)
+                    result = release.inspect(db, current).summary()
+                return self.reply(result)
             if route == "workspace":
                 return self.reply(workspace(store, actor, pid))
             if route == "members":
@@ -286,6 +315,18 @@ class Handler(BaseHTTPRequestHandler):
                 with store.tx() as db:
                     access(db, actor, pid)
                     return self.reply({"anchors": assets.anchors(db, pid, m[1])})
+        elif method == "POST" and (
+            m := re.fullmatch(r"exports/([a-f0-9]{32})/feedback", route)
+        ):
+            revision = self.headers.get("X-Expected-Revision", "")
+            require(re.fullmatch("[0-9]{1,10}", revision), "请刷新项目版本", 409)
+            data = {
+                "expected_revision": int(revision),
+                "command_id": self.headers.get("X-Command-Id"),
+            }
+            return self.reply(
+                artifacts.receive(store, actor, pid, m[1], data, self.body(raw=True))
+            )
         elif route == "sources" and method == "POST":
             rev = self.headers.get("X-Expected-Revision", "")
             require(rev.isdigit() and len(rev) < 12, "请刷新项目版本", 409)
@@ -307,6 +348,37 @@ class Handler(BaseHTTPRequestHandler):
         elif writing:
             body = self.body()
             if method == "POST":
+                if route == "audit":
+                    return self.reply(release.decide(store, actor, pid, body))
+                if route == "jobs":
+                    return self.reply(self.server.jobs.submit(actor, pid, body), 202)
+                if m := re.fullmatch(r"jobs/([a-f0-9]{32})/cancel", route):
+                    return self.reply(self.server.jobs.cancel(actor, pid, m[1], body))
+                if m := re.fullmatch(r"jobs/([a-f0-9]{32})/accept", route):
+
+                    def accept(ctx):
+                        sid = identifier(body.get("section_id"))
+                        doc = jobs.candidate(ctx, m[1], sid)
+                        ledger = read_ledger(ctx.db, pid)
+                        draft = documents.edit_section(
+                            ctx,
+                            ledger["pack"],
+                            ledger,
+                            sid,
+                            {
+                                "draft_version": body.get("draft_version"),
+                                "content": doc,
+                            },
+                        )
+                        return {"draft_version": draft.draft_version}
+
+                    return self.reply(store.command(actor, pid, route, body, accept))
+                if route == "exports":
+                    return self.reply(artifacts.publish(store, actor, pid, body), 201)
+                if route == "feedback":
+                    return self.reply(
+                        artifacts.decide_feedback(store, actor, pid, body)
+                    )
                 if route == "library":
                     return self.reply(library.query(store, actor, pid, body))
                 if route == "members":

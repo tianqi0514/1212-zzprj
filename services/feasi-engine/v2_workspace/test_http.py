@@ -264,3 +264,130 @@ class Live(unittest.TestCase):
                 ),
                 422,
             )
+
+    def test_worker_audit_download_and_feedback(self):
+        from .test_ooxml import feedback_fixture, WATERMARK
+        from .artifacts import _record
+        from io import BytesIO
+        from zipfile import ZipFile
+        from time import monotonic, sleep
+
+        body, _ = self.propose(
+            0,
+            [
+                dict(field=k, value=v)
+                for k, v in dict(
+                    classes=36, size=50, area=28000, price=5500, land=32000
+                ).items()
+            ],
+        )
+        result = self.request("ledgers", body)
+        self.request(
+            "contracts",
+            dict(expected_revision=1, command_id=uid(), ledger_sha256=result["sha256"]),
+        )
+        task = self.request(
+            "jobs",
+            dict(expected_revision=2, command_id=uid(), kind="check", scope="full"),
+            202,
+        )
+        uri = "jobs/" + task["job_id"]
+        deadline = monotonic() + 15
+        while monotonic() < deadline:
+            state = self.request(uri)
+            if state["status"] not in ("queued", "running"):
+                break
+            sleep(0.05)
+        self.assertEqual(state["status"], "blocked")
+        self.assertTrue(
+            any(
+                t["status"] == "blocked" and not t["recalculated"]
+                for t in state["tasks"]
+            )
+        )
+        for i, sid in enumerate(("sec.02", "sec.09")):
+            self.request(
+                "documents/main/sections/" + sid,
+                dict(
+                    expected_revision=3 + i,
+                    command_id=uid(),
+                    draft_version=i + 1,
+                    content={
+                        "type": "doc",
+                        "content": [
+                            {
+                                "type": "paragraph",
+                                "content": [{"type": "text", "text": "合成资料仅用于联调。"}],
+                            }
+                        ],
+                    },
+                ),
+                method="PATCH",
+            )
+        task = self.request(
+            "jobs",
+            dict(expected_revision=5, command_id=uid(), kind="check", scope="full"),
+            202,
+        )
+        uri = "jobs/" + task["job_id"]
+        deadline = monotonic() + 15
+        while monotonic() < deadline:
+            state = self.request(uri)
+            if state["status"] not in ("queued", "running"):
+                break
+            sleep(0.05)
+        self.assertEqual(
+            state["status"],
+            "completed",
+            [(t["section_id"], t["error"]) for t in state["tasks"] if t["error"]],
+        )
+        self.assertEqual({t["wave"] for t in state["tasks"]}, {1, 2, 3})
+        self.assertEqual(
+            [],
+            self.request(uri + "/events?after=" + str(state["events"][-1]["seq"]))[
+                "events"
+            ],
+        )
+        data = self.request("workspace")
+        self.assertEqual(self.request("audit"), data["audit"])
+        stamp = dict(
+            expected_revision=6,
+            command_id=uid(),
+            draft_sha256=data["draft"]["sha256"],
+            audit_sha256=data["audit"]["sha256"],
+        )
+        self.request("exports", dict(**stamp, kind="final"), 409)
+        made = self.request("exports", dict(**stamp, kind="review"), 201)
+        eid = made["export_id"]
+        file = self.request("exports/" + eid + "/file")
+        with ZipFile(BytesIO(file)) as z:
+            self.assertIn(WATERMARK, z.read("word/document.xml").decode())
+        with self.store.tx() as db:
+            _, mapping = _record(db, data["project"]["id"], eid)
+        contents = feedback_fixture(file, mapping)
+        for rev, n in [(7, 4), (8, 0)]:
+            received = self.request(
+                "exports/" + eid + "/feedback",
+                contents,
+                headers={"X-Expected-Revision": str(rev), "X-Command-Id": uid()},
+            )
+            self.assertEqual(received["added"], n)
+        updated = self.request("workspace")
+        self.assertEqual(updated["audit"]["pending"], 4)
+        self.assertEqual(updated["draft"], data["draft"])
+        located = next(
+            f for f in updated["feedback"] if f["status"] == "located" and f["block"]
+        )
+        self.request(
+            "feedback",
+            dict(
+                expected_revision=9,
+                command_id=uid(),
+                decision="resolved",
+                note="已核原文",
+                block_id=located["block"],
+                fingerprint=located["fingerprint"],
+                draft_sha256=updated["draft"]["sha256"],
+            ),
+        )
+        self.assertEqual(self.request("workspace")["audit"]["pending"], 3)

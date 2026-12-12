@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--data", type=Path, default=Path.home() / ".feasi-v2")
     parser.add_argument("--port", type=int, default=4182)
     parser.add_argument("--add-user", metavar="USER", help="本地新增用户，密码从终端读取")
+    parser.add_argument("--models", action="store_true", help="启用已另行授权的模型配置")
     args = parser.parse_args()
     if args.data.resolve().is_relative_to(Path(__file__).resolve().parents[3]):
         parser.error("请使用仓库外的独立数据目录")
@@ -29,7 +30,7 @@ def main():
         return
     from .httpd import Server
 
-    with Server(store, args.port) as server:
+    with Server(store, args.port, models=args.models) as server:
         print(f"推演写作 2.0  http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()

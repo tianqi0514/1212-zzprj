@@ -38,3 +38,8 @@
 
 - 前端在线版已推送到 `1c18afa`。服务端文稿、OOXML 和校验覆盖表格、列表、归档图片、脚注、留白与交叉引用。003 迁移和 `jobs*.py` 实现持久队列、分节重算、依赖阻断、事件续读、取消、候选与用量。网关需单独授权，配置见 `services/feasi-engine/v2_workspace/jobs.md`。
 - 服务目录 `python3.11 -B -m unittest v2_workspace.test_{documents,validation,ooxml,ooxml_rich,jobs,release,http}` 连同下批发布服务共 59 项通过。模型成功返回、升级及异常采用隔离测试替身，未调用付费网关。
+
+## T08–T09　审批、制品及批注服务
+
+- 队列与多媒体内核已推送到 `41f04a8`。004 迁移追加不可变 Word 文件、映射与批注记录。复用 001 的审核与制品门禁，区分编写、专业复核、批准及撤销。用户只有在当前项目、同版稿件和有效决策下才能下载，编译不占写事务。
+- `python3.11 -B -m unittest v2_workspace.test_release v2_workspace.test_http` 包含 W01–W04 和真实 HTTP 队列、下载与批注。故意留空两节时下游阻断，人工补正文后可重跑。重复导入不新增任务，编译中撤销批准不登记文件。仅合成账户与测试文稿，未作真实签署。下一步接入可操作的审校和交付界面、进一步核验验收矩阵。
