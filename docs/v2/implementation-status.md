@@ -16,3 +16,9 @@
 
 - 上批三项交互修复已推送到 `a53baf2`。新增 `services/feasi-engine/v2_workspace`，在隔离目录复用 001，增量加载 002。会话、角色、命令幂等、版本冲突、原件哈希校验、候选与同名版本纳入 SQLite。支持 TXT、DOCX、XLSX、PDF 和图片，扫描件取决于本机 OCR，不能识别时留给人工。两份独立行业包用十进制计算和依赖图。
 - 在服务目录执行 `python3.11 -B -m unittest v2_workspace.test_storage v2_workspace.test_intake v2_workspace.test_assets v2_workspace.test_packs`。首轮连同随后接入的稿件模块共 50 项通过。下一步在 HTTP 和浏览器核验隔离、试算、冻结与稿件恢复。尚未验证真实客户材料、旧项目迁移和发布。
+
+## T01–T06　真实 HTTP 及冻结稿件
+
+- 原件内核已推送到 `420ea4e`。在服务目录运行 `python3.11 -B -m unittest discover -s v2_workspace -t .`，53 项通过。已加入统一脚本。新增 3 条真实回环 HTTP 测试和 6 条稿件测试，覆盖双账号、双项目、角色限制、撤权、冲突、撤回试算、重放、锁、假设、服务重启、选区、证据和人工保护。
+- 合成材料先取 36 班再取 48 班。学位 1800 → 2400，生均面积 15.56 → 11.67，地上建安费维持 15400 万元。单价改至 5600 后为 15680 万元。尚未验证浏览器操作。
+- 服务命令为 `cd services/feasi-engine && python3.11 -B -m v2_workspace --data "$HOME/.feasi-v2" --port 4182`，仅监听回环地址，Ctrl+C 停止。首次建号仅限受信任的本机。后续账号用同一目录和 `--add-user 名称` 交互创建。下一步接入前端正式服务入口。

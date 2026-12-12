@@ -1,0 +1,392 @@
+"""Single-origin local server for the installed V2 bundle. Never serves the data directory."""
+from __future__ import annotations
+
+from collections import deque
+from http import cookies
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Lock
+from urllib.parse import quote, unquote, urlsplit
+import json
+import re
+import sqlite3
+import time
+import traceback
+
+from . import assets, documents
+from .intake import MAX_BYTES
+from .ledgers import (
+    LedgerService,
+    read_ledger,
+    current_facts,
+    manifest,
+    contract,
+    list_locks,
+)
+from .packs import load_pack, calculate
+from .storage import Store, Problem, access, uid, require, identifier, digest, encode
+
+DIST = (
+    Path(__file__).resolve().parents[3]
+    / "plugins/dsh-plugin-feasi-workbench/dist/index.html"
+)
+COOKIE = "feasi_v2"
+
+
+def workspace(store, actor, pid):
+    with store.tx() as db:
+        project = access(db, actor, pid)
+        pack = load_pack(project["pack_id"])
+        facts = current_facts(db, pid, pack)
+        ledger = read_ledger(db, pid)
+        current = bool(
+            ledger
+            and manifest(db, project, pack) == ledger["manifest_sha256"]
+            and digest(facts) == ledger["input_sha256"]
+        )
+        confirmed = contract(db, pid)
+        draft = documents.read_draft(db, pid)
+        cursor = db.execute(
+            "SELECT cursor_json FROM v2_preferences WHERE project_id=? AND user=?",
+            (pid, actor),
+        ).fetchone()
+        return {
+            "project": project,
+            "pack": pack,
+            "user": actor,
+            "facts": facts,
+            "working": calculate(pack, facts),
+            "ledger": ledger,
+            "current": current,
+            "confirmed": bool(
+                current
+                and confirmed
+                and confirmed["state"] == "confirmed"
+                and confirmed["ledger_version"] == ledger["version"]
+            ),
+            "sources": assets.catalog(db, pid),
+            "candidates": assets.candidates(db, pid),
+            "draft": documents.as_json(draft) if draft else None,
+            "locks": list_locks(db, pid),
+            "cursor": json.loads(cursor[0]) if cursor else {},
+        }
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, store, port=0, bundle=DIST):
+        self.store = store
+        self.ledger_service = LedgerService(store)
+        self.bundle = bundle
+        self.failures = deque(maxlen=20)
+        self.mutex = Lock()
+        super().__init__(("127.0.0.1", port), Handler)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Workbench/2"
+    sys_version = ""
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(45)
+
+    def log_message(self, *args):
+        pass  # Paths, request bodies and credentials must not enter logs.
+
+    def reply(
+        self,
+        result,
+        status=200,
+        *,
+        kind="application/json; charset=utf-8",
+        filename=None,
+        session=None,
+    ):
+        data = result if isinstance(result, bytes) else encode(result).encode()
+        self.send_response(status)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Request-ID", self.request_id)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        if filename:
+            self.send_header(
+                "Content-Disposition",
+                "attachment; filename*=UTF-8''" + quote(filename, safe=""),
+            )
+        if session is not None:
+            self.send_header(
+                "Set-Cookie",
+                f"{COOKIE}={session}; Path=/v2/; HttpOnly; SameSite=Strict; Max-Age={43200 if session else 0}",
+            )
+        self.end_headers()
+        self.wfile.write(data)
+
+    def body(self, raw=False):
+        length = self.headers.get("Content-Length", "0")
+        require(length.isdigit() and len(length) < 10, "无效文件大小", 400)
+        size = int(length)
+        require(0 < size <= (MAX_BYTES if raw else 4 * 1024 * 1024), "请检查文件或请求大小", 413)
+        data = self.rfile.read(size)
+        require(len(data) == size, "请求未完整发送", 400)
+        if raw:
+            return data
+        require(
+            self.headers.get_content_type() == "application/json", "需要 JSON 请求", 415
+        )
+        try:
+            result = json.loads(data)
+        except (ValueError, RecursionError):
+            raise Problem(400, "请求格式错误") from None
+        require(isinstance(result, dict), "请求格式错误", 400)
+        return result
+
+    def dispatch(self):
+        host = self.headers.get("Host", "")
+        require(
+            host
+            in (
+                f"127.0.0.1:{self.server.server_port}",
+                f"localhost:{self.server.server_port}",
+            ),
+            "请通过本机地址访问",
+            403,
+        )
+        path = urlsplit(self.path).path
+        method = self.command
+        writing = method in ("POST", "PATCH")
+        if not writing and path in ("/", "/index.html"):
+            require(self.server.bundle.is_file(), "请先构建前端", 503)
+            html = self.server.bundle.read_bytes().replace(
+                b"<head>", b'<head><meta name="feasi-service" content="v2">', 1
+            )
+            return self.reply(html, kind="text/html; charset=utf-8")
+        if writing:
+            origin = self.headers.get("Origin")
+            require(
+                (not origin or origin == "http://" + host)
+                and self.headers.get("X-Workbench") == "v2",
+                "请在工作台内提交",
+                403,
+            )
+        if path == "/v2/health" and not writing:
+            return self.reply({"ok": True})
+        store = self.server.store
+        jar = cookies.SimpleCookie()
+        try:
+            jar.load(self.headers.get("Cookie", ""))
+        except cookies.CookieError:
+            pass
+        token = jar[COOKIE].value if COOKIE in jar else None
+        actor = store.session(token)
+        if path == "/v2/session" and not writing:
+            return self.reply({"user": actor, "setup": not store.configured()})
+        if method == "POST" and path in ("/v2/setup", "/v2/login", "/v2/logout"):
+            if path == "/v2/logout":
+                store.logout(token)
+                return self.reply({"user": None, "setup": False}, session="")
+            body = self.body()
+            account, password = body.get("user"), body.get("password")
+            with self.server.mutex:
+                times = self.server.failures
+                now = time.monotonic()
+                require(len(times) < 20 or times[0] < now - 60, "请稍后再登录", 429)
+                if path == "/v2/setup":
+                    store.create_user(account, password, first=True)
+                try:
+                    new_token = store.login(account, password)
+                except Problem:
+                    times.append(now)
+                    raise
+            if token:
+                store.logout(token)
+            return self.reply({"user": account, "setup": False}, session=new_token)
+        require(actor, "请重新登录", 401)
+        if path == "/v2/projects":
+            if method == "GET":
+                return self.reply({"projects": store.projects(actor)})
+            if method == "POST":
+                body = self.body()
+                return self.reply(
+                    store.create_project(actor, body, load_pack(body.get("pack_id"))),
+                    201,
+                )
+        match = re.fullmatch(r"/v2/projects/([a-f0-9]{32})/(.+)", path)
+        require(match, "找不到请求的内容", 404)
+        pid, route = match.groups()
+        # Reject access before opening assets, parsing uploads or looking up any resource ID.
+        with store.tx() as db:
+            project = access(db, actor, pid)
+        if method == "GET":
+            if route == "workspace":
+                return self.reply(workspace(store, actor, pid))
+            if route == "members":
+                return self.reply({"members": store.members(actor, pid)})
+            if route == "history":
+                with store.tx() as db:
+                    access(db, actor, pid)
+                    events = [
+                        dict(r)
+                        for r in db.execute(
+                            """SELECT work_revision,actor,issued_at,operation FROM v2_commands JOIN v2_results
+                         USING(project_id,work_revision) WHERE project_id=? ORDER BY work_revision DESC LIMIT 200""",
+                            (pid,),
+                        )
+                    ]
+                    versions = [
+                        dict(r)
+                        for r in db.execute(
+                            """SELECT ledger_version version, work_revision,ledger_sha256 sha256,
+                         json_extract(snapshot_json,'$.note') note FROM v2_ledgers WHERE project_id=? ORDER BY ledger_version DESC""",
+                            (pid,),
+                        )
+                    ]
+                    drafts = [
+                        dict(r)
+                        for r in db.execute(
+                            """SELECT draft_version version,work_revision,draft_sha256 sha256,ledger_version
+                         FROM v2_drafts WHERE project_id=? AND document_id='main' ORDER BY draft_version DESC""",
+                            (pid,),
+                        )
+                    ]
+                return self.reply(
+                    {"events": events, "versions": versions, "drafts": drafts}
+                )
+            if m := re.fullmatch(r"(ledgers|drafts)/([0-9]{1,10})", route):
+                with store.tx() as db:
+                    access(db, actor, pid)
+                    result = (
+                        read_ledger(db, pid, int(m[2]))
+                        if m[1] == "ledgers"
+                        else documents.read_draft(db, pid, int(m[2]))
+                    )
+                    require(result, "没有对应版本", 404)
+                    return self.reply(
+                        result if m[1] == "ledgers" else documents.as_json(result)
+                    )
+            if m := re.fullmatch(r"sources/([a-zA-Z0-9_-]+)(/file)?", route):
+                if m[2]:
+                    name, data = assets.download(store, actor, pid, m[1])
+                    return self.reply(
+                        data, kind="application/octet-stream", filename=name
+                    )
+                with store.tx() as db:
+                    access(db, actor, pid)
+                    return self.reply({"anchors": assets.anchors(db, pid, m[1])})
+        elif route == "sources" and method == "POST":
+            rev = self.headers.get("X-Expected-Revision", "")
+            require(rev.isdigit() and len(rev) < 12, "请刷新项目版本", 409)
+            body = {
+                "expected_revision": int(rev),
+                "command_id": self.headers.get("X-Command-Id"),
+                "kind": self.headers.get("X-Source-Kind", "client"),
+            }
+            return self.reply(
+                assets.ingest(
+                    store,
+                    actor,
+                    pid,
+                    body,
+                    unquote(self.headers.get("X-File-Name", "")),
+                    self.body(raw=True),
+                )
+            )
+        elif writing:
+            body = self.body()
+            if method == "POST":
+                if route == "members":
+                    return self.reply(store.membership(actor, pid, body))
+                if route == "archive":
+                    return self.reply(store.archive(actor, pid, body))
+                if route == "simulations":
+                    return self.reply(
+                        self.server.ledger_service.simulate(actor, pid, body)
+                    )
+                if route in ("ledgers", "decisions"):
+                    return self.reply(
+                        self.server.ledger_service.commit(
+                            actor, pid, body, publish=route == "ledgers"
+                        )
+                    )
+                if route == "contracts":
+                    return self.reply(
+                        self.server.ledger_service.confirm(actor, pid, body)
+                    )
+                if m := re.fullmatch(r"locks/([a-zA-Z0-9_-]+)", route):
+                    return self.reply(
+                        self.server.ledger_service.lock(actor, pid, m[1], body)
+                    )
+                if route == "cursor":
+                    cursor = {"section": identifier(body.get("section"))}
+                    for k in ("offset", "end", "scroll"):
+                        if type(body.get(k)) is int and 0 <= body[k] <= 10000000:
+                            cursor[k] = body[k]
+                    with store.tx(True) as db:
+                        access(db, actor, pid)
+                        db.execute(
+                            """INSERT INTO v2_preferences VALUES(?,?,?) ON CONFLICT(project_id,user)
+                                    DO UPDATE SET cursor_json=excluded.cursor_json""",
+                            (pid, actor, encode(cursor)),
+                        )
+                    return self.reply(cursor)
+            if method == "PATCH" and (
+                m := re.fullmatch(r"documents/main/sections/([\w.-]+)", route)
+            ):
+
+                def edit(ctx):
+                    ledger = read_ledger(ctx.db, pid)
+                    require(ledger, "请先确认首版底账", 409)
+                    draft = documents.edit_section(
+                        ctx, load_pack(project["pack_id"]), ledger, m[1], body
+                    )
+                    return {
+                        "draft_version": draft.draft_version,
+                        "draft_sha256": draft.digest(),
+                    }
+
+                return self.reply(store.command(actor, pid, route, body, edit))
+        raise Problem(404, "找不到请求的内容")
+
+    def handle_api(self):
+        self.request_id = uid()
+        try:
+            self.dispatch()
+        except Problem as e:
+            self.reply(
+                {
+                    "message": str(e),
+                    "details": e.details,
+                    "request_id": self.request_id,
+                },
+                e.status,
+            )
+        except (ValueError, RecursionError) as e:
+            self.reply(
+                {
+                    "message": str(e)[:240] if type(e) is ValueError else "请求内容无效",
+                    "request_id": self.request_id,
+                },
+                422,
+            )
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as e:
+            # Record only code locations, never request fields or SQL parameters.
+            frames = traceback.extract_tb(e.__traceback__)
+            print(
+                self.request_id,
+                type(e).__name__,
+                [(Path(f.filename).name, f.lineno) for f in frames],
+                flush=True,
+            )
+            self.reply(
+                {"message": "服务无法完成请求，请保留草稿后重试", "request_id": self.request_id},
+                503 if isinstance(e, sqlite3.Error) else 500,
+            )
+
+    do_GET = do_POST = do_PATCH = handle_api

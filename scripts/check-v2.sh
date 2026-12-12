@@ -7,6 +7,7 @@ export npm_config_loglevel=error
   cd services/feasi-engine
   "${PYTHON:-python3.11}" -B -m unittest -v \
     v2_knowledge.test_recall v2_publish.test_gate v2_schema.test_schema v2_harness.test_context
+  "${PYTHON:-python3.11}" -B -m unittest discover -v -s v2_workspace -t .
 )
 (
   cd plugins/dsh-plugin-feasi-workbench
