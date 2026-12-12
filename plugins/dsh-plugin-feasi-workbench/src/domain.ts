@@ -159,7 +159,8 @@ function paragraph(s: string): JSONContent {
       ),
   }
 }
-export type Chapter = { body: JSONContent; revision: number; lockedAt?: number }
+export type Supplement = { text: string; evidence: string; ledger: number }
+export type Chapter = { body: JSONContent; revision: number; lockedAt?: number; supplement?: Supplement }
 export type Entry = { version: number; facts: Input; note: string }
 export type Book = { entries: Entry[]; chapters: Chapter[]; revision: number }
 export const seed = (): Book => ({
@@ -232,9 +233,17 @@ export function update(
   if (action === 'unlock' && pending(b, i).length) throw Error('请先核对锁定稿中的变更')
   if (action === 'accept' && !pending(b, i).length) throw Error('建议已失效')
   const next = {
+    ...c,
     revision: c.revision + 1,
     body: action === 'edit' ? body! : c.body,
     lockedAt: action === 'unlock' || action === 'edit' ? undefined : latest(b).version,
+  }
+  if (
+    action === 'edit' &&
+    next.supplement &&
+    !plain(next.body, latest(b).facts).includes(next.supplement.text)
+  ) {
+    delete next.supplement
   }
   return { ...b, revision: b.revision + 1, chapters: b.chapters.map((a, n) => (i === n ? next : a)) }
 }
@@ -248,9 +257,11 @@ export function plain(node: JSONContent, x: Input): string {
 }
 export function blockers(b: Book) {
   const warnings = [
-    '尚需核实区域学位缺口',
-    '待补主要教学用房最高所在层',
-    '缺少正式估算表与资金来源证明',
+    b.chapters[2].supplement ? '已补录需求材料，尚需核实区域学位缺口' : '尚需核实区域学位缺口',
+    b.chapters[4].supplement ? '已补录主要教学用房最高所在层，待核层位与依据' : '待补主要教学用房最高所在层',
+    b.chapters[6].supplement
+      ? '已补录测算说明，待核正式估算表与资金来源证明'
+      : '缺少正式估算表与资金来源证明',
     '演示项目未接入专业审核，仅供审阅',
   ]
   b.chapters.forEach((c, i) => {

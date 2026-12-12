@@ -18,6 +18,8 @@ npm run test:preview
 
 ## 已验证的范围
 
+本目录是可选的界面适配器。当前方案 C 四视图在独立浏览器与模拟嵌入环境验收。下述真实宿主记录来自前一版布局（96036f5），便于回归时对照。
+
 在隔离的临时 HOME 和 DSH_HOME 中，使用 Node 24.22.3、pnpm 11.4.0 与官方 DSH CLI 0.2.3-alpha.4 进行了两次验证。
 
 - **安装与卸载。** Web profile 添加本地压缩包成功，`--dump-config` 显示预期入口及演示地址，卸载后配置逐字节恢复。附加检查 `--dump-config-schema` 在有、无本插件时均报告相同的 Loader tree carrier 错误（221–224），因此未通过完整 schema 检查。

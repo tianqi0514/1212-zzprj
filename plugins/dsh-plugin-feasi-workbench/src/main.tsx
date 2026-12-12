@@ -57,12 +57,18 @@ import {
   type Metric,
 } from './domain.ts'
 import { Manuscript } from './editor.tsx'
-import { reviewDoc } from './word.ts'
+import { reviewDoc, requestDoc } from './word.ts'
 import './style.css'
 import { Shell, type Area } from './shell'
 import { Deduct } from './deduct'
 import { Archive } from './archive'
 import { Delivery } from './delivery'
+import { Matrix } from './matrix'
+import { Standards, linkedStandards } from './standards'
+import { Waves } from './waves'
+import { clearContracts, contractStatus, isProtected } from './contract'
+import { Gap, Outline, needs, supplement, wave } from './coedit'
+import { answer } from './assistant'
 
 const cn = '一二三四五六七八九十'
 const no = (n: number) => String(n).padStart(2, '0')
@@ -81,23 +87,20 @@ const demo = () => {
 }
 type Modal = 'publish' | 'history' | 'merge' | 'export' | 'reset' | null
 function Workbench() {
-  const [area, setArea] = useState<Area>(() => {
-    try {
-      if (sessionStorage.getItem('feasi-view') === 'write') return 'write'
-    } catch {}
-    return 'deduct'
-  })
+  const [area, setArea] = useState<Area>('write')
+  const [stage, setStage] = useState<'骨架' | '核心版' | '完整扩写'>('核心版')
+  const [question, setQuestion] = useState(''),
+    [reply, setReply] = useState('')
+  const [reference, setReference] = useState('')
   const [inbound, sendToSource] = useState(0)
   function switchArea(next: Area) {
-    try {
-      sessionStorage.setItem('feasi-view', next)
-    } catch {}
     openLeft(false)
     openRight(false)
+    setReference('')
     sendToSource(0)
     setArea(next)
   }
-  function goWrite(n = 2) {
+  function goWrite(n = 4) {
     switchArea('write')
     navigate(n)
     sidebar('contents')
@@ -108,7 +111,13 @@ function Workbench() {
     sendToSource(r)
   }
   const [b, setB] = useState<Book>(demo),
-    [i, select] = useState(2)
+    [i, select] = useState(() => {
+      try {
+        const saved = Number(sessionStorage.getItem('feasi.c.chapter') ?? 4)
+        if (Number.isInteger(saved) && saved >= 0 && saved < 10) return saved
+      } catch {}
+      return 4
+    })
   const [mode, sidebar] = useState<'contents' | 'sources'>('contents'),
     [tab, aside] = useState<'test' | 'trace' | 'review'>('test')
   const [subject, pick] = useState<Metric | number>('seats')
@@ -141,6 +150,9 @@ function Workbench() {
   const waiting = b.chapters.flatMap((_, j) => (pending(b, j).length ? [j] : [])),
     review = blockers(b)
   const merge = pending(b, i)
+  const contracts = contractStatus(b)
+  const protectedField = isProtected(field)
+  const need = needs.find((row) => row.i === i)
   useEffect(() => {
     try {
       if (!foreign) localStorage.setItem(storageKey, JSON.stringify(b))
@@ -171,6 +183,12 @@ function Workbench() {
   }
   function navigate(n: number) {
     select(n)
+    try {
+      sessionStorage.setItem('feasi.c.chapter', String(n))
+    } catch {}
+    setStage('核心版')
+    setReply('')
+    setQuestion('')
     openLeft(false)
     openRight(false)
     page.current?.scrollTo(0, 0)
@@ -208,8 +226,10 @@ function Workbench() {
   }
   function commit() {
     try {
+      if (isProtected(field)) throw Error('请在事实矩阵先解除保护')
       const next = publish(b, base, draft, reason)
       setB(next)
+      setReply('')
       note('')
       show(null)
       openRight(false)
@@ -219,20 +239,21 @@ function Workbench() {
       msg(String(e))
     }
   }
-  async function download() {
+  async function download(kind: 'review' | 'request' = 'review') {
     save(true)
     try {
-      const file = await reviewDoc(b),
+      const file = kind === 'review' ? await reviewDoc(b) : await requestDoc(b, needs),
         url = URL.createObjectURL(file)
       const a = document.createElement('a')
       a.href = url
-      a.download = project + '-v' + current.version + '-审阅稿.docx'
+      a.download =
+        project + '-v' + current.version + (kind === 'review' ? '-审阅稿.docx' : '-客户提资单.docx')
       document.body.append(a)
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 30000)
       show(null)
-      msg('已生成 Word 审阅稿')
+      msg(kind === 'review' ? '已生成 Word 审阅稿' : '已生成客户提资单')
     } catch {
       msg('导出失败，请重试')
     } finally {
@@ -335,7 +356,33 @@ function Workbench() {
       history={() => show('history')}
       reset={() => show('reset')}
     >
-      {area === 'archive' ? (
+      {area === 'matrix' ? (
+        <Matrix
+          book={b}
+          openChapter={goWrite}
+          openArchive={() => switchArea('archive')}
+          openComparison={() => switchArea('deduct')}
+          trial={(k, n, r) => {
+            trial(k, n)
+            note(r)
+            show('publish')
+          }}
+        />
+      ) : area === 'standards' ? (
+        <Standards
+          entry={reference}
+          book={b}
+          openChapter={goWrite}
+          openArchive={() => switchArea('archive')}
+        />
+      ) : area === 'waves' ? (
+        <Waves
+          book={b}
+          openChapter={goWrite}
+          openReview={() => switchArea('delivery')}
+          openFacts={() => switchArea('matrix')}
+        />
+      ) : area === 'archive' ? (
         <Archive onUse={source} />
       ) : area === 'delivery' ? (
         <Delivery book={b} openChapter={goWrite} openSource={source} exportReview={() => show('export')} />
@@ -359,12 +406,12 @@ function Workbench() {
           <header>
             <div className="title">
               <span>{project}</span>
-              <small>底账 v{current.version}</small>
+              <small>edu-school · 底账 v{current.version}</small>
             </div>
             <div className="ops">
-              <button className="version" onClick={() => switchArea('deduct')}>
-                <SlidersHorizontal />
-                立项试算
+              <button className="version" disabled={saving} onClick={() => download('request')}>
+                <FileText />
+                客户提资单
               </button>
               <button className="primary" onClick={() => show('export')}>
                 <FileDown />
@@ -405,7 +452,7 @@ function Workbench() {
               {mode === 'contents' ? (
                 <>
                   <div className="navCap">
-                    报告章节 <span>10</span>
+                    304 大纲章节 <span>10</span>
                   </div>
                   <div className="contents">
                     {chapterNames.map((s, j) => (
@@ -422,6 +469,10 @@ function Workbench() {
                           <LockKeyhole />
                         ) : i === j ? (
                           <PencilLine />
+                        ) : needs.some((x) => x.i === j && !b.chapters[j].supplement) ? (
+                          <span className="co-dot" title="资料留白">
+                            ●
+                          </span>
                         ) : null}
                       </button>
                     ))}
@@ -445,6 +496,16 @@ function Workbench() {
                 </>
               )}
               <footer>
+                <div className="co-contract">
+                  <span>项目事实 · {contracts.facts ? '已冻结' : '未冻结'}</span>
+                  <span>章节契约 · {contracts.sections ? '已冻结' : '未冻结'}</span>
+                  <button onClick={() => switchArea('matrix')}>
+                    核对双契约 <ArrowRight />
+                  </button>
+                  <button onClick={() => switchArea('archive')}>
+                    资料归档 <ChevronRight />
+                  </button>
+                </div>
                 <button onClick={() => switchArea('delivery')}>
                   <ListChecks />
                   审校清单 · {review.length} 项
@@ -464,57 +525,108 @@ function Workbench() {
               </div>
               <article>
                 <div className="eyebrow">
-                  第{cn[i]}章
+                  第{cn[i]}章　·　第 {wave(i)} 波
                   <span className="label">
                     {merge.length ? '待合并' : c.lockedAt ? '已锁定' : '审阅中'} · v{snap.version}
                   </span>
                 </div>
                 <h1>{chapterNames[i]}</h1>
+                <div className="co-context">
+                  <div className="co-steps">
+                    {(['骨架', '核心版', '完整扩写'] as const).map((label) => (
+                      <button aria-pressed={stage === label} key={label} onClick={() => setStage(label)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <span>{need ? (c.supplement ? '补录待核' : '1 处留白') : '章节草稿'}</span>
+                </div>
                 {merge.length > 0 && (
                   <button className="notification" onClick={() => show('merge')}>
                     <CircleAlert />
                     本章保留 v{snap.version} 的取值，{merge.length} 项发生变化 <b>核对差异</b>
                   </button>
                 )}
-                <Manuscript
-                  key={i + '-' + String(c.lockedAt) + '-' + generation}
-                  body={c.body}
-                  facts={snap.facts}
-                  inspect={trace}
-                  cite={trace}
-                  locked={!!c.lockedAt}
-                  onLock={() => (merge.length ? show('merge') : edit(c.lockedAt ? 'unlock' : 'lock'))}
-                  onEdit={(body) => setB((book) => update(book, i, book.revision, 'edit', body))}
-                />
-                {tables[i + 1] && (
-                  <div className="tableWrap">
-                    <div className="fig">
-                      <span>表 {i + 1}-1</span>
-                      {i === 2 ? '办学规模与主要指标' : i === 6 ? '地上建安费情景测算' : '主要设计指标'}
-                    </div>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>指标</th>
-                          <th>单位</th>
-                          <th>取值</th>
-                          <th>来源或计算依据</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {tables[i + 1].map((k) => (
-                          <tr key={k}>
-                            <td>{info[k][0]}</td>
-                            <td>{info[k][1]}</td>
-                            <td>
-                              <button onClick={() => trace(k)}>{digits(calc(snap.facts)[k])}</button>
-                            </td>
-                            <td>{valueBasis(b, snap.version, k)}</td>
-                          </tr>
+                {stage === '骨架' ? (
+                  <Outline book={b} i={i} open={() => setStage('核心版')} />
+                ) : (
+                  <>
+                    <Manuscript
+                      key={i + '-' + String(c.lockedAt) + '-' + generation}
+                      body={c.body}
+                      facts={snap.facts}
+                      inspect={trace}
+                      cite={trace}
+                      locked={!!c.lockedAt}
+                      onLock={() => (merge.length ? show('merge') : edit(c.lockedAt ? 'unlock' : 'lock'))}
+                      onEdit={(body) => setB((book) => update(book, i, book.revision, 'edit', body))}
+                    />
+                    {linkedStandards(i).length > 0 && (
+                      <div className="co-refs">
+                        核对样册
+                        {linkedStandards(i).map((row) => (
+                          <button
+                            title={row.scope}
+                            key={row.id}
+                            onClick={() => {
+                              switchArea('standards')
+                              setReference(row.id)
+                            }}
+                          >
+                            {row.id}　{row.title} <ArrowUpRight />
+                          </button>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
+                      </div>
+                    )}
+                    <Gap
+                      key={i + '-' + generation}
+                      book={b}
+                      i={i}
+                      expanded={stage === '完整扩写'}
+                      open={(value) => setStage(value ? '完整扩写' : '核心版')}
+                      standards={() => switchArea('standards')}
+                      accept={(rev, value) => {
+                        try {
+                          setB(supplement(b, i, rev, value))
+                          resetEditor((g) => g + 1)
+                          setStage('核心版')
+                          msg('已追加补录段落，仍需核对来源')
+                        } catch (e) {
+                          msg(String(e))
+                        }
+                      }}
+                    />
+                    {tables[i + 1] && (
+                      <div className="tableWrap">
+                        <div className="fig">
+                          <span>表 {i + 1}-1</span>
+                          {i === 2 ? '办学规模与主要指标' : i === 6 ? '地上建安费情景测算' : '主要设计指标'}
+                        </div>
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>指标</th>
+                              <th>单位</th>
+                              <th>取值</th>
+                              <th>来源或计算依据</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {tables[i + 1].map((k) => (
+                              <tr key={k}>
+                                <td>{info[k][0]}</td>
+                                <td>{info[k][1]}</td>
+                                <td>
+                                  <button onClick={() => trace(k)}>{digits(calc(snap.facts)[k])}</button>
+                                </td>
+                                <td>{valueBasis(b, snap.version, k)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </>
                 )}
                 <div className="bottom">
                   <button disabled={!i} onClick={() => navigate(i - 1)}>
@@ -532,9 +644,9 @@ function Workbench() {
               <div className="asideTabs">
                 {(
                   [
-                    ['test', '试算', SlidersHorizontal],
-                    ['trace', '依据', LibraryBig],
-                    ['review', '审校', ListChecks],
+                    ['test', '助手', SlidersHorizontal],
+                    ['trace', '溯源与原文', LibraryBig],
+                    ['review', 'Diff-Audit', ListChecks],
                   ] as const
                 ).map(([k, t, I]) => (
                   <button className={tab === k ? 'selected' : ''} key={k} onClick={() => view(k)}>
@@ -550,9 +662,31 @@ function Workbench() {
               {tab === 'test' ? (
                 <div className="inside">
                   <div className="rowTitle">
-                    <h3>变更影响试算</h3>
+                    <h3>变更推演</h3>
                     <span className="badge">本地计算</span>
                   </div>
+                  <form
+                    className="co-ask"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      if (!question.trim()) return
+                      setReply(answer(question, b).a)
+                      const m = question.match(/(\d+)\s*班/)
+                      if (m && +m[1] >= 1 && +m[1] <= 150) trial('classes', String(+m[1]))
+                      setQuestion('')
+                    }}
+                  >
+                    <input
+                      aria-label="共编助手提问"
+                      value={question}
+                      onChange={(e) => setQuestion(e.target.value)}
+                      placeholder="试问“调整至 48 班”"
+                    />
+                    <button disabled={!question.trim()} aria-label="提交问题">
+                      <ArrowRight />
+                    </button>
+                  </form>
+                  {reply && <div className="co-output">{reply}</div>}
                   <label className="choose">
                     调整条件
                     <select
@@ -652,7 +786,24 @@ function Workbench() {
                 </div>
               ) : (
                 <div className="inside">
-                  <h3>审校清单</h3>
+                  <h3>变更差异与审校</h3>
+                  {current.version > 1 ? (
+                    <>
+                      <p className="muted">
+                        底账 v{current.version - 1} → v{current.version}
+                      </p>
+                      {diff(
+                        calc(b.entries[current.version - 2].facts),
+                        original,
+                        differences(b.entries[current.version - 2].facts, current.facts),
+                      )}
+                    </>
+                  ) : (
+                    <p className="muted">初始底账，暂未发布变更。</p>
+                  )}
+                  <button className="secondary wide" onClick={() => switchArea('waves')}>
+                    查看三波次与核对结果 <ArrowRight />
+                  </button>
                   <p className="muted">底账 v{current.version} · 正式报批未开放</p>
                   {waiting.map((j) => (
                     <button
@@ -712,6 +863,7 @@ function Workbench() {
           <>
             <p>将更新 {impacted.length} 章的关联取值，锁定章节保留原文并生成待核差异。发布后仍需专业复核。</p>
             {diff(original, future, changed)}
+            {protectedField && <div className="alert">该字段已锁定。请在项目事实矩阵解除保护后再发布。</div>}
             <label className="textLabel">
               决策依据
               <textarea
@@ -724,7 +876,7 @@ function Workbench() {
             </label>
             <button
               className="primary wide"
-              disabled={!reason.trim() || !valid || !changed.length || foreign}
+              disabled={protectedField || !reason.trim() || !valid || !changed.length || foreign}
               onClick={commit}
             >
               确认发布 v{current.version + 1}
@@ -799,7 +951,7 @@ function Workbench() {
             <button
               className="primary wide"
               disabled={saving || foreign || waiting.length > 0}
-              onClick={download}
+              onClick={() => download()}
             >
               <FileDown />
               {saving ? '正在生成…' : '下载 Word 审阅稿'}
@@ -808,14 +960,16 @@ function Workbench() {
         )}
         {modal === 'reset' && (
           <>
-            <p>将清空此浏览器内的正文改动、底账版本和人工锁。请先下载需要保留的审阅稿。</p>
+            <p>将清空示例正文、底账、保护锁、双契约及摘录核对记录。请先下载需要保留的审阅稿。</p>
             <button
               className="danger wide"
               onClick={() => {
+                clearContracts()
+                switchArea('write')
                 setB(seed())
                 resetEditor((g) => g + 1)
                 show(null)
-                navigate(2)
+                navigate(4)
                 trial('classes', '48')
                 openRight(false)
                 sidebar('contents')

@@ -134,3 +134,26 @@ export async function reviewDoc(b: Book) {
   })
   return Packer.toBlob(doc)
 }
+
+export function requestDoc(
+  book: Book,
+  needs: ReadonlyArray<{ i: number; name: string; request: string; owner: string }>,
+) {
+  const paragraphs = [
+    new Paragraph({ text: '客户提资单 · 合成示例', heading: HeadingLevel.TITLE }),
+    new Paragraph({
+      text: project + '　底账 v' + latest(book).version + '　请注明文件版次、出具日期与具体页码。',
+    }),
+  ]
+  for (const need of needs) {
+    const record = book.chapters[need.i].supplement
+    paragraphs.push(
+      new Paragraph({ text: '第 ' + (need.i + 1) + ' 章　' + need.name, heading: HeadingLevel.HEADING_1 }),
+      new Paragraph({ text: '责任方　' + need.owner }),
+      new Paragraph({
+        text: record ? '已补录 ' + record.evidence + '，请复核并补齐证明。' : '待提供　' + need.request,
+      }),
+    )
+  }
+  return Packer.toBlob(new Document({ creator: '推演写作', sections: [{ children: paragraphs }] }))
+}

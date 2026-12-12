@@ -77,3 +77,12 @@ test('手写数量进入复核，不自动改值', () => {
     assert.equal(plain(next.chapters[2].body, changed), text)
   }
 })
+
+test('修改或删除已补段落后，补录凭据重新待核', () => {
+  const book = seed()
+  const c = book.chapters[4]
+  c.supplement = { text: '待复核的人工补录', evidence: '合成材料第 7 页', ledger: 1 }
+  const after = update(book, 4, book.revision, 'edit', c.body)
+  assert.equal(after.chapters[4].supplement, undefined)
+  assert.ok(book.chapters[4].supplement)
+})

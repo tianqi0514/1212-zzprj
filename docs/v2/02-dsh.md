@@ -1,6 +1,6 @@
-# ADR 02　DSH 插件选型与零 Fork 接入
+# ADR 02　DSH 界面参考与可选的显示适配器
 
-**先让可研工作台成为独立的 DSH Web 面板。** 沿用宿主的身份、导航和工具机制，项目事实、引用依据、可重算的公式、版本及报批判定继续由业务引擎负责。现阶段只接入本机演示入口。真实项目通道、权限校验、审批和生产发布属于后续工作。
+**当前选择**　只参考 DSH 的 UI，业务结构按[方案 C 四视图](README.md)执行。离线原型不加载 DSH 运行时。下列插件调查和接入记录作为可选部署资料保留，任何宿主接口都不负责决定项目事实、波次或审核状态。当前四视图已测试独立页面和模拟嵌入。真实宿主截图记录的是上一版导航。
 
 ## 版本和可复核依据
 
@@ -34,7 +34,7 @@
 | [dsh-plugin-mermaid](https://github.com/kolawong/dsh-plugin-mermaid/blob/b6325e672e7e05a1402e04134afa3dfaea8a2d5c/package.json) | 1.0.0 · MIT | 声明 Cordis、Schemastery peer，未锁 DSH | 可实验展示推演依赖图。正式结论由公式和引用记录产生，图表只展示结果。 |
 | [@fylar/dsh-fylar-office-editor](https://github.com/FylarOpen/dsh-fylar-office-editor/blob/263bedfb3103831ab561f437c36b50bd9062f6f2/package.json) | 0.1.6 · 指向自带 SDK 许可条款 | DSH peers 为通配符，未实测 | 暂缓。须单独确认 SDK 嵌入与再分发权限，不能仅凭公开源码认定可商用。 |
 
-## 交付边界与实际接入
+## 可选显示适配器的边界
 
 [独立组合包](../../plugins/dsh-plugin-feasi-workbench/dsh/README.md)与旧的 `feasi-archive`、`feasi-auth` 并存。新包不改上游、不覆盖旧插件、不读取旧服务配置。Host 在独立通道 `/feasi-workbench-v2` 只接受 owner 的空参 `preview` 请求。浏览器点击后才加载本机示例。拒绝远程宿主、非法地址和不支持无凭据嵌入的浏览器。
 
@@ -53,7 +53,7 @@
 
 已在隔离的临时 HOME 和 DSH_HOME 中使用 Node 24.22.3、pnpm 11.4.0 与官方 DSH CLI 0.2.3-alpha.4 验证本地压缩包。Web profile 添加成功，`--dump-config` 显示预期入口及演示地址，卸载后配置逐字节恢复。附加检查 `--dump-config-schema` 在有、无本插件时均报告相同的 Loader tree carrier 错误（221–224），因此未通过完整 schema 检查。
 
-**后续真实宿主验收已通过。** 临时环境启动 DSH Web 后，从侧栏加载新版工作台，核对四个模块与 48 → 49 → 48 班试算。嵌入地址以 `#dsh-embedded` 标识布局，保留唯一的宿主导航。子页没有收到 Cookie、Authorization 或 Referer。该标记只控制显示，不参与授权。没有登录业务系统或调用模型。空环境曾提示默认工作区创建失败，当前面板不依赖会话工作区。[实测画面](assets/dsh-web.png)与[复跑说明](../../plugins/dsh-plugin-feasi-workbench/dsh/README.md)可供核对。
+**历史验证，基于 96036f5。** 临时环境启动 DSH Web 后，从侧栏加载新版工作台，核对四个模块与 48 → 49 → 48 班试算。嵌入地址以 `#dsh-embedded` 标识布局，保留唯一的宿主导航。子页没有收到 Cookie、Authorization 或 Referer。该标记只控制显示，不参与授权。没有登录业务系统或调用模型。空环境曾提示默认工作区创建失败，当前面板不依赖会话工作区。[实测画面](assets/dsh-web.png)与[复跑说明](../../plugins/dsh-plugin-feasi-workbench/dsh/README.md)可供核对。
 
 - 运行[包内测试](../../plugins/dsh-plugin-feasi-workbench/dsh/test/bundle.test.mjs)和[浏览器测试](../../plugins/dsh-plugin-feasi-workbench/dsh/test/preview.mjs)。前者验证注册与拒绝路径，后者用本地 React 和模拟宿主检验点击前零加载、无 Cookie 和 Referer、临时存储可用。静态包构建后再以同一套测试替换示例页。
 - 上线前在临时 DSH_HOME 中联调旧插件与新面板。先记录旧插件入口和六个只读工具，再添加新包，核查单一面板、权限拒绝、重启、卸载及旧功能回归。业务接入后补测两用户两项目隔离、切换会话时迟到响应、重复签批、版本冲突、撤销与降级导出。
