@@ -21,3 +21,11 @@ export npm_config_loglevel=error
   npm test
   npm run test:preview
 )
+(
+  cd services/feasi-engine
+  args=()
+  commit="${FEASI_CHECK_COMMIT:-$(git rev-parse --verify HEAD 2>/dev/null || true)}"
+  if [[ -n "$commit" ]]; then args+=(--commit "$commit"); fi
+  if [[ -n "${FEASI_CHECK_OUTPUT:-}" ]]; then args+=(--output "$FEASI_CHECK_OUTPUT"); fi
+  "${PYTHON:-python3.11}" -B -m v2_workspace.acceptance ${args[@]+"${args[@]}"}
+)

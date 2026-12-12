@@ -59,3 +59,8 @@
 - 上批在线贯通已推送到 `00b4f21`。本批新增授权 XLSX 定额按地域和档位精确取值，试算与确认核对原件。核定、撤权、换版复算、受保护原句定位与还原为新稿均设独立测试。采纳前逐项核对，同段存在旧绑定时须另行同意更新。恢复旧稿不回退已确认底账。
 - LibreOffice 实测发现只检查 XML 未发现的 OPC 命名空间兼容问题，已修复。生成 PDF 使用当前用户可用的 LibreOffice 和 Poppler，macOS 私有配置指定系统中文字体，缺中文字时阻止展示。实际打开审阅稿、隔离正式稿、提资单和简报，抽查封面、目录、中文、章节、页码、表格和水印。仅实测 LibreOfficeDev 26.8 开发版，Microsoft Word 未实测。
 - 运行 `FEASI_CHECK_PDF=1 npx --no-install playwright test tests/service.spec.ts` 可覆盖预览。浏览器分别跑过 48 班试算和 Word 往返、同段核对及撤销恢复，服务目录 `python3.11 -B -m unittest v2_workspace.test_quota v2_workspace.test_edits` 覆盖定额和意见。
+
+## T01–T09　安装、全量验收和性能基线
+
+- 上一批已推送至 `57d9722`。新增[安装恢复指南](runbook.md)、五身份三项目样本、完整回归适配器与[实测性能](performance.md)。`bash scripts/check-v2.sh` 末尾逐字段比对试点 29 项、全书 3 项和 AT-C1–C6。`FEASI_CHECK_OUTPUT` 指向仓库外、权限为 0700 的空目录。
+- 独立运行验收适配器得到 29/29、3/3、6/6，覆盖真实 SQLite、真实 Chrome、模拟网关和合成样本。AT-C1、C3、C4 不代表已接通获准的实际模型和计数器。四角色审批撤销、80 轮 p95 与独立副本安装已分别执行。待人工摘录和知识审核合入后，用干净源码复跑。
