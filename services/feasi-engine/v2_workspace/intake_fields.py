@@ -2,51 +2,13 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import json
+from pathlib import Path
 import re
 
-UNITS = {
-    "classes": "班",
-    "size": "人/班",
-    "area": "㎡",
-    "land": "㎡",
-    "price": "元/㎡",
-    "total_floors": "层",
-    "highest_teaching_floor": "层",
-    "buildings": "栋",
-    "unit_area": "㎡/栋",
-    "unit_cost": "元/㎡",
-    "occupancy": "%",
-}
-_PARK = {"buildings", "unit_area", "unit_cost", "occupancy"}
-_PACK_FIELDS = {"edu-school": UNITS.keys() - _PARK, "demo-park": _PARK}
-_LABELS = {
-    "buildings": r"厂房(?:栋数|数量|共)?|标准厂房数量",
-    "unit_area": r"(?:每栋|单栋)(?:厂房)?(?:建筑)?面积",
-    "occupancy": r"(?:预计)?出租率(?:假设)?",
-    "unit_cost": r"厂房(?:建安单价|单方造价)(?:假设)?",
-    "highest_teaching_floor": r"(?:主要)?教学用房(?:的)?最高(?:所在楼?层(?:数)?|设置楼?层|层数?|楼层)?",
-    "total_floors": r"(?:建筑|教学楼)?总层数|(?:建筑|教学楼)层数|教学楼(?:地上)?",
-    "area": r"地上(?:总)?(?:建筑)?面积",
-    "land": r"(?:建设|规划|项目)?(?:总)?用地(?:总)?面积|总用地",
-    "price": r"(?:地上)?(?:建筑安装工程单价|建安(?:工程费?|费)?(?:综合)?单价|(?:建安)?单方造价|单方建安费|建安费单价)(?:假设)?",
-    "classes": r"(?:教学)?班(?:级)?数(?:量)?|办学规模|建设规模|教学班",
-    "size": r"每班(?:学生)?(?:人数|学生数)?|班额|班均人数|每个班",
-}
-_AREA = r"(?:平方米|平米|㎡|m[2²])"
-_COST = rf"(?:万?元[/／每]{{1}}{_AREA}|万?元)"
-_SURFACE = rf"(?:万?{_AREA}|公顷|ha)"
-_UNIT = re.compile(
-    rf"{_COST}|{_SURFACE}(?:[/／]栋)?|栋|[%％]|(?:个)?(?:教学)?班|人(?:[/／]班)?|层", re.I
-)
+from .packs import load_pack
+
 _TAIL = r"(?:暂定|暂按|拟按|拟设|设置在|设在|位于|确定为|调整为|共计|计划|采用|设计为|定为|为|按|拟|取|达|约|是|共|计|在|至|第|[:：=]){0,4}"
-_KEYS = {
-    k: re.compile(rf"(?:{v})(?:[（(]({_UNIT.pattern})[）)])?{_TAIL}$", re.I)
-    for k, v in _LABELS.items()
-}
-_TABLE_KEYS = {
-    k: re.compile(rf"(?:{v})(?:[（(/]({_UNIT.pattern})[）)]?)?$", re.I)
-    for k, v in _LABELS.items()
-}
 _TRANSLATE = str.maketrans("０１２３４５６７８９，．", "0123456789,.")
 _DIGITS = "零一二三四五六七八九"
 _NUMBERS = re.compile(
@@ -55,10 +17,66 @@ _NUMBERS = re.compile(
 )
 _EXCLUSION = re.compile(r"不得|严禁|不应|不少于|不超过|超过|上限|下限|至多|至少|不可|不低于|未采用|[<>≤≥～~－]")
 _DATE = re.compile(r"(?:19|20)\d\d[-年/.]\d{1,2}[-月/.]\d{1,2}日?")
-_OBJECT = re.compile(
-    r"(?:[A-Za-z\d一二三四五六七八九]+(?:号|#)?)?(?:教学楼|综合楼|实验楼|教学用房|小学部|初中部|高中部)"
-)
 _LIMIT = 2000
+
+
+def _choices(words):
+    """Only literal labels and units are accepted, longest first."""
+    if not words or any(not isinstance(w, str) or not w for w in words):
+        raise ValueError("提取词表不能为空")
+    return "(?:" + "|".join(map(re.escape, sorted(words, key=len, reverse=True))) + ")"
+
+
+def _load_profiles(directory):
+    """Installed sidecars are separate from the immutable project pack digest."""
+    profiles, vocabulary = {}, set()
+    for file in sorted(directory.glob("*.json")):
+        if file.is_symlink():
+            raise ValueError("提取配置不能使用符号链接")
+        pack = load_pack(file.stem)
+        profile = json.loads(file.read_text("utf-8"))
+        if profile["version"] != pack["version"]:
+            raise ValueError("提取配置与行业包版本不符")
+        for key, rule in profile["fields"].items():
+            spec = pack["fields"].get(key)
+            if (
+                not spec
+                or rule["unit"] != spec["unit"]
+                or rule["type"] not in ("integer", "decimal", "percent")
+                or (rule["type"] == "integer") != spec["integer"]
+            ):
+                raise ValueError(f"提取字段、单位或类型与行业包不符：{key}")
+            scales = {}
+            for factor, words in profile["units"][rule["unit"]].items():
+                if not re.fullmatch(r"[1-9][0-9]{0,11}", factor):
+                    raise ValueError("提取单位倍率无效")
+                for word in words:
+                    word = word.lower()
+                    if word in scales:
+                        raise ValueError("提取单位别名重复")
+                    scales[word] = int(factor)
+            if scales.get(spec["unit"].lower()) != 1:
+                raise ValueError("缺少原值单位")
+            vocabulary.update(scales)
+            rule["scales"] = scales
+        if nouns := profile.get("objects"):
+            profile["object"] = re.compile(
+                r"(?:[A-Za-z\d一二三四五六七八九]+(?:号|#)?)?" + _choices(nouns)
+            )
+        profiles[file.stem] = profile
+
+    # Recognize even out-of-scope units so a different quantity cannot be
+    # accepted as a unitless integer. Manual evidence uses this vocabulary too.
+    units = _choices(sorted(vocabulary)) if vocabulary else "(?!)"
+    for profile in profiles.values():
+        for rule in profile["fields"].values():
+            label = _choices(rule["aliases"])
+            rule["text"] = re.compile(rf"{label}(?:[（(]({units})[）)])?{_TAIL}$", re.I)
+            rule["table"] = re.compile(rf"{label}(?:[（(/]({units})[）)]?)?$", re.I)
+    return profiles, re.compile(units, re.I)
+
+
+_PROFILES, _UNIT = _load_profiles(Path(__file__).parent / "industry" / "intake")
 
 
 def _number(raw):
@@ -76,46 +94,57 @@ def _number(raw):
     return Decimal(result + (_DIGITS.index(raw) if raw else 0))
 
 
-def _unit_value(field, unit, number):
+def _unit_value(field, unit, number, *, rule=None):
     if number is None:
         return None
-    if field == "occupancy":
-        if unit not in ("%", "％") or not 0 <= number <= 100:
+    if rule is None:
+        # Legacy manual selections have a field and a unit, but no pack ID.
+        # Reject ambiguous conversions rather than guessing an industry.
+        matches = [
+            p["fields"][field]
+            for p in _PROFILES.values()
+            if field in p["fields"] and unit.lower() in p["fields"][field]["scales"]
+        ]
+        if (
+            len({(r["type"], r["unit"], r["scales"][unit.lower()]) for r in matches})
+            != 1
+        ):
             return None
-        return int(number) if number == int(number) else float(number)
-    if number <= 0:
-        return None
-    if field in ("land", "area", "unit_area"):
-        if field == "unit_area":
-            unit = unit.removesuffix("/栋").removesuffix("／栋")
-        if not re.fullmatch(_SURFACE, unit, re.I):
+        rule = matches[0]
+    kind = rule["type"]
+    if unit or kind != "integer":
+        scale = rule["scales"].get(unit.lower())
+        if not scale:
             return None
-        if unit.lower() in ("公顷", "ha") or unit.startswith("万"):
-            number *= 10000
-    elif field in ("price", "unit_cost"):
-        if not re.fullmatch(_COST, unit, re.I):
+        number *= scale
+    if kind == "percent":
+        if not 0 <= number <= 100:
             return None
-        if unit.startswith("万"):
-            number *= 10000
-    elif number % 1 or (
-        unit
-        and not (
-            (field == "buildings" and unit == "栋")
-            or (field == "classes" and unit.endswith("班") and not unit.startswith("人"))
-            or (field == "size" and unit.startswith("人"))
-            or (field.endswith(("floor", "floors")) and unit == "层")
-        )
-    ):
+    elif number <= 0 or number > 10 ** 12:
         return None
-    elif number > 9999:
-        return None
-    if number > 10 ** 12:
+    elif kind == "integer" and (number % 1 or number > 9999):
         return None
     return int(number) if number == int(number) else float(number)
 
 
-def _text_candidates(text, hint=None):
+def _fallback(fields, left, unit, after):
+    for key, rule in fields.items():
+        check = rule.get("fallback")
+        if not check or unit.lower() not in check["units"]:
+            continue
+        if check.get("before") and not left.endswith(tuple(check["before"])):
+            continue
+        if left.endswith(tuple(check.get("except_before", ()))):
+            continue
+        if check.get("after") and not after.startswith(tuple(check["after"])):
+            continue
+        return key
+    return None
+
+
+def _text_candidates(text, profile, hint=None):
     """Match normalized text but give offsets into the unmodified anchor."""
+    fields = profile["fields"]
     indices = [i for i, c in enumerate(text) if not c.isspace()]
     compact = "".join(text[i] for i in indices).translate(_TRANSLATE)
     for m in _NUMBERS.finditer(compact):
@@ -125,7 +154,7 @@ def _text_candidates(text, hint=None):
         if (
             _EXCLUSION.search(clause)
             or re.match(r"[-－～~至到]\d", right)
-            or re.search(r"\d(?:班|人|层)?[至到]$", left)
+            or re.search(rf"\d{_UNIT.pattern}?[至到]$", left, re.I)
         ):
             continue
         suffix = _UNIT.match(right)
@@ -141,57 +170,35 @@ def _text_candidates(text, hint=None):
                 "～",
                 "~",
                 "－",
-                "/生",
-                "／生",
-                "/人",
-                "／人",
-                "/班",
-                "／班",
+                *profile.get("exclude_suffixes", ()),
             )
         ):
             continue
         field, inferred = None, None
-        for key, pattern in _KEYS.items():
-            label = pattern.search(left)
+        for key, rule in fields.items():
+            label = rule["text"].search(left)
             if label:
                 field, inferred = key, label[1]
                 break
         if not field and hint and not left.strip("第") and not after:
             field, inferred = hint
-        if not field and unit == "栋" and after.startswith(("厂房", "标准厂房")):
-            field = "buildings"
-        if (
-            not field
-            and unit in ("班", "教学班", "个教学班", "个班")
-            and not left.endswith(("年级", "第", "每", "分为"))
-        ):
-            field = "classes"
-        if (
-            not field
-            and left.endswith(("单价", "单价为", "单价假设", "单价："))
-            and unit.startswith("元/")
-        ):
-            field = "price"
-        if not field and unit in ("人/班", "人／班"):
-            field = "size"
+        if not field:
+            field = _fallback(fields, left, unit, after)
         if not field or (not unit and after and after[0] not in ",。；;）)"):
             continue
-        if field in ("area", "land") and (
-            "生均" in clause or "人均" in clause or "每生" in clause
-        ):
+        rule = fields[field]
+        if any(word in clause for word in rule.get("exclude", ())):
             continue
-        if field == "total_floors" and left.endswith("教学楼") and unit != "层":
+        if not unit and left.endswith(tuple(rule.get("require_explicit_after", ()))):
             continue
-        if not unit and field in ("area", "land", "price") and not inferred:
-            continue
-        value = _unit_value(field, unit or inferred or "", _number(m[0]))
+        value = _unit_value(field, unit or inferred or "", _number(m[0]), rule=rule)
         if value is None:
             continue
         start, end = indices[m.start()], indices[m.end() + len(unit) - 1] + 1
         result = dict(
             field=field,
             value=value,
-            unit=UNITS[field],
+            unit=rule["unit"],
             raw=text[start:end],
             start=start,
             end=end,
@@ -201,23 +208,25 @@ def _text_candidates(text, hint=None):
             result["assumed"] = True
         if "备选" in clause or "比选" in clause or "建议" in clause:
             result["alternative"] = True
-        subject = _OBJECT.search(clause)
+        subject = profile.get("object") and profile["object"].search(clause)
         if subject:
             result["object"] = subject[0]
         yield result
 
 
-def _table_candidates(anchor, headers):
+def _table_candidates(anchor, headers, profile):
     """Keep cell coordinates and evidence of any header supplying the unit or label."""
     cells = [c for c in anchor["cells"] if not c.get("manual") and c["value"].strip()]
     labels, units = {}, {}
     spans = {cell["column"]: cell.get("span", 1) for cell in cells}
     for cell in cells:
         content = "".join(cell["value"].split())
-        if _EXCLUSION.search(content) or content.startswith(("生均", "人均", "每生")):
+        if _EXCLUSION.search(content):
             continue
-        for key, pattern in _TABLE_KEYS.items():
-            match = pattern.search(content)
+        for key, rule in profile["fields"].items():
+            if any(word in content for word in rule.get("exclude", ())):
+                continue
+            match = rule["table"].search(content)
             if match:
                 labels[cell["column"]] = (key, match[1])
                 break
@@ -231,7 +240,7 @@ def _table_candidates(anchor, headers):
         anchor["unit_row"] = True
         return
     if labels and not any(
-        re.search(r"[0-9０-９]", re.sub(r"m2", "", c["value"], flags=re.I)) for c in cells
+        re.search(r"[0-9０-９]", _UNIT.sub("", c["value"])) for c in cells
     ):
         headers.clear()
         headers.update({col: (hint, anchor["id"]) for col, hint in labels.items()})
@@ -253,7 +262,7 @@ def _table_candidates(anchor, headers):
             hint = field, inferred or units.get(adjacent) or units.get(col + 1)
         elif col in headers:
             hint = headers[col][0]
-        for item in _text_candidates(cell["value"], hint):
+        for item in _text_candidates(cell["value"], profile, hint):
             item["start"] += cell["start"]
             item["end"] += cell["start"]
             item["cell"] = cell["ref"]
@@ -265,22 +274,23 @@ def _table_candidates(anchor, headers):
 
 
 def candidates(anchors, warnings, pack_id="edu-school"):
-    allowed = _PACK_FIELDS.get(pack_id, set())
+    profile = _PROFILES.get(pack_id)
+    if not profile:
+        warnings.append("行业包未配置候选提取，请手工核对原文")
+        return []
     result, values, tables = [], {}, {}
     for anchor in anchors:
         if anchor.get("manual"):
             continue
         rows = (
-            _table_candidates(anchor, tables.setdefault(anchor["table_id"], {}))
+            _table_candidates(
+                anchor, tables.setdefault(anchor["table_id"], {}), profile
+            )
             if "cells" in anchor
-            else _lines(anchor["text"])
+            else _lines(anchor["text"], profile)
         )
         date = _DATE.search(anchor["text"])
         for candidate in rows:
-            if pack_id == "demo-park" and candidate["field"] == "price":
-                candidate["field"] = "unit_cost"
-            if candidate["field"] not in allowed:
-                continue
             if len(result) >= _LIMIT:
                 raise ValueError("候选条目过多，请拆分提交")
             candidate["anchor_id"] = anchor["id"]
@@ -298,10 +308,10 @@ def candidates(anchors, warnings, pack_id="edu-school"):
     return result
 
 
-def _lines(text):
+def _lines(text, profile):
     pos = 0
     for line in text.splitlines(keepends=True):
-        for item in _text_candidates(line):
+        for item in _text_candidates(line, profile):
             item["start"] += pos
             item["end"] += pos
             yield item
