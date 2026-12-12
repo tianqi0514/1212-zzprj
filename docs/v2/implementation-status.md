@@ -27,3 +27,9 @@
 
 - 合成项目 HTTP 服务已推送到 `5bfdd82`。新增 `v2_workspace/validation*.py` 和 `ooxml*.py`。在服务目录执行 `python3.11 -B -m unittest v2_workspace.test_validation v2_workspace.test_ooxml`，24 项通过。覆盖 V1–V7 的独立校验、标题或仅引文、证据换版、受保护数值、Word 结构、同一书签漂移、正文修订与批注回读。
 - 在合成 DOCX 上验证正文、单元格、跨段和删除锚点，3 条命中、1 条人工。尚需通过服务验证重复导入和审批撤回，未在真实 Word 客户端核版。
+
+## T01–T07　在线共编与标准检索
+
+- 上批 Word 与校验内核已推送到 `c4c7712`。本批新增 `src/LiveWorkspace.tsx` 等正式服务组件，服务直接提供构建后的单页。先在插件目录运行 `npm run build`，再按上文启动服务，浏览器访问 `http://127.0.0.1:4182`。4173 仅供原型预览。
+- 插件目录 `npx --no-install playwright test tests/service.spec.ts` 实测 4 条 Chrome 流程通过。覆盖建项、上传绑定、试算发布、断网恢复、重启、选区原件、换项目、两个窗口并发、标准原文及同号条文说明、五档宽度。服务目录 `python3.11 -B -m unittest v2_workspace.test_http v2_workspace.test_library v2_workspace.test_documents` 15 项通过。
+- 界面去重后已修正两个定位隐藏内容的浏览器断言。全量脚本曾因并行开发中的队列及旧档迁移模块尚不完整而失败，需再次全跑。下一项接通后台任务和同版审校、审批、下载及批注。

@@ -67,23 +67,68 @@ const SourceNode = Node.create({
   renderHTML: ({ node }) => ['sup', { 'data-ref': node.attrs.ref }, String(node.attrs.ref)],
   addNodeView: () => ReactNodeViewRenderer(Cite, { as: 'span' }),
 })
-const extensions = [
-  Identity,
-  StarterKit.configure({
-    heading: { levels: [2] },
-    bulletList: false,
-    orderedList: false,
-    blockquote: false,
-    codeBlock: false,
-    code: false,
-    horizontalRule: false,
-    strike: false,
-    link: false,
-    underline: false,
-  }),
-  MetricNode,
-  SourceNode,
-]
+export const BasicWriting = StarterKit.configure({
+  heading: { levels: [2] },
+  bulletList: false,
+  orderedList: false,
+  blockquote: false,
+  codeBlock: false,
+  code: false,
+  horizontalRule: false,
+  strike: false,
+  link: false,
+  underline: false,
+})
+
+export function FormatActions({ ed, locked }: { ed: import('@tiptap/core').Editor; locked: boolean }) {
+  return (
+    <>
+      {' '}
+      <button
+        title="撤销"
+        disabled={locked || !ed.can().undo()}
+        onClick={() => ed.chain().focus().undo().run()}
+      >
+        <Undo2 />
+      </button>
+      <button
+        title="重做"
+        disabled={locked || !ed.can().redo()}
+        onClick={() => ed.chain().focus().redo().run()}
+      >
+        <Redo2 />
+      </button>
+      <i />
+      <button
+        className={'txt ' + (ed.isActive('heading') ? 'picked' : '')}
+        disabled={locked}
+        onClick={() => ed.chain().focus().toggleHeading({ level: 2 }).run()}
+        title="切换正文与二级标题"
+      >
+        {ed.isActive('heading') ? '二级标题' : '正文'}
+      </button>
+      <i />
+      <button
+        className={ed.isActive('bold') ? 'picked' : ''}
+        disabled={locked}
+        title="加粗"
+        onClick={() => ed.chain().focus().toggleBold().run()}
+      >
+        <Bold />
+      </button>
+      <button
+        className={ed.isActive('italic') ? 'picked' : ''}
+        disabled={locked}
+        title="斜体"
+        onClick={() => ed.chain().focus().toggleItalic().run()}
+      >
+        <Italic />
+      </button>
+    </>
+  )
+}
+
+const extensions = [Identity, BasicWriting, MetricNode, SourceNode]
 export function Manuscript(
   props: Tools &
     AuditProps & {
@@ -106,46 +151,7 @@ export function Manuscript(
   return (
     <Context.Provider value={props}>
       <div className="format">
-        <button
-          title="撤销"
-          disabled={props.locked || !ed.can().undo()}
-          onClick={() => ed.chain().focus().undo().run()}
-        >
-          <Undo2 />
-        </button>
-        <button
-          title="重做"
-          disabled={props.locked || !ed.can().redo()}
-          onClick={() => ed.chain().focus().redo().run()}
-        >
-          <Redo2 />
-        </button>
-        <i />
-        <button
-          className={'txt ' + (ed.isActive('heading') ? 'picked' : '')}
-          disabled={props.locked}
-          onClick={() => ed.chain().focus().toggleHeading({ level: 2 }).run()}
-          title="切换正文与二级标题"
-        >
-          {ed.isActive('heading') ? '二级标题' : '正文'}
-        </button>
-        <i />
-        <button
-          className={ed.isActive('bold') ? 'picked' : ''}
-          disabled={props.locked}
-          title="加粗"
-          onClick={() => ed.chain().focus().toggleBold().run()}
-        >
-          <Bold />
-        </button>
-        <button
-          className={ed.isActive('italic') ? 'picked' : ''}
-          disabled={props.locked}
-          title="斜体"
-          onClick={() => ed.chain().focus().toggleItalic().run()}
-        >
-          <Italic />
-        </button>
+        <FormatActions ed={ed} locked={props.locked} />
         <button
           className={'txt lock ' + (props.locked ? 'picked' : '')}
           title={props.locked ? '解除锁定或处理变更' : '固定本章当前取值'}

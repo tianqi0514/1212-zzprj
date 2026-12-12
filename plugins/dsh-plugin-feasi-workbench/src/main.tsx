@@ -61,6 +61,7 @@ import { ensureIds } from './identity'
 import { Manuscript } from './editor.tsx'
 import { reviewDoc, requestDoc } from './word.ts'
 import './style.css'
+import { LiveWorkspace } from './LiveWorkspace'
 import { Shell, allAreas, type Area } from './shell'
 import { Deduct } from './deduct'
 import { Archive } from './archive'
@@ -1149,4 +1150,6 @@ function Workbench() {
     </Shell>
   )
 }
-createRoot(document.getElementById('root')!).render(<Workbench />)
+createRoot(document.getElementById('root')!).render(
+  document.querySelector('meta[name="feasi-service"]') ? <LiveWorkspace /> : <Workbench />,
+)

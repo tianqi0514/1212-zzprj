@@ -13,7 +13,7 @@ import sqlite3
 import time
 import traceback
 
-from . import assets, documents
+from . import assets, documents, library
 from .intake import MAX_BYTES
 from .ledgers import (
     LedgerService,
@@ -104,7 +104,13 @@ class Handler(BaseHTTPRequestHandler):
         filename=None,
         session=None,
     ):
-        data = result if isinstance(result, bytes) else encode(result).encode()
+        data = (
+            result
+            if isinstance(result, bytes)
+            else json.dumps(
+                result, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+            ).encode()
+        )
         self.send_response(status)
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")
@@ -207,6 +213,8 @@ class Handler(BaseHTTPRequestHandler):
                 store.logout(token)
             return self.reply({"user": account, "setup": False}, session=new_token)
         require(actor, "请重新登录", 401)
+        expected = self.headers.get("X-Expected-User")
+        require(expected is None or actor == unquote(expected), "账号已更换，请重新打开项目", 401)
         if path == "/v2/projects":
             if method == "GET":
                 return self.reply({"projects": store.projects(actor)})
@@ -299,6 +307,8 @@ class Handler(BaseHTTPRequestHandler):
         elif writing:
             body = self.body()
             if method == "POST":
+                if route == "library":
+                    return self.reply(library.query(store, actor, pid, body))
                 if route == "members":
                     return self.reply(store.membership(actor, pid, body))
                 if route == "archive":

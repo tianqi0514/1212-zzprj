@@ -97,6 +97,7 @@ class Live(unittest.TestCase):
 
     def test_private_and_role_changes(self):
         self.request("workspace", status=401, cookie="")
+        self.request("workspace", status=401, headers={"X-Expected-User": "previous"})
         self.request("/logout", {}, 403, headers={"Origin": "http://foreign.invalid"})
         self.request("/logout", {}, 403, headers={"X-Workbench": ""})
         self.request("/session", status=403, headers={"Host": "foreign.invalid"})
@@ -227,8 +228,7 @@ class Live(unittest.TestCase):
         self.assertIn("保留总工", encode(updated["draft"]))
         self.assertEqual(self.request("ledgers/1")["facts"]["classes"]["value"], 36)
         self.assertEqual(
-            self.request("drafts/1"),
-            draft,
+            self.request("drafts/1"), draft,
         )
         self.assertEqual(len(self.request("history")["versions"]), 2)
         change, trial = self.propose(6, [dict(field="price", value=5600)])
