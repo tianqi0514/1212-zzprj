@@ -1,6 +1,8 @@
 # 07　从试点到正式交付的验收
 
-**本轮证据**　[32 个合成用例](acceptance-cases.json)中，M01–M04 已直接调用预览版 [calc](../../plugins/dsh-plugin-feasi-workbench/src/domain.ts) 离线通过。其余 28 个为待接入的场景，包含服务端、DSH、浏览器及 Word 联调。独立的 [11 个发布策略单测](../../services/feasi-engine/v2_publish/test_gate.py) 已通过，不能据此勾选整条业务链。
+**自动验收**　[32 个合成用例](acceptance-cases.json)现由[逐项验收入口](../../services/feasi-engine/v2_workspace/acceptance.py)执行，按试点 29 项和全书 3 项分开报告。另外执行方案 C 六项。按[安装说明](runbook.md)运行统一回归并保存验收报告。详情见[实施记录](implementation-status.md)。
+
+以下清单供现场复验使用。合成样本的自动回归不能代替真实规范、脱敏项目、客户 Word 客户端或专家签字。第 3 节仅保留离线算例的单独运行方式。
 
 ## 1　咨询师走一遍，复核人看凭据
 

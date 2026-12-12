@@ -2,9 +2,13 @@
 
 [方案总览](../../docs/v2/README.md) ｜ [交互流程](../../docs/v2/01-product.md) ｜ [DSH 组合包](dsh/README.md) ｜ [试点验收](../../docs/v2/07-acceptance.md)
 
-单独的 React + Tiptap 工作台。使用合成学校项目，可离线预览十章短稿、试算、查依据、锁定章节、保留人工段落和下载带标识的 Word 审阅稿。DSH 仅作界面参考，可选嵌入入口独立构建。未接客户资料、账号、模型、生产服务或在线协同。请勿在预览里输入真实材料。
+## 本机服务模式
 
-## 三分钟试用
+按[安装和恢复说明](../../docs/v2/runbook.md)在仓库根目录安装。执行 `bash scripts/workbench-v2.sh start` 后打开终端打印的地址。前端由项目服务直接提供。[LiveWorkspace.tsx](src/LiveWorkspace.tsx) 接入项目身份、资料、事实矩阵、共编、审校与交付。[服务端](../../services/feasi-engine/v2_workspace)负责 SQLite、任务队列、证据、试算、审批、编译与批注回收。试用步骤见[咨询师走查](../../docs/v2/consultant-guide.md)。
+
+打开 Vite 的 4173 页面、独立构建 HTML 或模拟 DSH 宿主会进入合成项目演示，仅使用浏览器本地数据，请勿输入真实材料。
+
+## 三分钟试用离线预览
 
 从仓库根目录执行。使用 Node 22.19+ 的受支持版本或 Node 24，已用 Node 24.13.0 验证独立界面。正式 DSH CLI 版本要求独立，详见[插件选型](../../docs/v2/02-dsh.md)。
 
@@ -38,11 +42,11 @@ npm run preview
 | `cd dsh && npm test && npm run test:preview` | 插件注册与模拟宿主加载真实构建文件 |
 | `npm run build` | TypeScript 检查并生成单个 HTML |
 
-## 实现与边界
+## 离线预览的实现与边界
 
 - [domain.ts](src/domain.ts) 固定合成材料、计价假设和范围。金额按正数四舍五入。仅能一次变更一个限域整数，复杂定额和规则应由服务端计算。人工数量提示是启发式检查，可能遗漏或误报。表格由底账生成。
 - [editor.tsx](src/editor.tsx) 支持段落、二级标题、加粗、斜体、撤销、重做和行内取值与引用。章节锁保护当前版本。切节或锁定会重建编辑器，撤销链仅在当前编辑会话有效。
 - [main.tsx](src/main.tsx) 使用浏览器本地存储，不具备多人版本仲裁、身份校验或备份能力。文件模式持久化取决于浏览器。DSH 嵌入预览使用隔离的临时存储。不同打开方式之间不共享草稿。
-- [word.ts](src/word.ts) 用 docx 生成 OOXML 审阅稿。下载的 Word 供单向复核，不保证与浏览器等分页。服务端[发布策略](../../services/feasi-engine/v2_publish/gate.py)尚未连接前端。正式导出、审阅意见回流和专业核验均待集成。
+- [word.ts](src/word.ts) 用 docx 生成 OOXML 审阅稿。下载的 Word 供单向复核，不保证与浏览器等分页。需要正式导出、批注回流与专业核验时，请进入本机服务的「三波次审校」。
 
 构建物不纳入 Git。构建时 [notices.mjs](notices.mjs) 将锁文件中运行依赖的许可声明写入 HTML 内的 third-party-notices 模板。对外分发前另行核对。

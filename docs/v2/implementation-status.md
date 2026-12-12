@@ -2,6 +2,40 @@
 
 分支 `1212-codex`，任务书基线 `9a08b8b`。实际检出版本用 `git rev-parse HEAD` 确认。仅在隔离样本中验证，未接触生产数据。
 
+## 交接入口
+
+[安装、建号及恢复](runbook.md) · [咨询师走查](consultant-guide.md) · [验收边界](07-acceptance.md) · [性能记录](performance.md)
+
+## 本机交付验收
+
+- **应用基线 `11a387a`。** 从 Git 导出的干净源码按安装指南新建 Python 3.11 虚拟环境、构建前端、两次装载、启停并恢复。对账 3 个项目、7 份原件，恢复库独立启动成功。服务默认仅在本机 4182 端口开放。保留原目录和环境变量，执行 `bash scripts/workbench-v2.sh status`，未运行时执行 `bash scripts/workbench-v2.sh start`。用 `demo-writer` 登录查看学校与产业园。停止用 `bash scripts/workbench-v2.sh stop`。
+- **回归。** 按[验收与证据](runbook.md#验收与证据)执行 `FEASI_CHECK_PDF=1 bash scripts/check-v2.sh`。基础 Python 38 项、工作台 171 项、前端逻辑 28 项、Chrome 37 项、插件 4 项与模拟宿主加载通过。试点 29/29、全书 3/3、AT-C1–C6 6/6，各组失败、阻塞、未执行均为零。V1–V7 各有一条独立反例命中预期问题。80 轮性能数据来自 `5bf72a4`，前端构建摘要一致，之后只调整了脚注、相应测试和文档。
+- **交付。** 两次浏览器下载均已对照制品摘要。审阅稿原有 4 条内部提示，另加 4 条合成意见。仅新意见入库，3 条定位、1 条转人工，二次导入零新增。处理 1 条后从稿件 v2 到 v3，底账不变。用 LibreOfficeDev 与 Poppler 检查 8 份文件，批注前后均为 15 页，第 5 页新增扩班说明，脚注无双号。另用隔离账号复验审批和撤销。运行产物仅保存在仓库外，验收包含报告、4 份可重新上传的合成练习材料、25 张截图、11 份 DOCX、8 份 PDF 和摘要。
+- **适用范围。** 本机按稿件版本仲裁并发，选段改写为单段同格式的本地措辞建议。每个行业包提供一份已安装大纲。教育和最小园区样包只用于验证工作流程。提资、人工编写、确定性试算和审阅稿可以在模型关闭时使用。
+- **待外部复验。** 在另行授权的环境按[网关说明](../../services/feasi-engine/v2_workspace/jobs.md)校准真实模型、分词器、盲审效果及费用。AT-C1、C3、C4 涉及的模型测试均为隔离回放。按[知识复验](knowledge-evaluation.md)准备 120 题与 30 道反例、向量和 WeKnora，当前为 `pending`。客户规范及定额、脱敏旧库、客户模板、Word/WPS 客户端分页与真实批注、实际 DSH 宿主及专业人员签署未验收。没有向生产写入或对真实项目出件。
+
+## 工单与代码
+
+下面按工单列本机服务的入口。浏览器代码及测试位于 `plugins/dsh-plugin-feasi-workbench/`。服务代码和同名测试位于 `services/feasi-engine/v2_workspace/`。使用仓库根目录的 `bash scripts/check-v2.sh` 重跑统一验证。单项服务测试进入 `services/feasi-engine` 后执行 `python3.11 -B -m unittest v2_workspace.test_模块名`，浏览器测试在前端构建后执行 `npx --no-install playwright test tests/文件名.spec.ts`。
+
+| 工单 | 主要实现 | 验证入口与范围 |
+|---|---|---|
+| T01 | `acceptance*.py`、离线 `review`、`domain`、`waves` | `test_acceptance`、`acceptance.spec.ts` 与离线回归。旧项目为隔离副本 |
+| T02 | `storage.py`、`httpd.py`、`Projects.tsx` | `test_http`、`service.spec.ts`，身份、隔离、切换、撤权 |
+| T03 | `v2_schema/001.sql`、`002.sql` 至 `004.sql`、`legacy*.py` | `test_storage`、`test_legacy`，[合成迁移与回退](legacy-migration.md) |
+| T04 | `intake*.py`、`assets.py`、`manual_evidence.py`、`quota.py`、`curation.py` | `test_quota`、`test_intake_fields`、`manual-evidence.spec.ts`，合成表与原件定位 |
+| T05 | `industry/`、`packs.py`、`ledgers.py`、`LiveMatrix.tsx` | `test_packs`、`test_documents`，未知值、冲突、公式、双份快照和段落影响 |
+| T06 | `documents.py`、`edits.py`、`LiveEditor.tsx`、`live-draft.ts` | `test_edits`、`rich.spec.ts`、`passage.spec.ts`，分节保存、逐句处理、同稿冲突和单处补写 |
+| T07 | `jobs.py`、`jobs_model.py`、`v2_harness`、`validation*.py` | `test_jobs`、`test_validation`、`test_model_check`，真实任务与隔离应答。[真实模型待授权](../../services/feasi-engine/v2_workspace/jobs.md) |
+| T08 | `ooxml*.py`、`render.py`、`LiveDelivery.tsx` | `test_ooxml`、`test_ooxml_rich`、`test_templates`，文件和[版式](templates.md) |
+| T09 | `release.py`、`artifacts.py`、`v2_publish/gate.py` | `test_release`、`approval.spec.ts`、`service.spec.ts`，隔离全书、编译中撤权、下载时复核、批注回收 |
+| K01 | `library.py`、`weknora.py`、`knowledge_batch.py` | `test_library`、`test_weknora`、`test_knowledge_batch`，[真实三路评测待提供授权样本](knowledge-evaluation.md) |
+
+## 阶段记录
+
+<details>
+<summary>展开实施历史。早期缺项以其后修复与上方本机交付验收为准。</summary>
+
 ## 首轮
 
 - `bash scripts/check-v2.sh` 基线通过。Python 3.11.15，SQLite 3.53.1，Node 24.13.0，Chrome。38 项 Python、13 项前端逻辑、16 条浏览器流程、4 项插件测试及模拟嵌入。32 项业务验收须另计。
@@ -10,7 +44,7 @@
 
 ## 运行与恢复
 
-先检查 `git status -sb`、`git log -1 --oneline`，对照任务书和现有结果。插件目录缺依赖时运行 `npm ci --ignore-scripts`。原型在插件目录运行 `npm run build && npm run preview`，默认端口 4173。完整服务启动路径随开发补充。
+先核对 `git status -sb`、`git log -1 --oneline` 与本记录末尾。按[本机步骤](runbook.md)使用同一份数据目录和虚拟环境。若 4173 已占用，先识别用途，不要结束其他服务。
 
 ## T01–T05　项目存储与取证内核
 
@@ -99,3 +133,5 @@
 
 - `5bf72a4` 再次从纯净源码安装，基础与工作台 Python 分别通过 38、171 项，前端逻辑 28 项、Chrome 37 项、插件 4 项及模拟宿主通过。业务试点 29/29、全书 3/3、AT-C 6/6，七类校验均留存实际问题记录。合成批注往返后稿件由 v2 变为 v3，已处理意见指向新段落。
 - 核对批注前后第 5 页发现 LibreOfficeDev 会把自定义出处编号和行内文字各显示一遍。改用原生脚注编号，由客户端统一排号，仍按原件、版本与位置披露出处。服务目录 `python3.11 -B -m unittest v2_workspace.test_ooxml v2_workspace.test_ooxml_rich v2_workspace.test_release v2_workspace.test_quota v2_workspace.test_templates` 30 项通过。将用相同主路径重编译核版。
+
+</details>

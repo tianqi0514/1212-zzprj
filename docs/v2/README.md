@@ -1,23 +1,23 @@
 # 推演写作 2.0　可研报告工作台整体设计
 
-2026-12-12　·　设计评审稿与可运行预览　·　基线 [v0.5.0 / cdfd74c](https://github.com/tianqi0514/1212-zzprj/tree/cdfd74c81c7f7c982eeff5b70c9d07fb01890add)
+2026-12-12　·　本机工作台与离线预览　·　基线 [v0.5.0 / cdfd74c](https://github.com/tianqi0514/1212-zzprj/tree/cdfd74c81c7f7c982eeff5b70c9d07fb01890add)
 
-**建议在原仓库开发 2.0，重做咨询师的项目工作区，保留已验证的业务资产。** 用户打开一份可编辑的可研，直接点数字看依据、比较方案、保留总工的意见。交互沿用 DSH 的视觉和导航习惯，项目服务控制事实、计算、版本和审批，模型负责在限定证据内写作。
+**从[安装指南](runbook.md)启动本机工作台。** 用户打开一份可编辑的可研，直接点数字看依据、比较方案、保留总工的意见。交互沿用 DSH 的视觉和导航习惯，项目服务控制事实、计算、版本和审批，模型负责在限定证据内写作。
 
-[运行原型](../../plugins/dsh-plugin-feasi-workbench/README.md)　·　[产品流程](01-product.md)　·　[技术选型](02-dsh.md)　·　[研发工单](08-delivery.md)　·　[验收用例](07-acceptance.md)
+[离线预览](../../plugins/dsh-plugin-feasi-workbench/README.md)　·　[产品流程](01-product.md)　·　[技术选型](02-dsh.md)　·　[研发工单](08-delivery.md)　·　[验收用例](07-acceptance.md)
 
-**设计依据**　[方案 C 工程架构](https://github.com/kenlinwei001-a11y/discussion/blob/08e1663dc1e64c929424c4062b5c83eeda80b3cb/docs/writing-harness-three-modes-and-hybrid.md#L30-L51) 确定编排与校验。[同仓工作台原型](https://github.com/kenlinwei001-a11y/discussion/blob/08e1663dc1e64c929424c4062b5c83eeda80b3cb/docs/writing-harness-workspace.html#L231-L255) 确定用户看到的四个视图。[共编与变更审计](https://github.com/kenlinwei001-a11y/discussion/blob/08e1663dc1e64c929424c4062b5c83eeda80b3cb/docs/expert-pack-audit-and-optimization.md#L287-L339) 补充渐进写作与补料方式。DSH 和 1.0 仅作为视觉、导航层次和操作密度的参照。打开独立 HTML 即可运行，不需要安装 DSH。
+**设计依据**　[方案 C 工程架构](https://github.com/kenlinwei001-a11y/discussion/blob/08e1663dc1e64c929424c4062b5c83eeda80b3cb/docs/writing-harness-three-modes-and-hybrid.md#L30-L51) 确定编排与校验。[同仓工作台原型](https://github.com/kenlinwei001-a11y/discussion/blob/08e1663dc1e64c929424c4062b5c83eeda80b3cb/docs/writing-harness-workspace.html#L231-L255) 确定用户看到的四个视图。[共编与变更审计](https://github.com/kenlinwei001-a11y/discussion/blob/08e1663dc1e64c929424c4062b5c83eeda80b3cb/docs/expert-pack-audit-and-optimization.md#L287-L339) 补充渐进写作与补料方式。DSH 和 1.0 仅作为视觉、导航层次和操作密度的参照。项目服务直接提供浏览器界面。单独打开 HTML 则进入合成演示，两处数据相互隔离。
 
 ![方案 C 共编首页](assets/writer.png)
 
-| 顶栏入口 | 可直接体验 | 还要接入 |
+| 顶栏入口 | 本机服务中的操作 | 重点核对 |
 |---|---|---|
-| [报告共编](assets/writer.png) | 从第五章正文开始。点数字看依据，点引文看出处，切到「大纲」盘点指标，在留白处预览补写 | 模型生成、段落级保护和完整稿验收。原型按章锁定 |
-| [项目事实](assets/matrix.png) | 点整行查来源、试改数值，单项可锁定。「确认本版」汇总已发布数据和章节分工，核对后一次确认 | 数据库签署、批量提取、多方冲突裁决与专业核准 |
-| [技术标准](assets/standards.png) | 从 4 条常用条文查起，常用未命中时自动扩至 9 条合成样册。可查适用范围、核对摘录和返回关联章 | 标准原件、专家核准的适用清单与条文编译 |
-| [三波次审校](assets/waves.png) | 确认本版后自动按第 2–5 章、6–9 章、1 和 10 章检查。可对比历版底账、处理锁定稿差异、查看 V1–V7 检查范围 | 真实章节生成、模型升级、盲重推、历史正文逐块比较与正式发布 |
+| [报告共编](../../plugins/dsh-plugin-feasi-workbench/src/LiveEditor.tsx) | 打开章节，点蓝色数字试算，点出处返回原件，补写留白，编辑表格、图片、交叉引用与脚注 | 自动保存、受保护的原句与旧值、同稿冲突、还原为新版本 |
+| [项目事实](../../plugins/dsh-plugin-feasi-workbench/src/LiveMatrix.tsx) | 对照候选原文、裁定、锁定，先预览再确认发布，核对本版事实和章节分工 | 试算取消无写入，缺值保留未知，审批与底账确认分开 |
+| [技术标准](../../plugins/dsh-plugin-feasi-workbench/src/LiveStandards.tsx) | 检索授权原文，查看同号条文说明，将所选原文和出处插入正文。专业人员可核定适用条款、范本和定额 | 已撤权或被替换的标准不能签发新引文。外部补充检索默认关闭 |
+| [三波次审校](../../plugins/dsh-plugin-feasi-workbench/src/LiveWaves.tsx) | 检查试点或全书，按位置处理问题，在「交付与批注」编译审阅稿、提资单、简报和符合条件的正式稿 | 模型未配置时保留人工编辑和本地检查。正式出件需要同版有效复核与批准 |
 
-四个入口沿用方案 C 的富媒体共编工作台、项目事实矩阵、技术标准库和三波次与差异审计（Diff-Audit）。在「项目事实」打开「详细试算」，在「报告共编」下载客户提资单和 Word 审阅稿。左侧「项目待办」直达审校交付，点待补项旁的章号即可填写资料。
+上图及原型走查使用合成示例。服务模式下先进入项目列表，空项目从上传任务书开始。底账发布后，回到正文查看数值和依据。
 
 ## 一次决定，怎样传到整本报告
 
@@ -92,20 +92,6 @@ flowchart TB
 
 ## 代码与验证范围
 
-| 交付 | 本次已验证 | 下一步 |
-|---|---|---|
-| [React 工作台](../../plugins/dsh-plugin-feasi-workbench) | 13 项 Node 测试含 M01–M04，16 项 Chrome 测试覆盖离线窄屏、补料草稿、撤销、跨页试算、核对后返回导出和 DOCX 内容 | 仍是十章合成短稿。接入脱敏项目、后端保存和专业复核 |
-| [DSH 预览包](../../plugins/dsh-plugin-feasi-workbench/dsh) | 4 项注册测试，另有模拟宿主浏览器加载。官方 CLI 成功添加、读取配置与卸载。上版曾在真实隔离 Web 验证加载。本版独立运行，另测模拟嵌入 | 有无插件时配置结构检查均报 Loader tree carrier 错误。业务身份和真实服务未联调 |
-| [可选检索](../../services/feasi-engine/v2_knowledge) | 12 项离线测试，默认关闭外部传输 | 真实 WeKnora 上传、撤权及召回质量待测 |
-| [发布策略](../../services/feasi-engine/v2_publish/gate.py) | 11 项独立测试 | 前后端未连接。需服务端权限、审批、全书验证和原子发布 |
-| [SQLite 参考结构](../../services/feasi-engine/v2_schema) | 7 项内存测试 | 未迁移真实库。先在授权副本演练 |
-| [上下文预算](../../services/feasi-engine/v2_harness) | 8 项测试，使用合成计数器 | 未接真实分词器或模型，费用与效果未测 |
+[工单与验证记录](implementation-status.md)　·　[安装与回退](runbook.md)　·　[编辑与交付走查](consultant-guide.md)　·　[性能实测](performance.md)　·　[检索复验](knowledge-evaluation.md)　·　[模型配置](../../services/feasi-engine/v2_workspace/jobs.md)　·　[出件版式](templates.md)
 
-在仓库根目录复跑。环境要求见[运行说明](../../plugins/dsh-plugin-feasi-workbench/README.md)。
-
-```bash
-(cd plugins/dsh-plugin-feasi-workbench && npm ci --ignore-scripts)
-bash scripts/check-v2.sh
-```
-
-**验收边界。** 独立测试和 32 个业务场景分开统计。M01–M04 已执行，其余 28 项待联调。本次无真实项目接入、部署、数据库改动或正式报批。下一步用一个脱敏北京学校项目走通第 3 章 → 5.2.2 → 5.2.3 → 第 7 章，联动第 9 章。先验一张定额表从原件到计算、正文、Word 再回原件的完整路径。
+在仓库根目录按安装指南构建，再执行 `bash scripts/check-v2.sh`。自动回归包括服务、浏览器、离线预览、模拟 DSH 宿主和 32 个业务场景，另列 AT-C1 至 AT-C6。场景使用合成材料与隔离账号，模型和计数器使用测试替身。实际投用前还需核验授权行业材料、目标办公客户端、现场模型与费用，以及真实复核审批。生产库未接入。
