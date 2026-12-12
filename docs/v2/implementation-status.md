@@ -33,3 +33,8 @@
 - 上批 Word 与校验内核已推送到 `c4c7712`。本批新增 `src/LiveWorkspace.tsx` 等正式服务组件，服务直接提供构建后的单页。先在插件目录运行 `npm run build`，再按上文启动服务，浏览器访问 `http://127.0.0.1:4182`。4173 仅供原型预览。
 - 插件目录 `npx --no-install playwright test tests/service.spec.ts` 实测 4 条 Chrome 流程通过。覆盖建项、上传绑定、试算发布、断网恢复、重启、选区原件、换项目、两个窗口并发、标准原文及同号条文说明、五档宽度。服务目录 `python3.11 -B -m unittest v2_workspace.test_http v2_workspace.test_library v2_workspace.test_documents` 15 项通过。
 - 界面去重后已修正两个定位隐藏内容的浏览器断言。全量脚本曾因并行开发中的队列及旧档迁移模块尚不完整而失败，需再次全跑。下一项接通后台任务和同版审校、审批、下载及批注。
+
+## T06–T07　富媒体与任务队列
+
+- 前端在线版已推送到 `1c18afa`。服务端文稿、OOXML 和校验覆盖表格、列表、归档图片、脚注、留白与交叉引用。003 迁移和 `jobs*.py` 实现持久队列、分节重算、依赖阻断、事件续读、取消、候选与用量。网关需单独授权，配置见 `services/feasi-engine/v2_workspace/jobs.md`。
+- 服务目录 `python3.11 -B -m unittest v2_workspace.test_{documents,validation,ooxml,ooxml_rich,jobs,release,http}` 连同下批发布服务共 59 项通过。模型成功返回、升级及异常采用隔离测试替身，未调用付费网关。

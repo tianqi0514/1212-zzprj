@@ -11,7 +11,8 @@ import re
 from xml.etree import ElementTree as ET
 
 from v2_publish.gate import Draft, Head, preflight
-from .documents import _render
+from .documents import BLOCK_KINDS, _render, inline_nodes, paragraphs, check_references
+from .ooxml_media import Figures, numbering, list_paragraph, table_cells
 from .ooxml_comments import body_digest, read_comments, text_of, verify_package
 from .ooxml_parts import (
     W,
@@ -152,6 +153,11 @@ class _Compiler:
         self.fields = {}
         self.problems = defaultdict(list)
         self.blocks = {}
+        self.lists = []
+        self.figures = Figures()
+        self.table_count = 0
+        self.blanks = {}
+        check_references(draft.sections)
         if kind == "review":
             for issue in issues:
                 if issue.get("block"):
@@ -161,8 +167,7 @@ class _Compiler:
             for block in sec.blocks:
                 node = json.loads(block.source)
                 require(
-                    block.kind in ("paragraph", "heading")
-                    and node["type"] == block.kind
+                    BLOCK_KINDS.get(node["type"]) == block.kind
                     and node["attrs"]["blockId"] == block.block_id
                     and _render(node, pack, ledger) == block.rendered,
                     "正文与本版指标不一致，请先合并保留值",
@@ -175,17 +180,28 @@ class _Compiler:
                         409,
                     )
                 self.blocks[block.block_id] = node
-                for token in node.get("content", ()):
+                for token in inline_nodes(node):
+                    if token["type"] == "blank":
+                        require(kind != "final", "正式稿仍有资料留白", 409)
+                        blank = token["attrs"]
+                        if (
+                            self.ledger["calculation"]["states"].get(blank.get("field"))
+                            != "confirmed"
+                        ):
+                            self.blanks.setdefault(blank["label"], sec.title)
                     if token["type"] == "metric":
                         self.fields.setdefault(
                             token["attrs"]["field"], (sec.section_id, block)
                         )
 
-    def _mark(self, p, sid, block=None, *, cell="", key=""):
+    def _mark(
+        self, p, sid, block=None, *, cell="", key="", location=None, primary=True
+    ):
         """Bind one paragraph or one cell to its exact source block, not its display index."""
         book = self.meta["bookmarks"]
         bid = block.block_id if block else ""
-        name = _name(sid, bid, cell)
+        location = location or {}
+        name = _name(sid, bid, cell if primary else location)
         require(name not in book, "书签重复", 409)
         num = len(book) + 1
         start = ET.Element(W + "bookmarkStart", {W + "name": name, W + "id": str(num)})
@@ -201,12 +217,25 @@ class _Compiler:
         )
         if cell:
             record.update(cell=cell, row=key, field=key)
+        record.update(location)
         book[name] = record
         if cell or not bid or not self.problems.get(bid):
             return
+
+        def applies(issue):
+            if "item" in issue or "cell" in issue:
+                return all(
+                    issue.get(k) == location.get(k)
+                    for k in ("cell", "row", "item", "paragraph")
+                )
+            return primary
+
+        problems = [i for i in self.problems[bid] if applies(i)]
+        if not problems:
+            return
         # One comment per affected paragraph, plus the complete list in the appendix.
         message = "\n".join(
-            i["message"] + "　" + i.get("action", "") for i in self.problems[bid]
+            i["message"] + "　" + i.get("action", "") for i in problems
         ).strip()
         cid = str(len(self.comments))
         p.insert(2, ET.Element(W + "commentRangeStart", {W + "id": cid}))
@@ -227,7 +256,19 @@ class _Compiler:
     def _inline(self, p, item):
         rendered = _render({"content": [item]}, self.pack, self.ledger)
         marks = {m["type"] for m in item.get("marks", ())}
-        if item["type"] == "source":
+        if item["type"] == "footnote":
+            ident = len(self.notes) - 1
+            add(run(p, "", superior=True), "footnoteReference", id=ident)
+            note = paragraph(add(self.notes, "footnote", id=ident), "FootnoteText")
+            add(run(note, "", superior=True), "footnoteRef")
+            run(note, "　" + item["attrs"]["text"])
+        elif item["type"] == "crossReference":
+            attrs = item["attrs"]
+            target = _name(attrs["sectionId"], attrs.get("blockId", ""))
+            run(add(p, "hyperlink", anchor=target), rendered, color=ACCENT)
+        elif item["type"] == "blank":
+            run(p, rendered, color="986521")
+        elif item["type"] == "source":
             attrs = item["attrs"]
             src, anchor = attrs["sourceId"], attrs["anchorId"]
             ident = len(self.notes) - 1
@@ -288,6 +329,37 @@ class _Compiler:
             if n == len(sections) - 1:
                 end_field(p)
 
+    def _rich_block(self, sid, block, node):
+        attrs = node["attrs"]
+        if block.kind == "figure":
+            sha = self.figures.insert(self.body, attrs, self.project.get("images", {}))
+            p = paragraph(self.body, "Caption")
+            props = p.find(W + "pPr")
+            add(props, "keepNext", val=0)
+            add(props, "jc", val="center")
+            run(p, attrs["caption"])
+            self._mark(
+                p, sid, block, location=dict(image=attrs["sourceId"], image_sha256=sha)
+            )
+        elif block.kind == "table":
+            self.table_count += 1
+            p = paragraph(self.body, "Caption")
+            run(p, attrs.get("caption") or f"表 {self.table_count}")
+            self._mark(p, sid, block)
+            for p, para, location in table_cells(self.body, node):
+                for token in para["content"]:
+                    self._inline(p, token)
+                self._mark(p, sid, block, location=location, primary=False)
+        elif block.kind == "list":
+            self.lists.append((node["type"], attrs.get("start", 1)))
+            for n, (para, location) in enumerate(paragraphs(node)):
+                p = list_paragraph(
+                    self.body, len(self.lists), location["paragraph"] > 0
+                )
+                for token in para["content"]:
+                    self._inline(p, token)
+                self._mark(p, sid, block, location=location, primary=n == 0)
+
     def _report(self):
         self._contents()
         for index, section in enumerate(self.draft.sections):
@@ -299,6 +371,9 @@ class _Compiler:
             self._mark(title, section.section_id)
             for block in section.blocks:
                 node = self.blocks[block.block_id]
+                if block.kind in ("figure", "table", "list"):
+                    self._rich_block(section.section_id, block, node)
+                    continue
                 style = (
                     "Heading" + str(node["attrs"].get("level", 2))
                     if block.kind == "heading"
@@ -403,7 +478,7 @@ class _Compiler:
             state = self.ledger["calculation"]["states"][key]
             if state in ("missing", "conflict", "assumed"):
                 rows.setdefault(key, _GAPS[state.upper() + "_FACT"])
-        if not rows:
+        if not rows and not self.blanks:
             run(paragraph(self.body), "本版暂无待补的基础指标资料。")
             return
         widths = (2380, 1300, 3020, 2370)
@@ -414,6 +489,12 @@ class _Compiler:
             spec = self.pack["fields"][key]
             for p, v in zip(
                 table_row(tbl, widths, n), (spec["label"], spec["unit"], action, "")
+            ):
+                run(p, v)
+
+        for n, (label, title) in enumerate(self.blanks.items(), len(rows) + 2):
+            for p, v in zip(
+                table_row(tbl, widths, n), (label, "", title + "　请补充原件", "")
             ):
                 run(p, v)
 
@@ -430,7 +511,19 @@ class _Compiler:
         header = self.project["name"]
         if self.kind != "final":
             header += "　" + (_KINDS[self.kind] if self.kind == "request" else WATERMARK)
-        data = package(self.root, self.comments, self.notes, self.meta, header)
+        self.meta["media"] = {
+            "word/media/" + name + ".png": digest(raw)
+            for name, raw in self.figures.files.items()
+        }
+        data = package(
+            self.root,
+            self.comments,
+            self.notes,
+            self.meta,
+            header,
+            media=self.figures.files,
+            numbering=numbering(self.lists) if self.lists else None,
+        )
         verify_package(data, self.meta)
         self.meta["file_sha256"] = digest(data)
         return data, self.meta

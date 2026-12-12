@@ -12,6 +12,7 @@ import re
 
 from v2_publish.gate import Checks, RULES
 from . import documents
+from .assets import is_current
 from .ledgers import current_facts, manifest, read_ledger
 from .storage import digest, require
 from .validation_text import body_kind, can_promote, check_prose, compare_quote, manual_findings, normalized
@@ -144,6 +145,18 @@ def _coverage(coverage, draft, pack, source, refs):
     return required <= covered
 
 
+def _fragments(node):
+    """Each cell, list paragraph, caption and note has its own evidence scope."""
+    if node["attrs"].get("caption"):
+        yield [{"type": "text", "text": node["attrs"]["caption"]}], {"caption": True}
+    for para, location in documents.paragraphs(node):
+        content = para.get("content", [])
+        yield content, location
+        for index, part in enumerate(content):
+            if part["type"] == "footnote":
+                yield [{"type": "text", "text": part["attrs"]["text"]}], {**location, "footnote": index}
+
+
 def validate(db, pid, pack, ledger, draft, *, coverage=None) -> list[dict]:
     """Read the sealed report, links and live facts. Never accept approval data from document text."""
     if not draft and not ledger:
@@ -153,13 +166,14 @@ def validate(db, pid, pack, ledger, draft, *, coverage=None) -> list[dict]:
     project = _project(db,pid)
     stamp = draft.digest()
     issues = {}
+    location = {}
 
     def issue(rule, code, message, action, *, section=None, block=None, fields=(), evidence=(),
               stages=_REPAIR, severity="block", **details):
         record=dict(rule=rule,code=code,severity=severity, section=section, block=block,
                     project_id=pid, ledger_version=draft.ledger_version, draft_sha256=stamp,
                     fields=list(fields), evidence=list(evidence), stages=list(stages),
-                    message=message, action=action, **details)
+                    message=message, action=action, **location, **details)
         key=digest(record)
         issues[key]={"id":key,**record}
 
@@ -183,7 +197,8 @@ def validate(db, pid, pack, ledger, draft, *, coverage=None) -> list[dict]:
     refs=defaultdict(set)
     blocks_for=defaultdict(list)
     verdicts=defaultdict(dict)
-    section_ids=[s.section_id for s in draft.sections]
+    targets={s.section_id:{b.block_id for b in s.blocks} for s in draft.sections}
+    section_ids=list(targets)
     if section_ids != [k for k in outline if k in section_ids]:
         issue("V6","INVALID_OUTLINE","稿件目录与项目大纲不符。","重新核对章节清单与顺序",stages=_BOTH)
     for sid in (name for name in outline if name not in section_ids):
@@ -214,100 +229,128 @@ def validate(db, pid, pack, ledger, draft, *, coverage=None) -> list[dict]:
                 else:
                     issue("V7","STALE_MANUAL","关联依据已变更，人工文字原样保留。","核实该段并确认沿用或修改",section=sid,
                           block=bid,stages=_FINAL,severity="warn")
-            content=node.get("content",[])
-            metrics=[p["attrs"]["field"] for p in content if p["type"]=="metric"]
-            for field in metrics:
-                blocks_for[field].append((sid,bid))
-            bound=[]
-            evidence=[]
-            for part in content:
-                if part["type"]!="source":
-                    continue
-                attrs=part["attrs"]
-                key=(attrs["sourceId"],attrs["anchorId"])
-                ref=source(*key)
-                evidence.append({"source_id":key[0],"anchor_id":key[1]})
-                if not ref or not ref["valid"]:
-                    issue("V1","INVALID_ANCHOR","原件位置无效或引文摘要不符。","重新定位已授权原件",section=sid,
-                          block=bid,evidence=[evidence[-1]],stages=_BOTH)
-                    continue
-                if ref["superseded"]:
-                    issue("V4","OLD_EVIDENCE","所引资料已有更新版本。","查看新旧原件并重新选择依据",section=sid,
-                          block=bid,evidence=[evidence[-1]],stages=_FINAL)
-                    continue
-                refs[sid].add(key)
-                if ref["kind"] in ("pack","report"):
-                    issue("V4","REFERENCE_ONLY","范本或参考包不能作为项目事实依据。","改用项目原件或经核准规则",
-                          section=sid,block=bid,evidence=[evidence[-1]])
-                    continue
-                bound.append(ref)
+            if node["type"] == "image":
+                image = node["attrs"]["sourceId"]
+                record = documents.image_record(db, pid, image)
+                if not record:
+                    issue("V1", "INVALID_IMAGE", "未找到本项目归档原图。", "重新选择图片",
+                          section=sid, block=bid, stages=_BOTH)
+                elif not is_current(db, pid, image):
+                    issue("V4", "OLD_EVIDENCE", "插图已有新版本。", "核对并更新插图",
+                          section=sid, block=bid, evidence=[{"source_id":image}], stages=_FINAL)
+                elif record["origin_kind"] == "report":
+                    issue("V4", "REFERENCE_ONLY", "历史报告插图不能作为项目依据。", "改用项目原图",
+                          section=sid, block=bid, evidence=[{"source_id":image}])
+            for content, location in _fragments(node):
+                metrics=[p["attrs"]["field"] for p in content if p["type"]=="metric"]
+                for field in metrics:
+                    blocks_for[field].append((sid,bid))
+                bound=[]
+                evidence=[]
+                for part in content:
+                    if part["type"] == "blank":
+                        attrs = part["attrs"]
+                        key = attrs.get("field")
+                        stale = key and calc["states"][key] == "confirmed"
+                        issue("V3", "STALE_PLACEHOLDER" if stale else "OPEN_PLACEHOLDER",
+                              ("留白已有取值，请核对" if stale else "请补充") + attrs["label"] + "。",
+                              "绑定已确认指标" if stale else "补充原件后更新留白",
+                              section=sid, block=bid, fields=[key] if key else [], stages=_FINAL, severity="warn")
+                    if part["type"] == "crossReference":
+                        attrs = part["attrs"]
+                        target, dest = attrs["sectionId"], attrs.get("blockId")
+                        if target not in targets or dest and (dest not in targets[target] or dest == bid):
+                            issue("V1", "INVALID_REFERENCE", "交叉引用的目标失效。", "重新选择章节或段落",
+                                  section=sid, block=bid, stages=_BOTH)
+                    if part["type"]!="source":
+                        continue
+                    attrs=part["attrs"]
+                    key=(attrs["sourceId"],attrs["anchorId"])
+                    ref=source(*key)
+                    evidence.append({"source_id":key[0],"anchor_id":key[1]})
+                    if not ref or not ref["valid"]:
+                        issue("V1","INVALID_ANCHOR","原件位置无效或引文摘要不符。","重新定位已授权原件",section=sid,
+                              block=bid,evidence=[evidence[-1]],stages=_BOTH)
+                        continue
+                    if ref["superseded"]:
+                        issue("V4","OLD_EVIDENCE","所引资料已有更新版本。","查看新旧原件并重新选择依据",section=sid,
+                              block=bid,evidence=[evidence[-1]],stages=_FINAL)
+                        continue
+                    refs[sid].add(key)
+                    if ref["kind"] in ("pack","report"):
+                        issue("V4","REFERENCE_ONLY","范本或参考包不能作为项目事实依据。","改用项目原件或经核准规则",
+                              section=sid,block=bid,evidence=[evidence[-1]])
+                        continue
+                    bound.append(ref)
 
-            # Each inline atom occupies a single unit in the editor, even when its visible number changes.
-            raw="".join(p["text"] if p["type"]=="text" else "\ufffc" for p in content)
-            quoted=[]
-            for match in _QUOTES.finditer(raw):
-                results=[_quoted(raw,match,ref) for ref in bound]
-                if any(not item["alert"] for item in results):
-                    quoted.append(match.span())
-                else:
-                    issue("V1",results[0]["code"] if results else "QUOTE_UNVERIFIED",
-                          "引文不符或缺少同版原句。","对照当前原件逐字核句并绑定位置",
-                          section=sid,block=bid,evidence=evidence,start=match.start(),end=match.end())
-            if _XREF.search(raw):
-                issue("V4","TEMPLATE_RESIDUE","正文含范本占位符或未解析标记。","核对项目原件后改写",section=sid,block=bid)
-            fields=metrics or outline[sid]["fields"]
-            missing=[k for k in fields if calc["states"][k] in ("missing","conflict")]
-            if _PLACEHOLDER.search(raw):
-                issue("V3","OPEN_PLACEHOLDER" if missing else "STALE_PLACEHOLDER",
-                      "资料尚未补齐。" if missing else "请确认留白是否仍需要。","补充依据或更新旧留白",
-                      section=sid,block=bid,fields=missing,stages=_FINAL,severity="warn")
-            if _TOTAL.search(raw) and any(specs[k].get("excluded_total") for k in metrics):
-                issue("V3","ESTIMATE_AS_TOTAL","局部试算不能代替项目总投资。","核对费用范围和正式估算表",
-                      section=sid,block=bid,fields=metrics)
-            for finding in manual_findings(raw,specs):
-                start,end=finding["start"],finding["end"]
-                if any(lo<=start and end<=hi for lo,hi in quoted):
-                    continue
-                key=finding.pop("field")
-                expected=calc["values"].get(key)
-                # Compare whole quantities and the selected source, not arbitrary substrings
-                # (for example “136班” cannot substantiate “36班”).
-                proof=[ref for ref in bound if any(
-                    item["value"]==finding["value"] and item["unit"]==finding["unit"]
-                    and item["field"]==key for item in manual_findings(ref["text"],specs)
-                )]
-                if proof and finding["role"]!="current":
-                    continue
-                fact=ledger["facts"].get(key,{})
-                if expected is not None and finding["value"]==expected and any(
-                    ref["source_id"]==fact.get("source_id") and ref["anchor_id"]==fact.get("anchor_id")
-                    for ref in proof
-                ):
-                    continue
-                # ProseMirror offsets are UTF-16 units, not Python code points.
-                finding["start"]=len(raw[:start].encode("utf-16-le"))//2
-                finding["end"]=len(raw[:end].encode("utf-16-le"))//2
-                issue("V2","MANUAL_VALUE","手写数值“"+finding["text"]+"”需核对依据。","核对原句后绑定指标或注明历史依据",
-                      section=sid,block=bid,fields=[key] if key else [],evidence=evidence,
-                      suggested_value=expected,**finding)
+                # Each inline atom occupies a single unit in the editor, even when its visible number changes.
+                raw="".join(p["text"] if p["type"]=="text" else "\ufffc" for p in content)
+                quoted=[]
+                for match in _QUOTES.finditer(raw):
+                    results=[_quoted(raw,match,ref) for ref in bound]
+                    if any(not item["alert"] for item in results):
+                        quoted.append(match.span())
+                    else:
+                        issue("V1",results[0]["code"] if results else "QUOTE_UNVERIFIED",
+                              "引文不符或缺少同版原句。","对照当前原件逐字核句并绑定位置",
+                              section=sid,block=bid,evidence=evidence,start=match.start(),end=match.end())
+                if _XREF.search(raw):
+                    issue("V4","TEMPLATE_RESIDUE","正文含范本占位符或未解析标记。","核对项目原件后改写",section=sid,block=bid)
+                fields=metrics or outline[sid]["fields"]
+                missing=[k for k in fields if calc["states"][k] in ("missing","conflict")]
+                if _PLACEHOLDER.search(raw):
+                    issue("V3","OPEN_PLACEHOLDER" if missing else "STALE_PLACEHOLDER",
+                          "资料尚未补齐。" if missing else "请确认留白是否仍需要。","补充依据或更新旧留白",
+                          section=sid,block=bid,fields=missing,stages=_FINAL,severity="warn")
+                if _TOTAL.search(raw) and any(specs[k].get("excluded_total") for k in metrics):
+                    issue("V3","ESTIMATE_AS_TOTAL","局部试算不能代替项目总投资。","核对费用范围和正式估算表",
+                          section=sid,block=bid,fields=metrics)
+                for finding in manual_findings(raw,specs):
+                    start,end=finding["start"],finding["end"]
+                    if any(lo<=start and end<=hi for lo,hi in quoted):
+                        continue
+                    key=finding.pop("field")
+                    expected=calc["values"].get(key)
+                    # Compare whole quantities and the selected source, not arbitrary substrings
+                    # (for example “136班” cannot substantiate “36班”).
+                    proof=[ref for ref in bound if any(
+                        item["value"]==finding["value"] and item["unit"]==finding["unit"]
+                        and item["field"]==key for item in manual_findings(ref["text"],specs)
+                    )]
+                    if proof and finding["role"]!="current":
+                        continue
+                    fact=ledger["facts"].get(key,{})
+                    if expected is not None and finding["value"]==expected and any(
+                        ref["source_id"]==fact.get("source_id") and ref["anchor_id"]==fact.get("anchor_id")
+                        for ref in proof
+                    ):
+                        continue
+                    # ProseMirror offsets are UTF-16 units, not Python code points.
+                    finding["start"]=len(raw[:start].encode("utf-16-le"))//2
+                    finding["end"]=len(raw[:end].encode("utf-16-le"))//2
+                    issue("V2","MANUAL_VALUE","手写数值“"+finding["text"]+"”需核对依据。","核对原句后绑定指标或注明历史依据",
+                          section=sid,block=bid,fields=[key] if key else [],evidence=evidence,
+                          suggested_value=expected,**finding)
 
-            for match in _DECISION.finditer(raw):
-                obj,word,condition=match.groups()
-                if obj.endswith(("是否","尚未核实","无法判断","待核实","不能推定")):
-                    continue
-                bad=[k for k in fields if calc["states"][k] in ("missing","assumed","conflict")]
-                standards=[r for r in bound if r["kind"]=="standard"]
-                if bad or not standards:
-                    issue("V3","UNSUPPORTED_VERDICT","当前事实或适用依据不足以判断符合性。","补齐对象、数据和适用条款后复核",
-                          section=sid,block=bid,fields=bad,evidence=evidence)
-                for ref in bound:
-                    scope=(ref["source_id"],ref["anchor_id"],normalized(obj),normalized(condition))
-                    positive=not word.startswith("不")
-                    others=verdicts[scope]
-                    if (not positive) in others:
-                        issue("V5","VERDICT_CONFLICT","同一对象和依据存在相反判断。","对照两段原文复核适用条件",
-                              section=sid,block=bid,evidence=evidence,other=others[not positive])
-                    others[positive]={"section":sid,"block":bid}
+                for match in _DECISION.finditer(raw):
+                    obj,word,condition=match.groups()
+                    if obj.endswith(("是否","尚未核实","无法判断","待核实","不能推定")):
+                        continue
+                    bad=[k for k in fields if calc["states"][k] in ("missing","assumed","conflict")]
+                    standards=[r for r in bound if r["kind"]=="standard"]
+                    if bad or not standards:
+                        issue("V3","UNSUPPORTED_VERDICT","当前事实或适用依据不足以判断符合性。","补齐对象、数据和适用条款后复核",
+                              section=sid,block=bid,fields=bad,evidence=evidence)
+                    for ref in bound:
+                        scope=(ref["source_id"],ref["anchor_id"],normalized(obj),normalized(condition))
+                        positive=not word.startswith("不")
+                        others=verdicts[scope]
+                        if (not positive) in others:
+                            issue("V5","VERDICT_CONFLICT","同一对象和依据存在相反判断。","对照两段原文复核适用条件",
+                                  section=sid,block=bid,evidence=evidence,other=others[not positive])
+                        others[positive]={"section":sid,"block":bid,**location}
+
+            location = {}
 
         if "body" not in kinds:
             code="SOURCE_ONLY" if "citation" in kinds else "EMPTY_SECTION"

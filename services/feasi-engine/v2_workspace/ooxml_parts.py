@@ -234,7 +234,7 @@ def _properties(mapping):
     return custom
 
 
-def package(document, comments, notes, mapping, header):
+def package(document, comments, notes, mapping, header, *, media=None, numbering=None):
     content = ET.Element(CT + "Types")
     ET.SubElement(
         content,
@@ -304,6 +304,20 @@ def package(document, comments, notes, mapping, header):
         ("header1", hdr, "header"),
         ("footer1", ftr, "footer"),
     ]
+    if numbering is not None:
+        parts.append(("numbering", numbering, "numbering"))
+    if media:
+        ET.SubElement(content, CT + "Default", Extension="png", ContentType="image/png")
+        for name, data in media.items():
+            path = "media/" + name + ".png"
+            files["word/" + path] = data
+            ET.SubElement(
+                rels,
+                PACKAGE + "Relationship",
+                Id="r" + name,
+                Type=REL + "/image",
+                Target=path,
+            )
     if len(comments) or mapping["kind"] == "review":
         parts.append(("comments", comments, "comments"))
     if len(notes) > 2:
@@ -322,7 +336,9 @@ def package(document, comments, notes, mapping, header):
             # Fixed ZIP entry timestamps make an identical input reproducible.
             archive.writestr(
                 ZipInfo(path),
-                ET.tostring(root, encoding="utf-8", xml_declaration=True),
+                root
+                if isinstance(root, bytes)
+                else ET.tostring(root, encoding="utf-8", xml_declaration=True),
                 compress_type=ZIP_DEFLATED,
             )
     return output.getvalue()

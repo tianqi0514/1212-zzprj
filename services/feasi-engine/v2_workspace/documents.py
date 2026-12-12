@@ -16,8 +16,38 @@ _INTEGRITY = "稿件内容或摘要不一致，已阻止使用"
 _BAD_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
+BLOCK_KINDS = {"paragraph": "paragraph", "heading": "heading", "image": "figure",
+               "table": "table", "orderedList": "list", "bulletList": "list"}
+
+
+def paragraphs(node):
+    """Yield individual text containers and their stable locations, never across cells."""
+    kind = node["type"]
+    if kind == "table":
+        for row in node["content"]:
+            for cell in row["content"]:
+                for index, para in enumerate(cell["content"]):
+                    yield para, dict(row=row["attrs"]["rowId"], cell=cell["attrs"]["cellId"], paragraph=index)
+    elif kind in ("orderedList", "bulletList"):
+        for index, item in enumerate(node["content"]):
+            for offset, para in enumerate(item["content"]):
+                yield para, dict(item=index, paragraph=offset)
+    elif kind in ("paragraph", "heading"):
+        yield node, {}
+
+
+def inline_nodes(node):
+    for para, _ in paragraphs(node):
+        yield from para.get("content", ())
+
+
+def image_sources(draft: Draft) -> set[str]:
+    return {json.loads(b.source)["attrs"]["sourceId"] for s in draft.sections
+            for b in s.blocks if b.kind == "figure"}
+
+
 def _fields(node):
-    return [p["attrs"]["field"] for p in node.get("content", ()) if p["type"] == "metric"]
+    return [p["attrs"]["field"] for p in inline_nodes(node) if p["type"] == "metric"]
 
 
 def _header(section):
@@ -63,7 +93,7 @@ def read_draft(db, pid, version=None) -> Draft | None:
             group = groups[row["section_id"]]
             require(row["position"] == len(group) and row["block_sha256"] == block.digest(), _INTEGRITY, 409)
             node = json.loads(block.source)
-            require(node["attrs"]["blockId"] == block.block_id and node["type"] == block.kind
+            require(node["attrs"]["blockId"] == block.block_id and BLOCK_KINDS.get(node["type"]) == block.kind
                     and node["attrs"]["owner"] in ("system", "human") and encode(node) == block.source,
                     _INTEGRITY, 409)
             group.append(block)
@@ -111,11 +141,32 @@ def _head(ctx, pack, ledger):
 
 
 def _render(node, pack, ledger):
+    kind = node.get("type")
+    attrs = node.get("attrs", {})
+    if kind == "image":
+        return attrs["caption"]
+    if kind == "table":
+        rows = ["\t".join("\n".join(_render(p, pack, ledger) for p in cell["content"])
+                          for cell in row["content"]) for row in node["content"]]
+        return "\n".join(([attrs["caption"]] if attrs.get("caption") else []) + rows)
+    if kind in ("orderedList", "bulletList"):
+        return "\n".join((f"{i}. " if kind == "orderedList" else "• ") +
+                         "\n".join(_render(p, pack, ledger) for p in item["content"])
+                         for i, item in enumerate(node["content"], attrs.get("start", 1)))
     calc = ledger["calculation"]
     parts = []
     for inline in node.get("content", []):
         if inline["type"] == "text":
             parts.append(inline["text"])
+        elif inline["type"] == "footnote":
+            parts.append("〔注　" + inline["attrs"]["text"] + "〕")
+        elif inline["type"] == "blank":
+            parts.append("〔待补　" + inline["attrs"]["label"] + "〕")
+        elif inline["type"] == "crossReference":
+            target = inline["attrs"]["sectionId"]
+            title = next((s["title"] for s in pack["sections"] if s["id"] == target), None)
+            require(title, "交叉引用的章节不存在")
+            parts.append("见" + title)
         elif inline["type"] == "source":
             parts.append("〔" + inline["attrs"]["anchorId"] + "〕")
         elif inline["type"] == "metric":
@@ -147,7 +198,7 @@ def _block(node, pack, ledger, prior=None):
     if prior and not prior.stale and source == prior.source and rendered == prior.rendered:
         return prior
     return Block(node["attrs"]["blockId"], prior.version + 1 if prior else 1,
-                 node["type"], source, rendered, False)
+                 BLOCK_KINDS[node["type"]], source, rendered, False)
 
 
 def _system_node(key, pack, ledger, block_id):
@@ -169,11 +220,11 @@ def _section(spec, ledger, blocks, review=False):
     meaningful = False
     for block in blocks:
         node = json.loads(block.source)
-        if node["type"] != "paragraph":
+        if node["type"] in ("heading", "image"):
             continue
         bound = any(ledger["calculation"]["values"][k] is not None for k in _fields(node))
         prose = node["attrs"]["owner"] == "human" and any(
-            item["type"] == "text" and any(c.isalnum() for c in item["text"]) for item in node["content"]
+            item["type"] == "text" and any(c.isalnum() for c in item["text"]) for item in inline_nodes(node)
         )
         if bound or prose:
             meaningful = True
@@ -228,6 +279,12 @@ def rebase(ctx: Command, pack: dict, ledger: dict) -> Draft:
     return _save(ctx, draft)
 
 
+def _label(value, limit=240):
+    require(isinstance(value, str) and value.strip() and len(value) <= limit
+            and not _BAD_TEXT.search(value), "题注、脚注或留白文字无效")
+    return value.strip()
+
+
 def _inline(node, known, anchors):
     require(isinstance(node, dict), "无效行内节点")
     kind = node.get("type")
@@ -248,6 +305,25 @@ def _inline(node, known, anchors):
     if kind == "metric":
         field = attrs.get("field")
         require(set(attrs) == {"field"} and isinstance(field, str) and field in known, "指标不属于该行业包")
+    elif kind == "footnote":
+        require(set(attrs) == {"text"}, "脚注属性无效")
+        attrs = {"text": _label(attrs["text"], 4000)}
+    elif kind == "blank":
+        require(set(attrs) <= {"label", "field", "owner", "reason"}, "资料留白属性无效")
+        clean = {"label": _label(attrs.get("label"))}
+        for key in ("owner", "reason"):
+            if attrs.get(key) not in (None, ""):
+                clean[key] = _label(attrs[key], 500)
+        if attrs.get("field") not in (None, ""):
+            require(identifier(attrs["field"]) in known, "留白指标不属于该行业包")
+            clean["field"] = attrs["field"]
+        attrs = clean
+    elif kind == "crossReference":
+        require(set(attrs) <= {"sectionId", "blockId"}, "交叉引用属性无效")
+        clean = {"sectionId": identifier(attrs.get("sectionId"))}
+        if attrs.get("blockId") is not None:
+            clean["blockId"] = identifier(attrs["blockId"])
+        attrs = clean
     elif kind == "source":
         require(set(attrs) == {"sourceId", "anchorId"}, "请选择有效的原件和位置")
         anchors.add((identifier(attrs["sourceId"]), identifier(attrs["anchorId"])))
@@ -256,18 +332,168 @@ def _inline(node, known, anchors):
     return {"type": kind, "attrs": attrs}
 
 
+def _children(node, kinds, keys, limit=1000, minimum=1):
+    require(isinstance(node, dict) and node.get("type") in kinds and
+            set(node) <= {"type", "attrs", "content"} and
+            isinstance(node.get("attrs", {}), dict) and set(node.get("attrs", {})) <= keys,
+            "正文节点或属性无效")
+    parts = node.get("content", [])
+    require(isinstance(parts, list) and minimum <= len(parts) <= limit, "子节点数量无效")
+    return parts
+
+
+def _nested(nodes, known, anchors):
+    result = []
+    for para in nodes:
+        inline = _children(para, ("paragraph",), {"blockId", "owner"}, 10000, 0)
+        require(not para.get("attrs", {}).get("blockId"), "表内或列表内段落不能另设块标识")
+        result.append({"type": "paragraph", "content": [_inline(n, known, anchors) for n in inline]})
+    return result
+
+
+def table_layout(node):
+    """Expand vertical merges into explicit continuation cells for Word."""
+    width, active, layout = None, {}, []
+    for row in node["content"]:
+        cells = iter(row["content"])
+        spans, col = [], 0
+        while True:
+            continued = col in active
+            if continued:
+                cell, remaining = active.pop(col)
+            else:
+                cell = next(cells, None)
+                if cell is None:
+                    break
+                remaining = cell["attrs"]["rowspan"]
+            end = col + cell["attrs"]["colspan"]
+            require(end <= 32 and not any(i in active for i in range(col, end)), "表格过宽或合并范围重叠")
+            if remaining > 1:
+                active[col] = cell, remaining - 1
+            spans.append((col, cell, continued))
+            col = end
+        width = col if width is None else width
+        require(col == width and col > 0, "表格各行列数不一致")
+        layout.append(spans)
+    require(not active, "合并单元格超出表格范围")
+    return width, layout
+
+
+def _nested_id(attrs, key):
+    return uid() if attrs.get(key) is None else identifier(attrs[key])
+
+
+def _rows(rows, known, anchors):
+    result = []
+    for row in rows:
+        cells = _children(row, ("tableRow",), {"rowId"}, 32, 0)
+        clean = []
+        for cell in cells:
+            items = _children(cell, ("tableHeader", "tableCell"),
+                              {"cellId", "colspan", "rowspan", "colwidth"}, 100)
+            attrs = cell.get("attrs", {})
+            props = {"cellId": _nested_id(attrs, "cellId")}
+            for key, maximum in (("colspan", 32), ("rowspan", 500)):
+                span = attrs.get(key, 1)
+                require(type(span) is int and 1 <= span <= maximum, "合并单元格范围无效")
+                props[key] = span
+            widths = attrs.get("colwidth")
+            if widths is not None:
+                require(isinstance(widths, list) and len(widths) == props["colspan"] and
+                        all(type(n) is int and 0 <= n <= 10000 for n in widths), "单元格宽度无效")
+                props["colwidth"] = widths
+            clean.append({"type": cell["type"], "attrs": props, "content": _nested(items, known, anchors)})
+        result.append({"type": "tableRow", "attrs": {"rowId": _nested_id(row.get("attrs", {}), "rowId")},
+                       "content": clean})
+    return result
+
+
 def _normalize(node, block_id, owner, known, anchors):
     kind, attrs = node["type"], node.get("attrs", {})
-    require(set(node) <= {"type", "attrs", "content"} and
-            set(attrs) <= {"blockId", "owner", "level"}, "段落属性无效")
+    keys = {"blockId", "owner"}
     props = {"blockId": block_id, "owner": owner}
-    if kind == "heading":
-        level = attrs.get("level", 2)
-        require(type(level) is int and 1 <= level <= 6, "标题级别无效")
-        props["level"] = level
-    inline = node.get("content", [])
-    require(isinstance(inline, list) and len(inline) <= 10000, "段落节点无效或过多")
-    return {"type": kind, "attrs": props, "content": [_inline(n, known, anchors) for n in inline]}
+    out = {"type": kind, "attrs": props}
+    if kind == "image":
+        _children(node, ("image",), keys | {"sourceId", "caption", "alt"}, 0, 0)
+        props.update(sourceId=identifier(attrs.get("sourceId")), caption=_label(attrs.get("caption"), 500))
+        if attrs.get("alt") not in (None, ""):
+            props["alt"] = _label(attrs["alt"], 500)
+    elif kind == "table":
+        rows = _children(node, ("table",), keys | {"caption"}, 500)
+        if attrs.get("caption") not in (None, ""):
+            props["caption"] = _label(attrs["caption"], 500)
+        out["content"] = _rows(rows, known, anchors)
+        table_layout(out)
+    elif kind in ("orderedList", "bulletList"):
+        items = _children(node, (kind,), keys | ({"start", "type"} if kind == "orderedList" else set()))
+        if kind == "orderedList":
+            start = attrs.get("start", 1)
+            require(type(start) is int and 1 <= start <= 999999 and attrs.get("type") in (None, "1"),
+                    "列表编号无效")
+            props["start"] = start
+        out["content"] = [{"type": "listItem", "content": _nested(
+            _children(item, ("listItem",), set(), 100), known, anchors)} for item in items]
+    else:
+        inline = _children(node, ("paragraph", "heading"), keys | {"level"}, 10000, 0)
+        if kind == "heading":
+            level = attrs.get("level", 2)
+            require(type(level) is int and 1 <= level <= 6, "标题级别无效")
+            props["level"] = level
+        out["content"] = [_inline(n, known, anchors) for n in inline]
+    return out
+
+
+def _table_ids(blocks):
+    result = {}
+    for block in blocks:
+        if block.kind != "table":
+            continue
+        for row in json.loads(block.source)["content"]:
+            for node, key in [(row, "rowId")] + [(cell, "cellId") for cell in row["content"]]:
+                token = node["attrs"][key]
+                require(token not in result, "行或单元格标识重复", 409)
+                result[token] = (block.block_id, key)
+    return result
+
+
+def _check_table_ids(ctx, prior, blocks):
+    old = _table_ids(prior)
+    current = _table_ids(blocks)
+    require(all(old[k] == current[k] for k in current.keys() & old.keys()), "行或单元格标识来自其他表格", 409)
+    fresh = current.keys() - old.keys()
+    if fresh:
+        reused = ctx.db.execute(
+            """SELECT 1 FROM v2_blocks b, json_tree(b.source) attr
+               WHERE b.project_id=? AND b.document_id=? AND b.kind='table'
+               AND attr.key IN ('rowId','cellId')
+               AND attr.value IN (SELECT value FROM json_each(?)) LIMIT 1""",
+            (ctx.pid, DOC, encode(sorted(fresh)))).fetchone()
+        require(not reused, "行或单元格标识来自别处或旧稿", 409)
+
+
+def image_record(db, pid, source_id):
+    # OCR is optional. Only a single verified raster from this project is eligible.
+    return db.execute(
+        """SELECT a.name, s.source_sha256, s.origin_kind
+           FROM v2_assets a JOIN v2_sources s USING(project_id,source_id)
+           JOIN v2_anchors n USING(project_id,source_id)
+           WHERE a.project_id=? AND a.source_id=?
+           GROUP BY a.project_id,a.source_id
+           HAVING COUNT(*)=1 AND MAX(json_extract(n.content,'$.kind'))='image'""",
+        (pid, source_id)).fetchone()
+
+
+def check_references(sections):
+    targets = {s.section_id: {b.block_id for b in s.blocks} for s in sections}
+    for sec in sections:
+        for block in sec.blocks:
+            for part in inline_nodes(json.loads(block.source)):
+                if part["type"] != "crossReference":
+                    continue
+                ref = part["attrs"]
+                bid, sid = ref.get("blockId"), ref["sectionId"]
+                require(sid in targets and (bid is None or bid in targets[sid] and bid != block.block_id),
+                        "交叉引用失效，请先修正引用或保留目标段落", 409)
 
 
 def edit_section(ctx: Command, pack: dict, ledger: dict, sid: str, body: dict) -> Draft:
@@ -292,8 +518,8 @@ def edit_section(ctx: Command, pack: dict, ledger: dict, sid: str, body: dict) -
             "待核段落已变化，请重新核对", 409)
     ids = []
     for node in doc["content"]:
-        require(isinstance(node, dict) and node.get("type") in ("paragraph", "heading")
-                and isinstance(node.get("attrs", {}), dict), "仅支持段落和标题")
+        require(isinstance(node, dict) and node.get("type") in tuple(BLOCK_KINDS)
+                and isinstance(node.get("attrs", {}), dict), "不支持的正文块")
         requested = node.get("attrs", {}).get("blockId")
         ids.append(identifier(requested) if requested is not None else uid())
     require(len(ids) == len(set(ids)), "段落标识重复，请重新载入正文", 409)
@@ -328,6 +554,10 @@ def edit_section(ctx: Command, pack: dict, ledger: dict, sid: str, body: dict) -
         require(found, "本项目中没有对应的资料位置", 422)
     if tuple(blocks) == section.blocks:
         return previous
+    _check_table_ids(ctx, section.blocks, blocks)
+    for source_id in {json.loads(b.source)["attrs"]["sourceId"] for b in blocks if b.kind == "figure"}:
+        require(image_record(ctx.db, ctx.pid, source_id), "请选择本项目已归档的单页图片原件")
     updated = _section(spec, ledger, blocks, section.status == "review")
     sections = tuple(updated if s.section_id == sid else s for s in previous.sections)
+    check_references(sections)
     return _save(ctx, replace(previous, draft_version=previous.draft_version + 1, sections=sections))

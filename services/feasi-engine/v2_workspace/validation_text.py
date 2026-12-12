@@ -7,6 +7,7 @@ import unicodedata
 from decimal import Decimal
 
 from v2_publish.gate import Block
+from . import documents
 
 
 def normalized(value):
@@ -122,6 +123,9 @@ def check_prose(text, approved, alternative=None, source_bound=False):
 
 
 def body_kind(node):
+    if node.get("type") in ("orderedList","bulletList","table"):
+        kinds={body_kind(p) for p,_ in documents.paragraphs(node)}
+        return "body" if "body" in kinds else "citation" if "citation" in kinds else "empty"
     if node.get("type")!="paragraph":
         return "empty"
     inline=node.get("content") or []
@@ -151,7 +155,9 @@ def can_promote(blocks, errors, requested="FULL"):
             if b.stale or (requested=="FULL" and not b.rendered.strip()):
                 return False
             b=json.loads(b.source)
-        if not isinstance(b, dict) or b.get("type") not in ("paragraph","heading"):
+        if not isinstance(b, dict) or b.get("type") not in tuple(documents.BLOCK_KINDS):
+            return False
+        if requested=="FULL" and any(n["type"]=="blank" for n in documents.inline_nodes(b)):
             return False
         good |= body_kind(b)=="body"
     return good

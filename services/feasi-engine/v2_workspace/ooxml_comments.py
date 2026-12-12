@@ -86,7 +86,12 @@ def _open(data, mapping):
                 if "word/footnotes.xml" in names
                 else ()
             )
-            return root, comments, notes
+            media = {
+                name: digest(z.read(name))
+                for name in names
+                if name.startswith("word/media/")
+            }
+            return root, comments, notes, media != mapping.get("media", {})
     except (
         KeyError,
         ValueError,
@@ -165,8 +170,9 @@ def body_digest(root, notes):
 
 
 def verify_package(data, mapping):
-    root, comments, notes = _open(data, mapping)
+    root, comments, notes, media_changed = _open(data, mapping)
     paragraphs, starts, ends, counts = _offsets(root, mapping)
+    require(not media_changed, "导出图片与快照不同", 409)
     require(counts == Counter(mapping["bookmarks"].keys()), "导出书签缺失或重复", 409)
     seen = set()
     for mark, text, _ in paragraphs:
@@ -216,10 +222,12 @@ def _location(span, paragraphs, counts, mapping, current, blocks):
         block = blocks.get((ref["section"], ref["block"]))
         if not block or block.digest() != ref["base_hash"]:
             reasons.append("对应段落已删除或已换版")
-        elif ref.get("cell") and current.ledger_sha256 != mapping["ledger_sha256"]:
+        elif ref.get("field") and current.ledger_sha256 != mapping["ledger_sha256"]:
             reasons.append("指标表所用底账已更新")
         targets.append({**ref, "bookmark": name, "start": left, "end": right})
-    if len(targets) > 1 and any(t.get("cell") for t in targets):
+    if len({(t["block"], t.get("cell")) for t in targets}) > 1 and any(
+        t.get("cell") for t in targets
+    ):
         reasons.append("批注跨越多个单元格")
     if any(b["order"] != a["order"] + 1 for a, b in zip(targets, targets[1:])):
         reasons.append("段落顺序与导出文件不一致")
@@ -238,7 +246,7 @@ def read_comments(data: bytes, mapping: dict, current_draft) -> dict:
         "只能回收当前项目同一报告的批注",
         409,
     )
-    root, comments, notes = _open(data, mapping)
+    root, comments, notes, media_changed = _open(data, mapping)
     require(len(comments) <= _MAX_COMMENTS, "批注数量过多，请分批回传")
     paragraphs, starts, ends, counts = _offsets(root, mapping)
     blocks = {
@@ -283,6 +291,8 @@ def read_comments(data: bytes, mapping: dict, current_draft) -> dict:
         require(total <= 2_000_000, "批注与引文总量过大，请拆分")
         if not text:
             reason = "批注不含可读取文字"
+        if media_changed and any(t.get("image") for t in targets):
+            reason = "返回文件中的插图已变更"
         first = targets[0] if targets and not reason else {}
         fingerprint = digest(
             [mapping["export_id"], cid, author, text, quote, starts[cid], ends[cid]]
@@ -296,6 +306,9 @@ def read_comments(data: bytes, mapping: dict, current_draft) -> dict:
                 section=first.get("section"),
                 block=first.get("block"),
                 cell=first.get("cell"),
+                row=first.get("row"),
+                item=first.get("item"),
+                paragraph=first.get("paragraph"),
                 offset=first.get("start"),
                 end=targets[-1]["end"] if not reason else None,
                 targets=targets,
@@ -306,7 +319,8 @@ def read_comments(data: bytes, mapping: dict, current_draft) -> dict:
         )
     return {
         "export_id": mapping["export_id"],
-        "body_changed": body_digest(root, notes) != mapping["body_sha256"],
+        "body_changed": media_changed
+        or body_digest(root, notes) != mapping["body_sha256"],
         "tracked_changes": any(n.tag in _REVISION for n in root.iter()),
         "comments": entries,
     }
