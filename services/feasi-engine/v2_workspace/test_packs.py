@@ -75,6 +75,22 @@ class PackTests(unittest.TestCase):
         self.pack = load_pack("edu-school")
         self.facts = facts_for(SCENARIO)
 
+    def test_installed_choices_and_pilot_follow_versioned_pack(self):
+        from .packs import installed, guide
+        from .jobs import _schedule
+        choices = {p["id"]: p for p in installed()}
+        self.assertEqual(choices["edu-school"]["stage_label"], "学段")
+        self.assertEqual(choices["demo-park"]["outline"], [
+            s["title"] for s in load_pack("demo-park")["sections"]
+        ])
+        self.assertEqual([k for k, *_ in _schedule(self.pack, "pilot", None, "check")],
+                         guide(self.pack)["pilot"])
+        another = deepcopy(self.pack)
+        another["id"] = "isolated-example"
+        self.assertEqual(guide(another), {})
+        self.assertEqual(len(list(_schedule(another, "pilot", None, "check"))),
+                         len(another["sections"]))
+
     def test_empty_inputs_do_not_use_defaults(self):
         result = calculate(self.pack, {})
         self.assertTrue(all(v is None for v in result["values"].values()))

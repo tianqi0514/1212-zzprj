@@ -1,0 +1,11 @@
+{
+  "edu-school@1": {
+    "rank": 10,
+    "stage_label": "学段",
+    "stage_example": "如初中",
+    "pilot": ["sec.03", "sec.05.2.2", "sec.05.2.3", "sec.07", "sec.09"],
+    "quota_input": ["班数", "班数(班)", "班级数"],
+    "quota_output": ["地上建筑面积定额(㎡)", "标准地上建筑面积(㎡)"]
+  },
+  "demo-park@1": { "rank": 20 }
+}

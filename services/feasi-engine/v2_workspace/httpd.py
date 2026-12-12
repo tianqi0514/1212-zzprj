@@ -23,7 +23,7 @@ from .ledgers import (
     contract,
     list_locks,
 )
-from .packs import load_pack, calculate
+from .packs import load_pack, calculate, guide, installed
 from .storage import Store, Problem, access, uid, require, identifier, digest, encode
 
 DIST = (
@@ -53,6 +53,7 @@ def workspace(store, actor, pid):
         return {
             "project": project,
             "pack": pack,
+            "pilot": guide(pack).get("pilot", []),
             "user": actor,
             "facts": facts,
             "working": calculate(pack, facts),
@@ -242,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
         require(expected is None or actor == unquote(expected), "账号已更换，请重新打开项目", 401)
         if path == "/v2/projects":
             if method == "GET":
-                return self.reply({"projects": store.projects(actor)})
+                return self.reply({"projects": store.projects(actor), "industries": installed()})
             if method == "POST":
                 body = self.body()
                 return self.reply(

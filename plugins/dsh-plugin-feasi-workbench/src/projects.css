@@ -354,3 +354,15 @@
     padding: 22px;
   }
 }
+.pj-outline {
+  color: var(--muted);
+  max-height: 150px;
+  overflow: auto;
+}
+.pj-outline summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.pj-outline p {
+  margin: 8px 0 0 14px;
+}

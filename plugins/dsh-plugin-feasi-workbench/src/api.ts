@@ -216,6 +216,7 @@ export type PatchDecision = {
   ledger_version: number
 }
 export type Workspace = {
+  pilot: string[]
   decisions: PatchDecision[]
   jobs: Job[]
   audit: Audit | null

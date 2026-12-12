@@ -131,7 +131,10 @@ test('标准库 · 授权原文、同号条文说明、返回检索位置', asyn
   await expect(page.getByLabel('检索原文')).toHaveValue('教学用房')
 })
 
-import { join, resolve } from 'node:path'
+import { join, resolve, sep } from 'node:path'
+import { copyFileSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import type { Workspace } from '../src/api'
 import { execFileSync } from 'node:child_process'
 
 test('正文试算取消、确认、队列、真实下载与批注回流', async ({ page }) => {
@@ -218,6 +221,94 @@ returned.write_bytes(feedback_fixture(review.read_bytes(),mapping))
   await navigate(page, '报告共编')
   await expect(editor).toContainText('48 班')
   await expect(editor).not.toContainText('请说明这一取值')
+  const read = async (): Promise<Workspace> => {
+    const project = new URL(page.url()).hash.slice('#project-'.length)
+    const res = await page.request.get(service.origin + '/v2/projects/' + project + '/workspace', {
+      headers: { 'X-Workbench': 'v2' },
+    })
+    expect(res.status()).toBe(200)
+    return await res.json()
+  }
+  const before = await read()
+  expect(before.feedback).toHaveLength(4)
+  expect(before.feedback.every((c) => c.decision === null)).toBeTruthy()
+  const answer = '本次办学规模按比选后采用的扩班方案确定。'
+  await editor.locator('p').last().click()
+  await page.keyboard.press('ControlOrMeta+ArrowRight')
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText(answer)
+  await expect(page.locator('.lw-heading [role=status]')).toHaveText('已保存')
+  await navigate(page, '三波次审校')
+  await click('交付与批注')
+  await page
+    .locator('.ld-comment')
+    .filter({ hasText: '请说明这一取值。' })
+    .getByRole('button', { name: '处理批注' })
+    .click()
+  const feedback = page.getByRole('dialog')
+  await feedback.getByLabel('对应章节').selectOption('sec.03')
+  const target = feedback.getByLabel('对应段落')
+  const id = await target.locator('option').filter({ hasText: answer }).getAttribute('value')
+  expect(id).toBeTruthy()
+  await target.selectOption(id!)
+  await feedback.getByLabel('处理说明').fill('已在规模章节补充比选依据。')
+  await click('确认处理')
+  await expect(page.locator('.ld-feedback')).toContainText('3 条待处理')
+  await page.locator('.ld-filter').getByText('已结', { exact: true }).click()
+  await expect(page.locator('.ld-comment')).toContainText('已在规模章节补充比选依据。')
+  await click('导出审阅稿')
+  const nextDownload = page.waitForEvent('download')
+  await click('确认导出')
+  const next = join(service.home, 'review-after-feedback.docx')
+  await (await nextDownload).saveAs(next)
+  const final = await read()
+  const resolved = final.feedback.filter((f) => f.decision === 'resolved')
+  expect(resolved).toHaveLength(1)
+  expect(final.draft!.version).toBeGreaterThan(before.draft!.version)
+  expect(final.ledger!.sha256).toBe(before.ledger!.sha256)
+  expect(resolved[0].decision_block).toBe(id)
+  expect(resolved[0].decision_draft).toBe(final.draft!.sha256)
+  const bytes = execFileSync(process.env.PYTHON || 'python3.11', [
+    '-B',
+    '-c',
+    'import sys,zipfile;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read("word/document.xml"))',
+    next,
+  ])
+  expect(bytes.toString()).toContain(answer)
+  expect(bytes.toString()).toContain('2,400')
+  expect(bytes.toString()).not.toContain('1,800')
+  const dest = process.env.FEASI_ROUNDTRIP
+  if (dest) {
+    mkdirSync(dest, { recursive: true, mode: 0o700 })
+    expect((realpathSync(dest) + sep).startsWith(realpathSync(resolve('../..')) + sep)).toBeFalsy()
+    for (const [src, name] of [
+      [review, 'review-before'],
+      [returned, 'returned'],
+      [next, 'review-after'],
+    ])
+      copyFileSync(src, join(dest, name + '.docx'), 1)
+    writeFileSync(
+      join(dest, 'review.json'),
+      JSON.stringify(
+        {
+          synthetic: true,
+          feedback_input: '由测试夹具添加批注',
+          before: before.draft!.version,
+          after: final.draft!.version,
+          ledger: final.ledger!.sha256,
+          feedback: final.feedback,
+          files: final.files,
+          xml_sha256: createHash('sha256').update(bytes).digest('hex'),
+        },
+        null,
+        2,
+      ),
+      { flag: 'wx', mode: 0o600 },
+    )
+  }
+  await page.reload()
+  await expect(editor).toContainText(answer)
+  await expect(editor).toContainText('48 班')
 })
 
 test('逐句采纳人工意见、对照并保留最新底账恢复旧稿', async ({ page }) => {

@@ -78,3 +78,9 @@
 
 - 版式已推送至 `1fbfba0`。从技术标准插入原文与出处前复查授权及原件，服务在保存和签发前拒绝已撤权的条文。支持从已有原件补写单个留白，或绑定已定的指标。选段改写提供本地措辞建议，限同段同格式正文，须点选替换。助手识别 36 → 48 的明确指令，遇到多栋和学段歧义先提示选取。
 - 构建后在插件目录执行 `npx --no-install playwright test tests/passage.spec.ts`，3 项通过。初测发现新标准上传后还停在旧资料，已修复并复验。服务目录运行 `python3.11 -B -m unittest v2_workspace.test_library v2_workspace.test_http v2_workspace.test_weknora v2_workspace.test_knowledge_batch`，25 项通过。合成目录禁止真实模型与外部检索。[K01 对照方法](knowledge-evaluation.md)用真实授权题集与向量时方可出分。
+
+## T01–T09　干净安装与下一版交付
+
+- `613e577` 导出纯净源码，使用独立 venv 安装。两次装载均保留账号，已停服并恢复对账 3 个项目、7 份文件。执行 `FEASI_CHECK_PDF=1 bash scripts/check-v2.sh`，38 项基础 Python、164 项工作台 Python、28 项前端逻辑、37 项 Chrome、4 项嵌入与模拟 DSH 宿主通过。逐字段验收 29+3 项、AT-C1–C6 全通过，范围为合成数据及隔离适配器。
+- 追加浏览器复验。导入合成批注 4 条，再导入重复 4 条，编写人单独补写后将一条关联新稿段落，导出第二份 Word 并重载，核对批注决定、相同底账、新版本摘要和正文。开启 `FEASI_ROUNDTRIP` 指向仓库外全新目录可保留证据。五档宽度与扩展后的浏览器用例均通过。
+- 行业列表、适用大纲、定额表头别名及试点章节改由服务端已装包提供。服务目录 `python3.11 -B -m v2_workspace.model_check` 使用离线应答通过，未读取令牌、未向外发送材料。WPS 仅能定位应用进程，未取得文档窗口，不能据此确认排版。待合入提取配置后锁定最终代码复验。

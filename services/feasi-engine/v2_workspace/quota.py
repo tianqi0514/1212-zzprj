@@ -81,10 +81,9 @@ def _labels(pack):
     x, y = pack["fields"][key], pack["fields"][out]
     left = {x["label"] + "(" + x["unit"] + ")", x["label"]}
     right = {y["label"] + "(" + y["unit"] + ")"}
-    if key == "classes":
-        left.update(("班数", "班数(班)", "班级数"))
-    if out == "area":
-        right.update(("地上建筑面积定额(㎡)", "标准地上建筑面积(㎡)"))
+    options = packs.guide(pack)
+    left.update(options.get("quota_input", ()))
+    right.update(options.get("quota_output", ()))
 
     def clean(raw):
         return (

@@ -144,6 +144,30 @@ def load_pack(pack_id: str) -> dict:
     return pack
 
 
+def guide(pack):
+    # Optional UI labels and pilot subsets do not change the legal project outline.
+    guides = json.loads((_DIR / "options" / "guides.json").read_text("utf-8"))
+    g = guides.get(f'{pack["id"]}@{pack["version"]}', {})
+    pilot = g.get("pilot", [])
+    if len(pilot) != len(set(pilot)) or set(pilot) - {s["id"] for s in pack["sections"]}:
+        raise ValueError("试点范围不属于本版大纲")
+    return g
+
+
+def installed():
+    rows = []
+    for path in sorted(_DIR.glob("*.json")):
+        pack = load_pack(path.stem)
+        options = guide(pack)
+        rows.append(dict(
+            id=pack["id"], title=pack["title"], version=pack["version"],
+            outline=[s["title"] for s in pack["sections"]],
+            stage_label=options.get("stage_label"), stage_example=options.get("stage_example"),
+            rank=options.get("rank", 100),
+        ))
+    return sorted(rows, key=lambda p: (p["rank"], p["id"]))
+
+
 def _fact(spec, record):
     if not isinstance(record, dict):
         raise ValueError("字段必须显式提供状态")

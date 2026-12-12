@@ -151,7 +151,7 @@ function WorkQueue({ data, refresh, jump, onMatrix, active }: Props) {
             </select>
             <select aria-label="任务范围" value={scope} onChange={(e) => choose(e.target.value)}>
               <option value="full">全书</option>
-              {data.pack.id === 'edu-school' && <option value="pilot">试点章节</option>}
+              {data.pilot.length > 0 && <option value="pilot">试点章节</option>}
               {data.pack.sections.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}

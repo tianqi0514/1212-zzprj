@@ -11,12 +11,11 @@ import time
 from . import documents, jobs_model, validation
 from .jobs_model import Gateway, Manual, Repair
 from .ledgers import contract, current_facts, manifest, read_ledger
-from .packs import load_pack, calculate
+from .packs import load_pack, calculate, guide
 from .storage import WRITE, REVIEW, Problem, access, digest, encode, require, uid
 
 _SUCCESS = ("checked", "candidate", "reviewed", "accepted")
 _RUNNING = ("waiting", "queued", "running")
-_PILOT = ("sec.03", "sec.05.2.2", "sec.05.2.3", "sec.07", "sec.09")
 _JOB = "SELECT * FROM v2_jobs WHERE project_id=? AND job_id=?"
 _TASK = "SELECT * FROM v2_job_tasks WHERE project_id=? AND job_id=?"
 _COLUMNS = "job_id id,kind,scope,status,target section_id,ledger_version,draft_sha256,created_at,updated_at"
@@ -94,10 +93,11 @@ def _section_stamp(section):
 
 def _schedule(pack, scope, sid, kind):
     all_sections = pack["sections"]
+    pilot = guide(pack).get("pilot")
     active = {
         s["id"]: s
         for s in all_sections
-        if scope == "full" or pack["id"] != "edu-school" or s["id"] in _PILOT
+        if scope == "full" or not pilot or s["id"] in pilot
     }
     require(sid is None or isinstance(sid, str) and sid in active, "所选章节不在本次范围内")
     # Lower waves are barriers, not a substitute for explicit same-wave dependencies.

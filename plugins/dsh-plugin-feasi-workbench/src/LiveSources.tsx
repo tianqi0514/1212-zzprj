@@ -32,19 +32,6 @@ type Anchor = EvidenceAnchor & {
   header_anchor?: string
 }
 const kinds: Record<string, string> = { client: '项目资料', standard: '标准规范', report: '历史报告' }
-const fields: Record<string, string> = {
-  classes: '办学规模',
-  size: '每班人数',
-  area: '地上建筑面积',
-  land: '总用地面积',
-  price: '建安单价',
-  total_floors: '建筑总层数',
-  highest_teaching_floor: '主要教学用房最高所在层',
-  buildings: '厂房数量',
-  unit_area: '每栋建筑面积',
-  occupancy: '出租率',
-  unit_cost: '厂房建安单价',
-}
 const accepted = ['.txt', '.md', '.pdf', '.docx', '.xlsx', '.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff']
 const limit = 25 * 1024 * 1024
 
@@ -774,7 +761,7 @@ function SourceDocument({
                   {!anchor.manual && !!values.length && (
                     <div className="ls-candidates">
                       {values.map((c) => {
-                        const field = fields[c.field] ?? c.field
+                        const field = pack?.fields[c.field]?.label ?? c.field
                         const value =
                           c.value.toLocaleString('zh-CN', { maximumFractionDigits: 8 }) + ' ' + c.unit
                         const detail = c as Candidate & {

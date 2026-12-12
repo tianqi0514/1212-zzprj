@@ -15,7 +15,14 @@ import {
 import { api, ApiError, type Project, type Session } from './api'
 import './projects.css'
 
-const packs: Record<string, string> = { 'edu-school': '学校建设', 'demo-park': '产业园区' }
+type Choice = {
+  id: string
+  title: string
+  version: number
+  outline: string[]
+  stage_label?: string
+  stage_example?: string
+}
 const templates = new Map([
   ['default', '默认 A4 · v2'],
   ['a4-classic/1', '经典 A4 · v1（居中章题）'],
@@ -147,9 +154,18 @@ function SignIn({ setup, onSession }: { setup: boolean; onSession: (s: Session) 
   )
 }
 
-function NewProject({ open, cancel }: { open: (p: Project) => void; cancel: () => void }) {
+function NewProject({
+  open,
+  cancel,
+  choices,
+}: {
+  choices: Choice[]
+  open: (p: Project) => void
+  cancel: () => void
+}) {
   const { run, busy, error } = useRequest()
-  const [pack, choose] = useState('edu-school')
+  const [pack, choose] = useState(choices[0].id)
+  const selected = choices.find((i) => i.id === pack)
   const command = useCommand()
   function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -182,9 +198,9 @@ function NewProject({ open, cancel }: { open: (p: Project) => void; cancel: () =
           <label>
             项目类型
             <select value={pack} onChange={(e) => choose(e.target.value)}>
-              {Object.entries(packs).map(([key, name]) => (
-                <option value={key} key={key}>
-                  {name}
+              {choices.map(({ id, title }) => (
+                <option value={id} key={id}>
+                  {title}
                 </option>
               ))}
             </select>
@@ -202,10 +218,10 @@ function NewProject({ open, cancel }: { open: (p: Project) => void; cancel: () =
               ))}
             </select>
           </label>
-          {pack === 'edu-school' && (
-            <label>
-              学段
-              <input name="stage" maxLength={80} placeholder="如初中" />
+          {selected?.stage_label && (
+            <label key={pack}>
+              {selected.stage_label}
+              <input name="stage" maxLength={80} placeholder={selected.stage_example} />
             </label>
           )}
           <label>
@@ -223,6 +239,14 @@ function NewProject({ open, cancel }: { open: (p: Project) => void; cancel: () =
             </select>
           </label>
         </div>
+        {selected && (
+          <details className="pj-outline" key={pack}>
+            <summary>适用大纲 · {selected.outline.length} 节</summary>
+            {selected.outline.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </details>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="pj-flex pj-end">
           <button type="button" className="secondary" disabled={busy} onClick={cancel}>
@@ -445,6 +469,8 @@ function ProjectList({
 }) {
   const { busy, run, error } = useRequest()
   const [projects, list] = useState<Project[] | null>(null)
+  const [choices, setChoices] = useState<Choice[]>([])
+  const packs = Object.fromEntries(choices.map(({ id, title }) => [id, title]))
   const [query, search] = useState('')
   const [archived, filter] = useState(false)
   const [create, creating] = useState(false)
@@ -454,19 +480,26 @@ function ProjectList({
     run(
       async (signal) => {
         try {
-          const result = await api<{ projects: Project[] }>('/v2/projects', undefined, 'GET', signal)
+          const result = await api<{ projects: Project[]; industries: Choice[] }>(
+            '/v2/projects',
+            undefined,
+            'GET',
+            signal,
+          )
           const session = await api<Session>('/v2/session', undefined, 'GET', signal)
-          return session.user === user ? result.projects : null
+          return session.user === user ? result : null
         } catch (e) {
           if (e instanceof ApiError && e.status === 401) return null
           throw e
         }
       },
-      (rows) => {
-        if (!rows) {
+      (data) => {
+        if (!data) {
           expired()
           return
         }
+        const rows = data.projects
+        setChoices(data.industries)
         list(rows)
         if (selected) {
           const update = rows.find((p) => p.id === selected.id)
@@ -498,7 +531,11 @@ function ProjectList({
     <div className="pj-content">
       <div className="pj-flex pj-heading">
         <h1>我的项目</h1>
-        <button className="primary" onClick={() => creating(true)} disabled={busy || !projects}>
+        <button
+          className="primary"
+          onClick={() => creating(true)}
+          disabled={busy || !projects || !choices.length}
+        >
           <Plus />
           新建项目
         </button>
@@ -596,7 +633,9 @@ function ProjectList({
             ))}
           </>
         ))}
-      {create && <NewProject open={open} cancel={() => creating(false)} />}
+      {create && !!choices.length && (
+        <NewProject choices={choices} open={open} cancel={() => creating(false)} />
+      )}
       {selected && (
         <Modal title={selected.archived ? '项目归档' : '成员与归档'} close={() => manage(null)}>
           <Members project={selected} onUpdate={load} />
